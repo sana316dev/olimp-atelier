@@ -7,3 +7,5 @@ Après le build, lancer `python3 recette/chantier-prive.py`. Ce test démarre un
 Pour l’acompte et l’avoir, démarrer `node server.mjs` dans un terminal puis lancer `python3 recette/acompte-solde.py` dans un autre. Ce scénario utilise le mode exemple. Les fichiers de contrôle sont écrits dans un dossier temporaire.
 
 Avec le serveur local lancé sur le port 3210, exécuter aussi `python3 recette/documents-et-relances.py`. Ce parcours vérifie les PDF affichés et téléchargés avec pdftotext, les trois types de lignes, le RIB, les relances, la pagination, les annexes et les deux demandes après chantier.
+
+Les scripts `photos-partage.py` et `commande-vocale.py` démarrent chacun un serveur temporaire. Le premier vérifie le vrai POST multipart de la cible de partage hors ligne et le classement après déverrouillage. Le second simule le navigateur vocal pour rejouer la clarification, la relecture, la validation et l’annulation.

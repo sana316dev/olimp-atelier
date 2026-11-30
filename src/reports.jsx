@@ -7,6 +7,7 @@ import { Aftercare, MessageEditor } from "./followup-ui";
 import { zipSync } from "fflate";
 import { download, un64 } from "./vault";
 import { zoneBlank, put, today, uid } from "./model";
+import { PickJobPhotos, photoData } from "./job-photos";
 const roles = {
   detail: "Vue d’ensemble ou détail",
   avant: "Avant",
@@ -34,6 +35,8 @@ export function Report({
   const [preview, setPreview] = useState(null),
     [task, setTask] = useState(null),
     [attachment, showAttachment] = useState(null);
+  const [picking, pick] = useState(null);
+  const gallery = (data.photos || []).filter((p) => p.jobId === job.id);
   const client =
       r.delivery?.client || data.clients.find((c) => c.id === job.clientId),
     e = r.delivery?.entreprise || data.settings.entreprise;
@@ -91,8 +94,9 @@ export function Report({
       );
     for (const [i, z] of r.zones.entries())
       for (const [j, ph] of z.photos.entries()) {
-        const ext = ph.data
-          .slice(5, ph.data.indexOf(";"))
+        const source = photoData(ph, data);
+        const ext = source
+          .slice(5, source.indexOf(";"))
           .split("/")[1]
           ?.replace("jpeg", "jpg");
         files[
@@ -108,7 +112,7 @@ export function Report({
             safeName(ph.nom) +
             "." +
             ext
-        ] = un64(ph.data.split(",")[1]);
+        ] = un64(source.split(",")[1]);
       }
     download(zipSync(files, { level: 0 }), name + ".zip", "application/zip");
     M("Dossier de remise préparé avec les originaux.");
@@ -230,10 +234,18 @@ export function Report({
                   }))
                 }
               />
+              {!!gallery.length && (
+                <Button onClick={() => pick(z.id)}>
+                  Choisir dans les photos du chantier
+                </Button>
+              )}
               <div className="photos">
                 {z.photos.map((ph, pi) => (
                   <div className="photo" key={ph.id}>
-                    <img src={ph.data} alt={ph.nom || roles[ph.type]} />
+                    <img
+                      src={photoData(ph, data)}
+                      alt={ph.nom || roles[ph.type]}
+                    />
                     <Field
                       label="Rôle de la photo"
                       options={Object.entries(roles)}
@@ -534,6 +546,21 @@ export function Report({
           </p>
         )}
       </div>
+      {picking && (
+        <PickJobPhotos
+          photos={gallery}
+          used={
+            r.zones
+              .find((z) => z.id === picking)
+              ?.photos.map((p) => p.sourcePhotoId) || []
+          }
+          close={() => pick(null)}
+          select={(items) => {
+            zone(picking, (z) => ({ ...z, photos: [...z.photos, ...items] }));
+            pick(null);
+          }}
+        />
+      )}
     </Modal>
   );
 }

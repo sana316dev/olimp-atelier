@@ -97,6 +97,15 @@ export async function reportFile(report, data, job, example) {
     {
       p: {
         ...report,
+        zones: report.zones.map((z) => ({
+          ...z,
+          photos: z.photos.map((p) => ({
+            ...p,
+            data:
+              p.data ||
+              data.photos?.find((x) => x.id === p.sourcePhotoId)?.data,
+          })),
+        })),
         nom: info.title,
         client: info.client?.nom || "",
         ref: info.address,

@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from "react";
 import {
+  Mic,
   FileText,
   Receipt,
   Image as Picture,
@@ -72,6 +73,9 @@ export function Dashboard({
   newFrom,
   newClient,
   onTask,
+  onPhotos,
+  incoming,
+  onCommand,
 }) {
   const [preview, P] = useState(null),
     tasks = reminderTasks(data),
@@ -100,6 +104,16 @@ export function Dashboard({
         </div>
         <Button variant="primary" icon={Plus} onClick={newJob}>
           Nouveau chantier
+        </Button>
+      </div>
+      <div className="capture-bar">
+        <Button icon={Mic} variant="voice" onClick={onCommand}>
+          Commande vocale
+        </Button>
+        <Button icon={Camera} onClick={onPhotos}>
+          {incoming
+            ? "Classer les " + incoming + " photos reçues"
+            : "Ajouter des photos"}
         </Button>
       </div>
       <div className="summary-strip">
@@ -230,7 +244,15 @@ export function Dashboard({
           <section className="active-job">
             <div
               className="job-cover"
-              style={{ backgroundImage: "url(" + house + ")" }}
+              style={{
+                backgroundImage:
+                  "url(" +
+                  (example
+                    ? house
+                    : (data.photos || []).find((p) => p.jobId === j?.id)
+                        ?.data || "") +
+                  ")",
+              }}
             >
               <span className="glass-badge">
                 <House size={13} />{" "}

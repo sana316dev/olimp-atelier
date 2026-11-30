@@ -36,6 +36,8 @@ const html =
 await mkdir("dist", { recursive: true });
 await writeFile("dist/index.html", html);
 await copyFile("assets/sceau.svg", "dist/icon.svg");
+for (const size of [192, 512])
+  await copyFile("assets/icon-" + size + ".png", "dist/icon-" + size + ".png");
 await writeFile(
   "dist/manifest.webmanifest",
   JSON.stringify({
@@ -47,7 +49,27 @@ await writeFile(
     display: "standalone",
     background_color: "#f6f7fb",
     theme_color: "#f6f7fb",
+    share_target: {
+      action: "/recevoir-photos",
+      method: "POST",
+      enctype: "multipart/form-data",
+      params: {
+        files: [
+          { name: "photos", accept: ["image/jpeg", "image/png", "image/webp"] },
+        ],
+      },
+    },
+    shortcuts: [
+      { name: "Ajouter des photos", url: "/?action=photos" },
+      { name: "Commande vocale", url: "/?action=vocal" },
+    ],
     icons: [
+      ...[192, 512].map((s) => ({
+        src: "/icon-" + s + ".png",
+        sizes: s + "x" + s,
+        type: "image/png",
+        purpose: "any maskable",
+      })),
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
     ],
   }),
@@ -55,7 +77,10 @@ await writeFile(
 const cache =
   "olimp-atelier-" +
   createHash("sha256").update(html).digest("hex").slice(0, 12);
-await writeFile(
-  "dist/sw.js",
-  `const name=${JSON.stringify(cache)};self.addEventListener('install',e=>e.waitUntil(caches.open(name).then(c=>c.addAll(['/','/manifest.webmanifest','/icon.svg'])).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('olimp-atelier-')&&n!==name).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method==='GET'&&u.origin===self.location.origin&&['/','/index.html','/icon.svg','/manifest.webmanifest'].includes(u.pathname))e.respondWith(fetch(e.request).catch(()=>caches.match(u.pathname==='/index.html'?'/':u.pathname)));});`,
-);
+await build({
+  entryPoints: ["src/service-worker.js"],
+  outfile: "dist/sw.js",
+  bundle: true,
+  minify: true,
+  define: { CACHE_NAME: JSON.stringify(cache) },
+});

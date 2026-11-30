@@ -95,6 +95,7 @@ export function blank() {
   return {
     schema: 1,
     followups: [],
+    photos: [],
     clients: [],
     jobs: [],
     docs: [],
@@ -295,6 +296,12 @@ export function demo() {
     clients: [c],
     jobs: [j, second],
     docs: [q, sent, billed],
+    photos: r.zones[0].photos.map((p) => ({
+      ...p,
+      jobId: j.id,
+      date: todayISO(),
+      zone: r.zones[0].name,
+    })),
     reports: [r],
   });
   return data;

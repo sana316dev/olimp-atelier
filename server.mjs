@@ -15,6 +15,8 @@ const assets = {
     "manifest.webmanifest",
     "application/manifest+json",
   ],
+  "/icon-192.png": ["icon-192.png", "image/png"],
+  "/icon-512.png": ["icon-512.png", "image/png"],
   "/icon.svg": ["icon.svg", "image/svg+xml"],
 };
 let tail = Promise.resolve();
@@ -52,6 +54,14 @@ const server = createServer(async (req, res) => {
         "Cache-Control": "no-cache",
       });
       res.end(await readFile(join(root, "dist", file)));
+      return;
+    }
+    if (path === "/recevoir-photos" && req.method === "POST") {
+      res.writeHead(303, {
+        Location: "/?reception=activer",
+        "Cache-Control": "no-store",
+      });
+      res.end();
       return;
     }
     if (path !== "/api/coffre")

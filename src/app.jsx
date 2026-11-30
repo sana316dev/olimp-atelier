@@ -51,6 +51,9 @@ import { PdfPreview } from "./pdf-preview";
 import { Dashboard } from "./dashboard";
 import { Reminders, MessageEditor } from "./followup-ui";
 import { reminderTasks } from "./followup";
+import { VoiceCommand } from "./voice-command";
+import { PhotoImport, JobGallery } from "./job-photos";
+import { enableInbox, nextBatch, readBatch, dropBatch } from "./photo-inbox";
 const navigation = [
   ["Accueil", LayoutDashboard],
   ["Chantiers", House],
@@ -82,6 +85,11 @@ function App() {
     [search, Q] = useState(""),
     [filter, F] = useState("Tous"),
     [menu, U] = useState(false);
+  const [incoming, setIncoming] = useState(null),
+    [inboxRev, bumpInbox] = useState(0);
+  const entryAction = useRef(
+    new URLSearchParams(location.search).get("action"),
+  );
   const current = useRef(null),
     queue = useRef(Promise.resolve()),
     epoch = useRef(0);
@@ -121,6 +129,47 @@ function App() {
       })
       .finally(() => L(true));
   }, []);
+  useEffect(() => {
+    if (!s || s.demo) {
+      setIncoming(null);
+      return;
+    }
+    let live = true;
+    (async () => {
+      await enableInbox(s);
+      const batch = await nextBatch(
+        s,
+        new URLSearchParams(location.search).get("photos-partagees"),
+      );
+      if (!live || !batch) return;
+      const files = await readBatch(s, batch);
+      if (live) {
+        setIncoming({ id: batch.id, files });
+        M({ type: "import", x: "", shared: true });
+      }
+    })().catch(() => {
+      if (live)
+        E(
+          "La réception du partage est indisponible sur cet appareil. Utilise Ajouter des photos.",
+        );
+    });
+    return () => {
+      live = false;
+    };
+  }, [s?.salt, inboxRev]);
+  useEffect(() => {
+    if (!s || gate) return;
+    if (entryAction.current === "photos") M({ type: "import", x: "" });
+    if (entryAction.current === "vocal") M({ type: "command", x: "" });
+    entryAction.current = null;
+    const status = new URLSearchParams(location.search).get("reception");
+    if (status)
+      E(
+        status === "activer"
+          ? "Ouvre ton atelier privé sur cet appareil, puis partage à nouveau les photos."
+          : "Le partage a échoué. Choisis des photos JPEG, PNG ou WebP dans la limite de 48 Mo par lot.",
+      );
+  }, [!!s, gate]);
   function lock() {
     epoch.current++;
     adopt(null);
@@ -471,6 +520,9 @@ function App() {
               }}
               openJob={openJob}
               newJob={newJob}
+              onCommand={() => edit("command", "")}
+              onPhotos={() => M({ type: "import", x: "", shared: !!incoming })}
+              incoming={incoming?.files.length || 0}
               newFrom={newFrom}
               newClient={() => edit("client", clientBlank())}
               onTask={(task) => edit("followup", task)}
@@ -526,7 +578,7 @@ function App() {
                   <Button
                     icon={Mic}
                     variant="voice"
-                    onClick={() => edit("voice", job)}
+                    onClick={() => edit("command", job.id)}
                   >
                     Dicter sur le chantier
                   </Button>
@@ -547,17 +599,20 @@ function App() {
                 </span>
               </div>
               <div className="tabs">
-                {["Aperçu", "Devis et factures", "Rapports et pièces"].map(
-                  (t) => (
-                    <button
-                      key={t}
-                      className={tab === t ? "chosen" : ""}
-                      onClick={() => T(t)}
-                    >
-                      {t}
-                    </button>
-                  ),
-                )}
+                {[
+                  "Aperçu",
+                  "Photos",
+                  "Devis et factures",
+                  "Rapports et pièces",
+                ].map((t) => (
+                  <button
+                    key={t}
+                    className={tab === t ? "chosen" : ""}
+                    onClick={() => T(t)}
+                  >
+                    {t}
+                  </button>
+                ))}
               </div>
               {tab === "Aperçu" && (
                 <div className="dashbottom">
@@ -586,6 +641,13 @@ function App() {
                     />
                   </Section>
                 </div>
+              )}
+              {tab === "Photos" && (
+                <JobGallery
+                  data={data}
+                  job={job}
+                  add={() => edit("import", job.id)}
+                />
               )}
               {tab === "Devis et factures" && (
                 <Section
@@ -843,6 +905,24 @@ function App() {
           )}
         </div>
       </main>
+      {modal?.type === "import" && (
+        <PhotoImport
+          data={data}
+          save={save}
+          initialJob={modal.x}
+          shared={modal.shared ? incoming : null}
+          close={close}
+          done={async (jobId) => {
+            if (modal.shared && incoming) {
+              await dropBatch(incoming.id);
+              setIncoming(null);
+              bumpInbox((n) => n + 1);
+            }
+            openJob(jobId);
+            T("Photos");
+          }}
+        />
+      )}
       {modal?.type === "preview" && <PdfPreview {...modal.x} close={close} />}
       {modal?.type === "followup" && (
         <MessageEditor task={modal.x} data={data} save={save} close={close} />
@@ -887,35 +967,20 @@ function App() {
           close={close}
         />
       )}
-      {modal?.type === "voice" && (
-        <Modal title="Que veux-tu dicter ?" close={close}>
-          <div className="form-body">
-            <Row
-              icon={Camera}
-              title="Le constat d’une visite"
-              detail="Ouvrir un rapport de diagnostic"
-              onClick={() => newFrom("report", modal.x, true)}
-            />
-            <Row
-              icon={FileText}
-              title="Les lignes d’un devis"
-              detail="Rapprocher les travaux du catalogue"
-              onClick={() => newFrom("doc", modal.x, true)}
-            />
-            <Row
-              icon={Users}
-              title="Les coordonnées du client"
-              detail={clientFor(modal.x)}
-              onClick={() =>
-                edit(
-                  "client",
-                  data.clients.find((c) => c.id === modal.x.clientId),
-                  true,
-                )
-              }
-            />
-          </div>
-        </Modal>
+      {modal?.type === "command" && (
+        <VoiceCommand
+          data={data}
+          save={save}
+          initialJob={modal.x || null}
+          close={close}
+          finish={(plan) => {
+            if (plan.task) edit("followup", plan.task);
+            else if (plan.page) go(plan.page);
+            else if (plan.jobId) openJob(plan.jobId);
+            else if (plan.clientId) openClient(plan.clientId);
+            else close();
+          }}
+        />
       )}
       {modal?.type === "choose" && (
         <Modal title="Choisir le chantier" close={close}>
