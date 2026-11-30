@@ -6,7 +6,8 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "node server.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "build:demo": "node build.mjs --demo"
   },
   "dependencies": {
     "dexie": "4.4.6",

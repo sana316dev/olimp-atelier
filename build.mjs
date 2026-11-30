@@ -1,6 +1,7 @@
 import { build } from "esbuild";
 import { readFile, writeFile, mkdir, copyFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
+const demoOnly = process.argv.includes("--demo");
 const result = await build({
   plugins: [
     {
@@ -19,7 +20,10 @@ const result = await build({
   minify: true,
   legalComments: "inline",
   loader: { ".webp": "dataurl", ".png": "dataurl", ".svg": "dataurl" },
-  define: { "process.env.NODE_ENV": '"production"' },
+  define: {
+    "process.env.NODE_ENV": '"production"',
+    "process.env.OLIMP_DEMO_ONLY": JSON.stringify(demoOnly),
+  },
   target: ["es2021"],
 });
 const code = result.outputFiles[0].text.replace(/<\/script/gi, "<\\/script"),
@@ -33,6 +37,11 @@ const html =
   '</style></head><body><div id="root"></div><script>' +
   code +
   "</script></body></html>";
+if (demoOnly) {
+  await mkdir("dist-demo", { recursive: true });
+  await writeFile("dist-demo/index.html", html);
+  process.exit(0);
+}
 await mkdir("dist", { recursive: true });
 await writeFile("dist/index.html", html);
 await copyFile("assets/sceau.svg", "dist/icon.svg");

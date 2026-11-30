@@ -55,6 +55,7 @@ import { VoiceCommand } from "./voice-command";
 import { PhotoConstat } from "./photo-constat";
 import { PhotoImport, JobGallery } from "./job-photos";
 import { enableInbox, nextBatch, readBatch, dropBatch } from "./photo-inbox";
+const demoOnly = process.env.OLIMP_DEMO_ONLY;
 const navigation = [
   ["Accueil", LayoutDashboard],
   ["Chantiers", House],
@@ -118,6 +119,11 @@ function App() {
     C(id);
   }
   useEffect(() => {
+    if (demoOnly) {
+      adopt(demoSession());
+      L(true);
+      return;
+    }
     local()
       .then((v) => {
         K(!!v);
@@ -492,17 +498,25 @@ function App() {
           </span>
           <div className="session">
             <span className="led" />
-            {s.demo ? "Exemple fictif" : "Coffre déverrouillé"}
-            <button
-              className="icon"
-              aria-label={
-                s.demo ? "Ouvrir mon atelier privé" : "Verrouiller mon atelier"
-              }
-              onClick={s.demo ? mark : lock}
-            >
-              <LockKeyhole size={16} />
-              {s.demo && <span className="access-text">Atelier privé</span>}
-            </button>
+            {demoOnly
+              ? "Démo · données fictives"
+              : s.demo
+                ? "Exemple fictif"
+                : "Coffre déverrouillé"}
+            {!demoOnly && (
+              <button
+                className="icon"
+                aria-label={
+                  s.demo
+                    ? "Ouvrir mon atelier privé"
+                    : "Verrouiller mon atelier"
+                }
+                onClick={s.demo ? mark : lock}
+              >
+                <LockKeyhole size={16} />
+                {s.demo && <span className="access-text">Atelier privé</span>}
+              </button>
+            )}
           </div>
         </header>
         <div className="content">
@@ -901,7 +915,7 @@ function App() {
                 s={s}
                 save={save}
                 connect={connect}
-                secure={mark}
+                secure={demoOnly ? null : mark}
               />
             </>
           )}
@@ -1020,7 +1034,11 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")).render(<App />);
-if (/^https?:$/.test(location.protocol) && "serviceWorker" in navigator) {
+if (
+  !demoOnly &&
+  /^https?:$/.test(location.protocol) &&
+  "serviceWorker" in navigator
+) {
   const link = document.createElement("link");
   link.rel = "manifest";
   link.href = "./manifest.webmanifest";

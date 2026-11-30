@@ -222,7 +222,12 @@ export function Settings({ s, save, connect, secure, unlink }) {
         </form>
       </Section>
       <Section title="Sauvegarde et appareils">
-        {s.demo ? (
+        {s.demo && !secure ? (
+          <p>
+            Cette démonstration utilise des dossiers fictifs. Les modifications
+            disparaissent au rechargement.
+          </p>
+        ) : s.demo ? (
           <>
             <p>
               Le coffre privé conserve les clients, documents, modèles,

@@ -91,3 +91,7 @@ Dans **Chantiers → Photos**, ouvrir une photo puis toucher le point à signale
 Sur un devis valide et complet, choisir **Faire signer le devis sur place**. Pour la réception, ouvrir **Fin de travaux**, renseigner les réserves éventuelles et choisir **Faire signer la réception sur place**. Le client peut relire le PDF, indiquer son nom, donner son accord puis tracer et confirmer sa signature. L’atelier conserve le PDF signé, la version présentée en pièce jointe et son empreinte SHA-256. Le devis passe à l’état accepté. La réception et la remise du dossier peuvent être consignées séparément. Une nouvelle version doit être signée à nouveau.
 
 Le tracé recueilli est une signature manuscrite sur écran. L’identité est déclarée et l’heure vient de l’appareil. Le procédé ne comprend ni contrôle d’identité par un tiers ni horodatage qualifié.
+
+## Démonstration Vercel
+
+Le projet Vercel de présentation utilise le dossier racine `atelier` de la branche `codex/atelier-olimpio`. La commande `npm run build:demo` génère un site statique dans `dist-demo`. Les données fictives et les signatures de démonstration restent dans la mémoire de l’onglet. Un rechargement réinitialise l’exemple. Ce projet de présentation ne contient ni serveur de synchronisation ni accès au coffre professionnel.
