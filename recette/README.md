@@ -1,6 +1,6 @@
 # Parcours de recette
 
-Les deux scripts utilisent Python 3 avec le module `playwright` et un exécutable Chromium. Définir `CHROMIUM` si celui-ci est installé ailleurs que dans `/usr/bin/chromium`.
+Ces scripts utilisent Python 3 avec le module `playwright` et un exécutable Chromium. Définir `CHROMIUM` si celui-ci est installé ailleurs que dans `/usr/bin/chromium`.
 
 Après le build, lancer `python3 recette/chantier-prive.py`. Ce test démarre un serveur de recette temporaire sur le port 3212, crée ses données fictives et teste deux profils indépendants, le hors-ligne, le rapprochement des données et la restauration dans un troisième profil.
 
@@ -9,3 +9,5 @@ Pour l’acompte et l’avoir, démarrer `node server.mjs` dans un terminal puis
 Avec le serveur local lancé sur le port 3210, exécuter aussi `python3 recette/documents-et-relances.py`. Ce parcours vérifie les PDF affichés et téléchargés avec pdftotext, les trois types de lignes, le RIB, les relances, la pagination, les annexes et les deux demandes après chantier.
 
 Les scripts `photos-partage.py` et `commande-vocale.py` démarrent chacun un serveur temporaire. Le premier vérifie le vrai POST multipart de la cible de partage hors ligne et le classement après déverrouillage. Le second simule le navigateur vocal pour rejouer la clarification, la relecture, la validation et l’annulation.
+
+Avec le serveur lancé, exécuter `python3 recette/interface.py` pour vérifier la stabilité des boutons, l’ouverture des aperçus, le mouvement réduit et l’absence de débordement horizontal à 320, 390 et 1440 pixels. Pour un serveur sur un autre port, renseigner `OLIMP_RECETTE_URL`.

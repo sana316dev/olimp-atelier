@@ -26,7 +26,7 @@ const code = result.outputFiles[0].text.replace(/<\/script/gi, "<\\/script"),
   css = await readFile("src/style.css", "utf8");
 const icon = await readFile("assets/sceau.svg", "base64");
 const html =
-  '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f6f7fb"><link rel="icon" href="data:image/svg+xml;base64,' +
+  '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#efebe3"><link rel="icon" href="data:image/svg+xml;base64,' +
   icon +
   '"><title>Olimp’Toitures · Atelier</title><style>' +
   css +
@@ -47,8 +47,8 @@ await writeFile(
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#f6f7fb",
-    theme_color: "#f6f7fb",
+    background_color: "#efebe3",
+    theme_color: "#efebe3",
     share_target: {
       action: "/recevoir-photos",
       method: "POST",

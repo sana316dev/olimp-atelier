@@ -3,12 +3,12 @@ import type jsPDF from "jspdf";
 // Palette reprise de la couleur principale de l'application (terre cuite) et
 // gabarit commun, pour que tous les PDF générés (devis, factures, dossier
 // de préparation, et les futurs documents) restent visuellement cohérents.
-export const ACCENT: [number, number, number] = [37, 55, 83];
-export const ACCENT_FONCE: [number, number, number] = [35, 49, 71];
+export const ACCENT: [number, number, number] = [29, 33, 39];
+export const ACCENT_FONCE: [number, number, number] = [42, 36, 32];
 export const ACCENT_CLAIR: [number, number, number] = [237, 227, 216];
-export const ACCENT_TRES_CLAIR: [number, number, number] = [245, 247, 251];
-export const BORDURE: [number, number, number] = [203, 213, 225];
-export const GRIS_TEXTE: [number, number, number] = [100, 116, 139];
+export const ACCENT_TRES_CLAIR: [number, number, number] = [248, 245, 239];
+export const BORDURE: [number, number, number] = [213, 205, 193];
+export const GRIS_TEXTE: [number, number, number] = [89, 87, 84];
 
 export const MARGE = 14;
 export const LARGEUR_UTILE = 182; // 210mm (A4) - 2 x 14mm de marge

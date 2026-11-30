@@ -7,7 +7,7 @@ const textes = (v) =>
     .map((x) => x.trim())
     .filter(Boolean);
 const image = (v) => typeof v === "string" && v.startsWith("data:image/");
-const couleur = () => "#905936";
+const couleur = () => "#c4673a";
 const web = (v) => v || "";
 const afficherDate = (v) =>
   new Date(v + "T12:00:00").toLocaleDateString("fr-FR");
@@ -49,7 +49,7 @@ export async function creerPdfRemise(dossier, type) {
   const pdf = await PDFDocument.create();
   const normal = await pdf.embedFont(StandardFonts.Helvetica);
   const gras = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const encre = rgb(0.083, 0.13, 0.19);
+  const encre = rgb(0.086, 0.098, 0.114);
   const gris = rgb(0.27, 0.33, 0.36);
   const fondPhoto = rgb(0.96, 0.96, 0.94);
   const hex = couleur(identite.couleur);
@@ -204,7 +204,7 @@ export async function creerPdfRemise(dossier, type) {
       y,
       size: taille,
       font: gras,
-      color: rgb(0.07, 0.29, 0.38),
+      color: rgb(0.5, 0.24, 0.13),
     });
   }
   async function photosGroupe(photos) {

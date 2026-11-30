@@ -68,6 +68,8 @@ L’accueil et le registre des documents donnent accès aux PDF. Le lecteur emba
 
 Chaque devis regroupe main-d’œuvre, matériaux et frais annexes avec une icône, une teinte et un sous-total HT. Le RIB de l’entreprise se renseigne dans les réglages. Le brouillon permet de choisir les coordonnées de virement à inclure sur la pièce.
 
+L’interface reprend le papier chaud, l’ardoise et la terre cuite du site Olimp’Toitures. Les reflets des panneaux varient légèrement sur ordinateur. Les cibles tactiles restent stables. L’atelier tient compte des préférences système de mouvement réduit, de transparence réduite et de contraste renforcé.
+
 La rubrique **Relances** propose un premier suivi sept jours après l’envoi du devis et le lendemain de l’échéance d’une facture encore à encaisser. Le montant tient compte des paiements et des avoirs intégraux. Olimpio peut programmer une autre date, préparer un e-mail ou un SMS, ou consigner un appel. La confirmation d’un contact alimente l’historique et propose une nouvelle échéance à sept jours. Le logiciel de messagerie de l’artisan réalise l’envoi.
 
 Un rapport de fin de travaux peut inclure dans le ZIP un feuillet PDF destiné au client, avec la fiche Google si son lien a été renseigné et les coordonnées professionnelles à transmettre à un proche. Après remise, les demandes d’avis et de recommandation possèdent chacune leur message et leur historique.
