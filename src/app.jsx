@@ -635,7 +635,7 @@ function App() {
           {page === "Chantiers" && !job && (
             <>
               {heading(headings[page], newButton)}
-              {searchBox("Rechercher un chantier, un client ou une adresse")}
+              {searchBox("Chantier, client ou adresse")}
               <div className="tabs">
                 {jobFilters().map(([name, count]) => (
                   <button
