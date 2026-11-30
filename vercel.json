@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "buildCommand": "npm run build:pro",
+  "buildCommand": "npm run build:cloud",
   "outputDirectory": "dist",
   "headers": [
     {

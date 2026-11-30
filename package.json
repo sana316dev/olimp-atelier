@@ -8,9 +8,12 @@
     "start": "node server.mjs",
     "test": "node --test test/*.test.mjs",
     "build:demo": "node build.mjs --demo",
-    "build:pro": "node build.mjs --pro"
+    "build:pro": "node build.mjs --pro",
+    "build:cloud": "node build.mjs --pro --hosted"
   },
   "dependencies": {
+    "@simplewebauthn/browser": "14.0.0",
+    "@simplewebauthn/server": "14.1.0",
     "dexie": "4.4.6",
     "fflate": "0.8.3",
     "jspdf": "4.2.1",

@@ -15,3 +15,5 @@ Avec le serveur lancé, exécuter `python3 recette/interface.py` pour vérifier 
 Le scénario `feuillet-imprime.py` utilise PyMuPDF, Pillow et zxing-cpp en plus de Playwright. Il décode les QR de l’exemple sur le PDF A4 rendu en niveaux de gris. Il décode aussi les exports PNG et SVG du cadre Avis Google et vérifie le remplacement et la suppression du lien sur un chantier déjà remis, jusque dans le ZIP et l’impression groupée.
 
 Le scénario `rapport-imprime.py` utilise Playwright et PyMuPDF pour vérifier une réception sur mobile, le PDF avant signature et la pagination des longues légendes et observations.
+
+Après `npm run build:cloud`, exécuter `python3 recette/acces-personnels.py` en définissant `OLIMP_TEST_PG_ADMIN` vers un PostgreSQL local autorisant la création de bases temporaires. Chromium simule deux clés d’accès et trois appareils pour vérifier les invitations, les refus d’accès, le coffre partagé, la récupération après oubli et le déverrouillage hors ligne. Le script crée puis supprime sa propre base.

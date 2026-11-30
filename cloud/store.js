@@ -22,7 +22,7 @@ function conflict() {
   );
 }
 const integer = (value) => Number.isSafeInteger(value) && value >= 0;
-async function transaction(pool, work) {
+export async function transaction(pool, work) {
   const db = await pool.connect();
   try {
     await db.query("BEGIN");
@@ -55,6 +55,17 @@ export function initialize(pool) {
       CREATE TABLE IF NOT EXISTS olimp_private.head (
         id integer PRIMARY KEY CHECK (id = 1), version bigint NOT NULL DEFAULT 0,
         seq bigint NOT NULL DEFAULT 0, upload uuid REFERENCES olimp_private.upload(id)
+      );
+      CREATE TABLE IF NOT EXISTS olimp_private.member (
+        email text PRIMARY KEY, credential text NOT NULL UNIQUE, pubkey bytea NOT NULL,
+        counter bigint NOT NULL, recovery_key bytea
+      );
+      CREATE TABLE IF NOT EXISTS olimp_private.login (
+        digest bytea PRIMARY KEY, email text NOT NULL REFERENCES olimp_private.member(email),
+        created timestamptz NOT NULL DEFAULT now(), expires timestamptz NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS olimp_private.used_challenge (
+        challenge text PRIMARY KEY, expires timestamptz NOT NULL
       );
       INSERT INTO olimp_private.head(id) VALUES (1) ON CONFLICT DO NOTHING;
     `);

@@ -6,6 +6,25 @@ const privateOnly = process.argv.includes("--pro");
 const result = await build({
   plugins: [
     {
+      // tiny-cbor checks this prototype when parsing a passkey. Regular browser tabs
+      // expose ArrayBuffer but may omit SharedArrayBuffer entirely.
+      name: "browser-cbor-buffer-check",
+      setup(build) {
+        build.onLoad(
+          {
+            filter: /[\/]@levischuck[\/]tiny-cbor[\/]esm[\/]cbor[\/]cbor\.js$/,
+          },
+          async ({ path }) => ({
+            contents: (await readFile(path, "utf8")).replace(
+              "prototype === SharedArrayBuffer.prototype",
+              'typeof SharedArrayBuffer !== "undefined" && prototype === SharedArrayBuffer.prototype',
+            ),
+            loader: "js",
+          }),
+        );
+      },
+    },
+    {
       name: "pdf-worker-offline",
       setup(build) {
         build.onLoad({ filter: /pdf\.worker\.min\.mjs$/ }, async (args) => ({
@@ -29,6 +48,9 @@ const result = await build({
   define: {
     "process.env.NODE_ENV": '"production"',
     "process.env.OLIMP_DEMO_ONLY": JSON.stringify(demoOnly),
+    "process.env.OLIMP_HOSTED": JSON.stringify(
+      process.argv.includes("--hosted"),
+    ),
     "process.env.OLIMP_PRIVATE_ONLY": JSON.stringify(privateOnly),
   },
   target: ["es2021"],

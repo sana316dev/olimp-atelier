@@ -1,10 +1,12 @@
-import { createHash, timingSafeEqual } from "node:crypto";
-import pg from "pg";
-import { initialize, read, write, SyncError } from "../cloud/store.js";
+import { database } from "../cloud/db.js";
+import {
+  configuration,
+  sameOrigin,
+  memberSession,
+  sessionDigest,
+} from "../cloud/access.js";
+import { read, write, SyncError } from "../cloud/store.js";
 import { PART_SIZE } from "../src/cloud-transfer.js";
-
-const digest = (value) => createHash("sha256").update(value).digest();
-let pool, ready;
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -15,44 +17,15 @@ export default async function handler(req, res) {
     res.end(JSON.stringify(value));
   };
   try {
-    const token = process.env.OLIMP_SYNC_TOKEN || "";
-    if (token.length < 24)
-      throw new SyncError(
-        503,
-        "La liaison privée doit être configurée sur Vercel.",
-      );
-    if (
-      !timingSafeEqual(
-        digest(req.headers.authorization || ""),
-        digest("Bearer " + token),
-      )
-    )
-      throw new SyncError(401, "Clé de liaison incorrecte.");
+    const cfg = configuration();
+    if (req.method === "POST") sameOrigin(req, cfg);
+    const hash = sessionDigest(req);
+    const pool = await database();
+    await memberSession(pool, cfg, hash);
     if (!["GET", "POST"].includes(req.method)) {
       res.setHeader("Allow", "GET, POST");
       throw new SyncError(405, "Méthode incorrecte.");
     }
-    const url = process.env.POSTGRES_URL || process.env.DATABASE_URL;
-    if (!url)
-      throw new SyncError(
-        503,
-        "La base de l’atelier doit être connectée sur Vercel.",
-      );
-    if (!pool) {
-      pool = new pg.Pool({
-        connectionString: url,
-        max: 3,
-        connectionTimeoutMillis: 8000,
-        idleTimeoutMillis: 10000,
-        allowExitOnIdle: true,
-      });
-      pool.on("error", () => {}); // pg discards idle connections closed by the provider.
-    }
-    ready ??= initialize(pool).catch((error) => {
-      ready = undefined;
-      throw error;
-    });
-    await ready;
     if (req.method === "GET")
       return json(
         200,

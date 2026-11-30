@@ -67,6 +67,12 @@ export async function openEnvelope(env, key) {
   return data;
 }
 export const local = () => db.vault.get("active");
+export const rememberDevice = (device) =>
+  db.vault.put({ id: "member-device-" + device.email, device });
+export const savedDevices = async () =>
+  (await db.vault.where("id").startsWith("member-device-").toArray()).map(
+    (row) => row.device,
+  );
 export async function store(
   env,
   expected,
@@ -118,7 +124,9 @@ async function request(path, token, body) {
       cache: "no-store",
       method: body ? "POST" : "GET",
       headers: {
-        Authorization: "Bearer " + token,
+        ...(process.env.OLIMP_HOSTED
+          ? {}
+          : { Authorization: "Bearer " + token }),
         ...(body ? { "Content-Type": "application/json" } : {}),
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
@@ -127,7 +135,10 @@ async function request(path, token, body) {
     throw Error("Serveur inaccessible. Les dossiers restent sur cet appareil.");
   }
   const value = await res.json().catch(() => ({}));
-  if (!res.ok) throw Error(value.error || "Service privé indisponible.");
+  if (!res.ok)
+    throw Object.assign(Error(value.error || "Service privé indisponible."), {
+      status: res.status,
+    });
   return value;
 }
 // Both server implementations are same-origin. A GET negotiates the transport before each write.

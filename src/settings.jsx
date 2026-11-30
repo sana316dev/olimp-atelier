@@ -4,8 +4,18 @@ import { Section, Field, Button, Files, Modal } from "./ui";
 import { download, keyFor, openEnvelope, snapshots } from "./vault";
 import { ReviewSettings } from "./review-settings";
 import { bankError } from "./document-files";
-export function Gate({ existing, enter, close }) {
-  const [mode, T] = useState(existing ? "unlock" : "create"),
+import { RecoverPhrase, RecoverySettings } from "./member-ui";
+export function Gate({
+  existing,
+  enter,
+  close,
+  member,
+  remoteExists,
+  vaultSalt,
+}) {
+  const [mode, T] = useState(
+      existing ? "unlock" : remoteExists ? "remote" : "create",
+    ),
     [password, P] = useState(""),
     [repeat, R] = useState(""),
     [token, K] = useState(""),
@@ -35,7 +45,7 @@ export function Gate({ existing, enter, close }) {
       close={close}
     >
       <form className="form-body" onSubmit={submit}>
-        {!existing && (
+        {!existing && !remoteExists && (
           <Field
             label="Accès"
             options={[
@@ -47,6 +57,7 @@ export function Gate({ existing, enter, close }) {
             onChange={T}
           />
         )}
+        {member && <p>Compte vérifié · {member.email}</p>}
         {mode === "create" && (
           <p>
             Cette phrase protège les dossiers sur cet appareil ainsi que leurs
@@ -83,15 +94,19 @@ export function Gate({ existing, enter, close }) {
             onChange={R}
           />
         )}
-        {(mode === "remote" ||
-          (process.env.OLIMP_PRIVATE_ONLY && mode !== "unlock")) && (
-          <Field
-            label="Clé de liaison du serveur"
-            type="password"
-            required
-            value={token}
-            onChange={K}
-          />
+        {!member &&
+          (mode === "remote" ||
+            (process.env.OLIMP_PRIVATE_ONLY && mode !== "unlock")) && (
+            <Field
+              label="Clé de liaison du serveur"
+              type="password"
+              required
+              value={token}
+              onChange={K}
+            />
+          )}
+        {process.env.OLIMP_HOSTED && member && (existing || remoteExists) && (
+          <RecoverPhrase device={member} salt={vaultSalt} onResult={P} />
         )}
         <Button
           icon={ShieldCheck}
@@ -323,6 +338,9 @@ export function Settings({ s, save, connect, secure, unlink }) {
                   ))}
                 </details>
               )}
+              {process.env.OLIMP_HOSTED && s.member && (
+                <RecoverySettings s={s} />
+              )}
               <h3>Synchronisation privée</h3>
               <p>
                 {s.rec.remote
@@ -332,12 +350,14 @@ export function Settings({ s, save, connect, secure, unlink }) {
                   ? "Des changements sont à synchroniser."
                   : "Cet appareil a reçu la dernière synchronisation."}
               </p>
-              <Field
-                label="Clé de liaison du serveur"
-                type="password"
-                value={token}
-                onChange={K}
-              />
+              {!s.member && (
+                <Field
+                  label="Clé de liaison du serveur"
+                  type="password"
+                  value={token}
+                  onChange={K}
+                />
+              )}
               <Button
                 icon={RotateCw}
                 disabled={!token || busy}
@@ -350,7 +370,7 @@ export function Settings({ s, save, connect, secure, unlink }) {
               >
                 Synchroniser maintenant
               </Button>
-              {s.token && (
+              {s.token && !s.member && (
                 <Button
                   disabled={busy}
                   variant="subtle"

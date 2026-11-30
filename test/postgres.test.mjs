@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import pg from "pg";
 import handler from "../api/coffre.js";
+import { initialize } from "../cloud/store.js";
 import {
   PART_SIZE,
   FORMAT,
@@ -26,9 +27,24 @@ test(
     await admin.connect();
     await admin.query("CREATE DATABASE " + dbName);
     address.pathname = "/" + dbName;
-    const token = randomBytes(32).toString("hex");
+    const token = randomBytes(32).toString("base64url");
     process.env.POSTGRES_URL = address.href;
-    process.env.OLIMP_SYNC_TOKEN = token;
+    process.env.OLIMP_ACCESS_KEY = randomBytes(32).toString("base64url");
+    process.env.OLIMP_ACCESS = JSON.stringify({
+      origin: "http://localhost",
+      members: { "a@example.invalid": "0".repeat(64) },
+    });
+    const setup = new pg.Pool({ connectionString: address.href });
+    await initialize(setup);
+    await setup.query(
+      "INSERT INTO olimp_private.member(email,credential,pubkey,counter) VALUES ('a@example.invalid','fixture',$1,0)",
+      [Buffer.alloc(32)],
+    );
+    await setup.query(
+      "INSERT INTO olimp_private.login(digest,email,expires) VALUES($1,'a@example.invalid',now()+interval '1 hour')",
+      [createHash("sha256").update(token).digest()],
+    );
+    await setup.end();
     const server = createServer(handler);
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
     const url = "http://127.0.0.1:" + server.address().port + "/api/coffre";
@@ -36,7 +52,8 @@ test(
       const response = await fetch(url + suffix, {
         method: body ? "POST" : "GET",
         headers: {
-          Authorization: "Bearer " + token,
+          Cookie: "__Host-olimp-session=" + token,
+          Origin: "http://localhost",
           "Content-Type": "application/json",
         },
         body: body ? JSON.stringify(body) : undefined,
@@ -48,6 +65,23 @@ test(
     }
     try {
       assert.equal((await fetch(url)).status, 401);
+      assert.equal(
+        (await fetch(url, { headers: { Authorization: "Bearer " + token } }))
+          .status,
+        401,
+      );
+      assert.equal(
+        (
+          await fetch(url, {
+            method: "POST",
+            headers: {
+              Cookie: "__Host-olimp-session=" + token,
+              Origin: "https://example.invalid",
+            },
+          })
+        ).status,
+        403,
+      );
       assert.equal((await send("")).env, null);
       const encrypted = randomBytes(4 * PART_SIZE).toString("base64");
       const meta = {

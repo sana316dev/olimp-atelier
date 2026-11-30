@@ -25,7 +25,9 @@ import {
 } from "lucide-react";
 import sealImg from "../assets/sceau.svg";
 
-import { local } from "./vault";
+import { local, rememberDevice } from "./vault";
+import { MemberGate } from "./member-ui";
+import { logoutMember, verifyMember } from "./member-access";
 import { enter, demoSession, persist, sync, unlink } from "./session";
 import {
   clientBlank,
@@ -56,6 +58,7 @@ import { PhotoConstat } from "./photo-constat";
 import { PhotoImport, JobGallery } from "./job-photos";
 import { enableInbox, nextBatch, readBatch, dropBatch } from "./photo-inbox";
 const demoOnly = process.env.OLIMP_DEMO_ONLY;
+const AccessGate = process.env.OLIMP_HOSTED ? MemberGate : Gate;
 const privateOnly = process.env.OLIMP_PRIVATE_ONLY;
 const navigation = [
   ["Accueil", LayoutDashboard],
@@ -179,6 +182,7 @@ function App() {
       );
   }, [!!s, gate]);
   function lock() {
+    if (process.env.OLIMP_HOSTED) void logoutMember();
     epoch.current++;
     adopt(null);
     go("Accueil");
@@ -202,8 +206,19 @@ function App() {
       );
     };
   }, [s?.demo, !!s]);
-  async function unlock(...args) {
-    const next = await enter(...args);
+  async function unlock(mode, pass, token, file, member) {
+    if (process.env.OLIMP_HOSTED && !member)
+      throw Error("Vérifie ton identité.");
+    const next = await enter(
+      mode,
+      pass,
+      process.env.OLIMP_HOSTED ? "session" : token,
+      file,
+    );
+    if (process.env.OLIMP_HOSTED) {
+      next.member = member;
+      if (!member.offline) await rememberDevice(member);
+    }
     epoch.current++;
     adopt(next);
     K(true);
@@ -232,12 +247,26 @@ function App() {
       return persist(now, data);
     });
   };
-  const connect = (token, pull = false) => act((now) => sync(now, token, pull));
+  const connect = (token, pull = false, interactive = true) =>
+    act(async (now) => {
+      try {
+        return await sync(now, token, pull);
+      } catch (ex) {
+        if (!process.env.OLIMP_HOSTED || ex.status !== 401) throw ex;
+        if (!interactive)
+          throw Error(
+            "Pour reprendre la synchronisation, ouvre Réglages puis Synchroniser maintenant.",
+          );
+        const member = await verifyMember(now.member.email);
+        await rememberDevice(member);
+        return sync({ ...now, member }, token, pull);
+      }
+    });
   useEffect(() => {
     if (!s?.token || s.demo || modal || gate || page === "Réglages") return;
     const refresh = () => {
       if (navigator.onLine === false) return;
-      connect(s.token)
+      connect(s.token, false, false)
         .then(() => E(""))
         .catch((ex) => E(ex.message));
     };
@@ -314,7 +343,7 @@ function App() {
           </Button>
         )}
         {gate && (
-          <Gate existing={known} enter={unlock} close={() => G(false)} />
+          <AccessGate existing={known} enter={unlock} close={() => G(false)} />
         )}
       </main>
     );
@@ -958,7 +987,9 @@ function App() {
       {modal?.type === "followup" && (
         <MessageEditor task={modal.x} data={data} save={save} close={close} />
       )}
-      {gate && <Gate existing={known} enter={unlock} close={() => G(false)} />}
+      {gate && (
+        <AccessGate existing={known} enter={unlock} close={() => G(false)} />
+      )}
       {modal && ["job", "client", "item"].includes(modal.type) && (
         <DetailsEditor
           key={modal.x.id}
