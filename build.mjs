@@ -3,7 +3,10 @@ import { readFile, writeFile, mkdir, copyFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 const demoOnly = process.argv.includes("--demo");
 const privateOnly = process.argv.includes("--pro");
+// Vercel builds production in atelier/ and the trial from a standalone checkout.
+const tsconfigRaw = { compilerOptions: { alwaysStrict: true } };
 const result = await build({
+  tsconfigRaw,
   plugins: [
     {
       // tiny-cbor checks this prototype when parsing a passkey. Regular browser tabs
@@ -122,6 +125,7 @@ const cache =
   "olimp-atelier-" +
   createHash("sha256").update(html).digest("hex").slice(0, 12);
 await build({
+  tsconfigRaw,
   entryPoints: ["src/service-worker.js"],
   outfile: "dist/sw.js",
   bundle: true,
