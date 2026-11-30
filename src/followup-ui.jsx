@@ -9,12 +9,13 @@ import {
   Star,
   UserRoundPlus,
   Eye,
+  Printer,
 } from "lucide-react";
 import { Button, Field, Section, Empty, Modal } from "./ui";
 import { reminderTasks, messageDraft, remaining, afterTask } from "./followup";
 import { put, today, uid, euro, dateFr } from "./model";
 import { addDaysISO } from "./voltis/format";
-import { referralFile } from "./document-files";
+import { referralFile, reportPrintFile, safeReview } from "./document-files";
 import { PdfPreview } from "./pdf-preview";
 export function MessageEditor({ task, data, save, close }) {
   const original = messageDraft(task, data.settings),
@@ -255,19 +256,40 @@ export function Aftercare({ r, job, data, example, onOpen }) {
         <Button
           icon={Eye}
           onClick={() =>
-            P(
-              () => () =>
+            P({
+              name: "Après votre chantier",
+              make: () =>
                 referralFile(
                   r.delivery?.contactSettings || data.settings,
-                  { ...job, title: r.delivery?.title || job.title },
+                  { title: r.delivery?.title || job.title },
                   example,
                 ),
-            )
+            })
           }
         >
           Aperçu du feuillet client
         </Button>
+        {r.type === "Fin de travaux" && (
+          <Button
+            icon={Printer}
+            onClick={() =>
+              P({
+                name:
+                  "Rapport et feuillet · " + (r.delivery?.title || job.title),
+                make: () => reportPrintFile(r, data, job, example),
+              })
+            }
+          >
+            Rapport et feuillet à imprimer
+          </Button>
+        )}
       </div>
+      {!r.delivery && !safeReview(data.settings.review) && (
+        <p>
+          Pour ajouter le QR code d’avis au feuillet, renseigne le lien de ta
+          fiche Google dans Réglages.
+        </p>
+      )}
       {r.remis &&
         ["avis", "recommandation"].map((type) => {
           const task = afterTask(type, r, job, data),
@@ -305,8 +327,8 @@ export function Aftercare({ r, job, data, example, onOpen }) {
         })}
       {preview && (
         <PdfPreview
-          name="Après votre chantier"
-          make={preview}
+          name={preview.name}
+          make={preview.make}
           close={() => P(null)}
         />
       )}

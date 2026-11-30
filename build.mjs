@@ -19,7 +19,12 @@ const result = await build({
   write: false,
   minify: true,
   legalComments: "inline",
-  loader: { ".webp": "dataurl", ".png": "dataurl", ".svg": "dataurl" },
+  loader: {
+    ".webp": "dataurl",
+    ".jpg": "dataurl",
+    ".png": "dataurl",
+    ".svg": "dataurl",
+  },
   define: {
     "process.env.NODE_ENV": '"production"',
     "process.env.OLIMP_DEMO_ONLY": JSON.stringify(demoOnly),

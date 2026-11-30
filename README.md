@@ -72,7 +72,7 @@ L’interface reprend le papier chaud, l’ardoise et la terre cuite du site Oli
 
 La rubrique **Relances** propose un premier suivi sept jours après l’envoi du devis et le lendemain de l’échéance d’une facture encore à encaisser. Le montant tient compte des paiements et des avoirs intégraux. Olimpio peut programmer une autre date, préparer un e-mail ou un SMS, ou consigner un appel. La confirmation d’un contact alimente l’historique et propose une nouvelle échéance à sept jours. Le logiciel de messagerie de l’artisan réalise l’envoi.
 
-Un rapport de fin de travaux peut inclure dans le ZIP un feuillet PDF destiné au client, avec la fiche Google si son lien a été renseigné et les coordonnées professionnelles à transmettre à un proche. Après remise, les demandes d’avis et de recommandation possèdent chacune leur message et leur historique.
+Dans **Fin de travaux → Avis et recommandations**, **Rapport et feuillet à imprimer** rassemble le rapport et une dernière page A4 avec carte de contact détachable. Le client peut scanner la carte pour enregistrer les coordonnées professionnelles. Un lien Google renseigné dans **Réglages** donne accès à la demande d’avis sur le PDF et par QR code lorsque le lien est assez court pour être lisible sur papier. Le feuillet seul reste disponible dans l’aperçu et peut être joint au ZIP. Après remise, les demandes d’avis et de recommandation possèdent chacune leur message et leur historique.
 
 ## Photos et commande vocale
 

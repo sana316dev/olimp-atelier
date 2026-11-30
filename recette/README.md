@@ -11,3 +11,5 @@ Avec le serveur local lancé sur le port 3210, exécuter aussi `python3 recette/
 Les scripts `photos-partage.py` et `commande-vocale.py` démarrent chacun un serveur temporaire. Le premier vérifie le vrai POST multipart de la cible de partage hors ligne et le classement après déverrouillage. Le second simule le navigateur vocal pour rejouer la clarification, la relecture, la validation et l’annulation.
 
 Avec le serveur lancé, exécuter `python3 recette/interface.py` pour vérifier la stabilité des boutons, l’ouverture des aperçus, le mouvement réduit et l’absence de débordement horizontal à 320, 390 et 1440 pixels. Pour un serveur sur un autre port, renseigner `OLIMP_RECETTE_URL`.
+
+Le scénario `feuillet-imprime.py` utilise PyMuPDF, Pillow et zxing-cpp en plus de Playwright. Il décode les QR de l’exemple sur le PDF A4 rendu en niveaux de gris. Il vérifie aussi le lien Google configuré et l’ordre des pages pour l’impression groupée.

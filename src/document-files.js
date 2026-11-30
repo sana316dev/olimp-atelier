@@ -1,5 +1,7 @@
 import { signatureBlob } from "./signature-file";
-import { jsPDF } from "jspdf";
+import { PDFDocument } from "pdf-lib";
+import { referralFile } from "./referral-sheet";
+export { referralFile, safeReview } from "./referral-sheet";
 import { genererPdfDevis, genererPdfFacture } from "./voltis/pdf";
 import { genererXmlFacturX } from "./voltis/facturx";
 import { creerPdfRemise } from "./kit/report";
@@ -128,80 +130,20 @@ export async function reportFile(report, data, job, example) {
   );
   return new Blob([pdf], { type: "application/pdf" });
 }
-export function safeReview(value) {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && !url.username && !url.password
-      ? url.href
-      : "";
-  } catch {
-    return "";
-  }
-}
-export function referralFile(settings, job, example) {
-  const e = settings.entreprise,
-    pdf = new jsPDF(),
-    link = safeReview(settings.review);
-  pdf.setProperties({
-    title: "Après votre chantier · " + job.title,
-    author: e.nom,
-  });
-  if (e.logoDataUrl) pdf.addImage(e.logoDataUrl, "PNG", 18, 16, 18, 18);
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(12);
-  pdf.text("Olimp’Toitures", 42, 24);
-  pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(10);
-  pdf.text("Couverture et zinguerie", 42, 30);
-  pdf.setFontSize(27);
-  pdf.text("Après votre chantier", 18, 55);
-  pdf.setFontSize(12);
-  const title = pdf.splitTextToSize(job.title, 172);
-  pdf.text(title, 18, 68);
-  let y = 77 + title.length * 5;
-  const block = (heading, text) => {
-    pdf.setDrawColor(212, 217, 225);
-    pdf.line(18, y, 192, y);
-    y += 13;
-    pdf.setFont("helvetica", "bold");
-    pdf.setFontSize(15);
-    pdf.text(heading, 18, y);
-    y += 8;
-    pdf.setFont("helvetica", "normal");
-    pdf.setFontSize(11);
-    const lines = pdf.splitTextToSize(text, 166);
-    pdf.text(lines, 18, y);
-    y += lines.length * 5 + 10;
-  };
-  block(
-    "Partager votre avis",
-    "Votre retour sur notre intervention nous intéresse." +
-      (link
-        ? " Vous pouvez laisser un avis sur notre fiche Google."
-        : " Vous pouvez le transmettre directement à Olimpio."),
+
+export async function reportPrintFile(report, data, job, example) {
+  const reportPdf = await reportFile(report, data, job, example);
+  const printCopy = await PDFDocument.load(await reportPdf.arrayBuffer());
+  const sheet = referralFile(
+    report.delivery?.contactSettings || data.settings,
+    { title: report.delivery?.title || job.title },
+    example,
   );
-  if (link) {
-    pdf.setTextColor(0, 78, 170);
-    pdf.textWithLink("Ouvrir la fiche Google", 18, y, { url: link });
-    pdf.setTextColor(22, 29, 40);
-    y += 14;
-  }
-  block(
-    "Recommander Olimp’Toitures",
-    "Si un proche cherche un couvreur dans le Forez, vous pouvez lui transmettre les coordonnées ci-dessous.",
-  );
-  for (const line of [
-    e.nom,
-    e.telephone,
-    e.email,
-    [e.adresse, e.codePostal, e.ville].filter(Boolean).join(" "),
-  ].filter(Boolean)) {
-    pdf.text(line, 18, y);
-    y += 7;
-  }
-  if (example) {
-    pdf.setFontSize(8);
-    pdf.text("Exemple fictif de démonstration", 18, 281);
-  }
-  return pdf.output("blob");
+  const leaflet = await PDFDocument.load(await sheet.arrayBuffer());
+  for (const page of await printCopy.copyPages(
+    leaflet,
+    leaflet.getPageIndices(),
+  ))
+    printCopy.addPage(page);
+  return new Blob([await printCopy.save()], { type: "application/pdf" });
 }

@@ -43,7 +43,7 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
  dl.value.save_as(test);assert 'FR76' not in subprocess.check_output(['pdftotext',str(test),'-'],text=True);close();btn('Enregistrer le brouillon').click()
  # Aftercare sheet, included in a ZIP on request. Opening an email does not mark a request as sent.
  btn('Rapports et pièces').click();p.locator('.row').filter(has_text='Fin de travaux').click();p.get_by_label('Joindre le feuillet avis et recommandations au ZIP').check()
- btn('Aperçu du feuillet client').click();txt=pdf('exemple-feuillet-client.pdf');assert 'Partager votre avis' in txt and 'Recommander' in txt;close()
+ btn('Aperçu du feuillet client').click();txt=pdf('exemple-feuillet-client.pdf');assert 'Comment se sont passés les travaux' in txt and 'Enregistrer le contact' in txt;close()
  p.get_by_label('Joindre des annexes').set_input_files(str(out/'exemple-devis.pdf'));btn('exemple-devis.pdf').click();expect(p.locator('.pdf-stage canvas[data-rendered=true]')).to_be_visible();close()
  with p.expect_download() as dl:btn('Exporter le dossier ZIP').click()
  z=Path(tmp)/'remise.zip';dl.value.save_as(z);names=ZipFile(z).namelist();assert 'Rapport/Apres-votre-chantier.pdf' in names and any(n.startswith('Annexes/') for n in names)
