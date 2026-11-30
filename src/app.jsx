@@ -1,4 +1,5 @@
-import {ProReports} from './pro-reports';
+import { Planning } from "./planning";
+import { ProReports } from "./pro-reports";
 import React, { useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -67,6 +68,7 @@ const navigation = [
   ["Clients", Users],
   ["Documents", FileText],
   ["Relances", Bell],
+  ["Agenda", CalendarDays],
   ["Catalogue", Layers],
   ["Réglages", SlidersHorizontal],
 ];
@@ -577,6 +579,17 @@ function App() {
               onTask={(task) => edit("followup", task)}
             />
           )}
+          {page === "Agenda" && (
+            <>
+              {heading("Mon agenda")}
+              <Planning
+                data={data}
+                save={save}
+                openJob={openJob}
+                onTask={(task) => edit("followup", task)}
+              />
+            </>
+          )}
           {page === "Relances" && (
             <>
               {heading("Relances")}
@@ -715,7 +728,14 @@ function App() {
                   )}
                 </Section>
               )}
-              {tab === "Suivi professionnel" && job.segment === "pro" && <ProReports job={job} data={data} save={save} example={s.demo}/>}
+              {tab === "Suivi professionnel" && job.segment === "pro" && (
+                <ProReports
+                  job={job}
+                  data={data}
+                  save={save}
+                  example={s.demo}
+                />
+              )}
               {tab === "Rapports et pièces" && (
                 <Section
                   title="Rapports du chantier"
