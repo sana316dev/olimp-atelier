@@ -24,6 +24,7 @@ import {
   PenLine,
   Bell,
   Eye,
+  X,
 } from "lucide-react";
 import sealImg from "../assets/sceau.svg";
 
@@ -68,7 +69,7 @@ const navigation = [
   ["Clients", Users],
   ["Documents", FileText],
   ["Relances", Bell],
-  ["Agenda", CalendarDays],
+  ["Agenda & outils", CalendarDays],
   ["Catalogue", Layers],
   ["Réglages", SlidersHorizontal],
 ];
@@ -102,6 +103,16 @@ function App() {
   const current = useRef(null),
     queue = useRef(Promise.resolve()),
     epoch = useRef(0);
+  /* Échap ferme le menu, comme sur n'importe quel panneau superposé.
+     Placé avec les autres hooks, avant les retours anticipés du chargement. */
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") U(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menu]);
   function adopt(next) {
     current.current = next;
     S(next);
@@ -522,7 +533,23 @@ function App() {
     : null;
   return (
     <div className="shell">
+      {menu && (
+        <button
+          type="button"
+          className="scrim"
+          aria-label="Fermer le menu"
+          onClick={() => U(false)}
+        />
+      )}
       <aside className={"sidebar " + (menu ? "visible" : "")}>
+        <button
+          type="button"
+          className="sidebar-close icon"
+          aria-label="Fermer le menu"
+          onClick={() => U(false)}
+        >
+          <X size={18} />
+        </button>
         <div className="brand">
           <img src={sealImg} alt="" />
           <span>
@@ -611,9 +638,9 @@ function App() {
               onTask={(task) => edit("followup", task)}
             />
           )}
-          {page === "Agenda" && (
+          {page === "Agenda & outils" && (
             <>
-              {heading("Mon agenda")}
+              {heading("Agenda & outils")}
               <Planning
                 data={data}
                 save={save}
