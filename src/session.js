@@ -11,7 +11,12 @@ import {
 } from "./vault";
 import { blank, demo, put, today } from "./model";
 import { formaterNumero } from "./voltis/numerotation";
-import { checkBilling, preserveLedger, lastNumber } from "./billing";
+import {
+  checkBilling,
+  preserveLedger,
+  preserveSignatures,
+  lastNumber,
+} from "./billing";
 import { mergeRecords } from "./merge";
 export function demoSession() {
   return { demo: true, data: demo() };
@@ -61,6 +66,7 @@ export async function enter(mode, pass, token, file) {
   };
 }
 export async function persist(s, data) {
+  preserveSignatures(s.data, data);
   if (s.demo) return { ...s, data };
   preserveLedger(s.data.docs, data.docs);
   const env = await seal(data, s.key, s.salt),
@@ -89,10 +95,12 @@ export async function sync(s, token, pullOnly = false, document = null) {
         "Aucun historique commun. Exporte ta copie locale avant de reprendre la version du serveur.",
       );
   }
+  preserveSignatures(s.data, data);
   const baseline = remote.version === 0 ? lastNumber(data.docs) : remote.seq;
   if (remote.version && (s.rec.dirty || document)) {
     const head = await openEnvelope(remote.env, s.key);
     preserveLedger(head.docs, data.docs);
+    preserveSignatures(head, data);
     if (lastNumber(data.docs) > remote.seq)
       throw Error("Le compteur de cette sauvegarde dépasse celui du serveur.");
   }

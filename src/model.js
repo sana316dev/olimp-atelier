@@ -197,6 +197,7 @@ export function quoteBlank(job) {
 export function invoice(quote) {
   return {
     ...structuredClone(quote),
+    signature: undefined,
     id: uid(),
     kind: "facture",
     numero: "PROVISOIRE",

@@ -1,3 +1,4 @@
+import { signatureBlob } from "./signature-file";
 import { jsPDF } from "jspdf";
 import { genererPdfDevis, genererPdfFacture } from "./voltis/pdf";
 import { genererXmlFacturX } from "./voltis/facturx";
@@ -42,6 +43,8 @@ export function bankError(bank) {
   return "";
 }
 export function commercialFile(doc, data, job, example, xml = false) {
+  if (!xml && doc.kind === "devis" && doc.signature)
+    return signatureBlob(doc.signature);
   const info = doc.snapshot || commercialSnapshot(data, job),
     settings = structuredClone(info.settings);
   const bank = bankDetails(doc, settings);
@@ -91,6 +94,7 @@ export function commercialFile(doc, data, job, example, xml = false) {
   ).output("blob");
 }
 export async function reportFile(report, data, job, example) {
+  if (report.signature) return signatureBlob(report.signature);
   const info = report.delivery || commercialSnapshot(data, job);
   const e = info.entreprise || data.settings.entreprise;
   const pdf = await creerPdfRemise(

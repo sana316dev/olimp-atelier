@@ -29,6 +29,7 @@ import {
   bankError,
 } from "./document-files";
 import { PdfPreview } from "./pdf-preview";
+import { OnSiteSignature } from "./signature";
 import { QuoteLines } from "./quote-lines";
 import { reminderTasks } from "./followup";
 import { MessageEditor } from "./followup-ui";
@@ -77,6 +78,7 @@ export function Documents({
   const bill = d.kind === "facture",
     draft = d.statut === "brouillon",
     client = data.clients.find((c) => c.id === job.clientId);
+  const [signing, setSigning] = useState(null);
   const [preview, setPreview] = useState(null),
     [task, setTask] = useState(null);
   const bank = bankDetails(d, data.settings);
@@ -574,6 +576,7 @@ export function Documents({
                       validiteJours: 30,
                     }),
                     snapshot: undefined,
+                    signature: undefined,
                   };
                   await save({ ...data, docs: put(data.docs, q) });
                   openDoc(q);
@@ -584,6 +587,56 @@ export function Documents({
             </Button>
           )}
         </div>
+        {!bill && d.signature && (
+          <p className="notice">
+            Devis signé par {d.signature.signer} le{" "}
+            {new Date(d.signature.at).toLocaleDateString("fr-FR")}.
+          </p>
+        )}
+        {!bill &&
+          !d.signature &&
+          ["brouillon", "envoye", "accepte"].includes(d.statut) && (
+            <Button
+              variant="primary"
+              disabled={busy}
+              onClick={() =>
+                call(async () => {
+                  if (draft) ready();
+                  if (d.dateValidite && d.dateValidite < today())
+                    throw Error(
+                      "La validité du devis est dépassée. Duplique-le pour proposer une offre à jour.",
+                    );
+                  const next = {
+                    ...filled(d),
+                    snapshot: d.snapshot || snapshot(d),
+                    statut: "accepte",
+                  };
+                  setSigning({
+                    next,
+                    blob: commercialFile(next, data, job, example),
+                  });
+                })
+              }
+            >
+              Faire signer le devis sur place
+            </Button>
+          )}
+        {signing && (
+          <OnSiteSignature
+            blob={signing.blob}
+            kind="devis"
+            reference={d.numero}
+            chantier={signing.next.snapshot.title}
+            summary={"Montant du devis · " + euro(totals.totalTTC) + " TTC"}
+            example={example}
+            close={() => setSigning(null)}
+            onSign={async (signature) => {
+              await persist({ ...signing.next, signature });
+              setSigning(null);
+              M("Le devis signé est disponible en PDF.");
+            }}
+          />
+        )}
         <div className="actions foot">
           {draft && (
             <Button

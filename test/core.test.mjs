@@ -17,6 +17,7 @@ const {
   demo,
   mergeRecords,
   preserveLedger,
+  preserveSignatures,
   invoiceFrom,
   creditFrom,
   checkBilling,
@@ -122,5 +123,22 @@ test("Arrondis à la ligne et remise sur les quantités", () => {
       10,
     ),
     { totalHT: 272, totalTVA: 27.2, totalTTC: 299.2 },
+  );
+});
+
+test("Un document signé demeure intact après remise, facturation et restauration", () => {
+  const data = demo();
+  const sig = { pdf: "pdf-signe", signer: "Signataire fictif" };
+  data.docs[0].signature = sig;
+  data.reports[0].signature = sig;
+  const after = structuredClone(data);
+  after.reports[0].remis = "2026-09-11";
+  assert.doesNotThrow(() => preserveSignatures(data, after));
+  assert.equal(invoiceFrom(data.docs[0], [], "standard").signature, undefined);
+  after.docs[0].lignes[0].quantite = 900;
+  assert.throws(() => preserveSignatures(data, after), /signé/);
+  assert.throws(
+    () => preserveSignatures(data, { ...data, reports: [] }),
+    /signé/,
   );
 });

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Plus, Download, Archive, Eye, Trash2, Check } from "lucide-react";
 import { Modal, Field, Button, Voice, Files, readAttachment } from "./ui";
 import { reportFile, referralFile } from "./document-files";
+import { OnSiteSignature } from "./signature";
 import { PdfPreview } from "./pdf-preview";
 import { Aftercare, MessageEditor } from "./followup-ui";
 import { zipSync } from "fflate";
@@ -35,6 +36,8 @@ export function Report({
   const [preview, setPreview] = useState(null),
     [task, setTask] = useState(null),
     [attachment, showAttachment] = useState(null);
+  const [signing, setSigning] = useState(null);
+  const frozen = !!(r.remis || r.signature);
   const [picking, pick] = useState(null);
   const gallery = (data.photos || []).filter((p) => p.jobId === job.id);
   const client =
@@ -61,7 +64,21 @@ export function Report({
     }));
   const saveReport = (next) =>
     save({ ...data, reports: put(data.reports, next) });
-  async function make(zip) {
+  function deliverySnapshot() {
+    return (
+      r.delivery || {
+        client: structuredClone(client),
+        entreprise: structuredClone(e),
+        contactSettings: {
+          entreprise: structuredClone(e),
+          review: data.settings.review,
+        },
+        title: job.title,
+        address: job.address,
+      }
+    );
+  }
+  function checkReport() {
     if (!r.date) throw Error("Renseigne la date de visite.");
     if (
       !r.observations.trim() &&
@@ -69,7 +86,10 @@ export function Report({
       !r.zones.some((z) => z.note || z.photos.length)
     )
       throw Error("Ajoute un constat, des travaux ou une photo au rapport.");
-    if (!r.remis) await saveReport(r);
+  }
+  async function make(zip) {
+    checkReport();
+    if (!frozen) await saveReport(r);
     const pdf = new Uint8Array(
       await (await reportFile(r, data, job, example)).arrayBuffer(),
     );
@@ -147,7 +167,7 @@ export function Report({
             {r.remis ? "Remis le " + r.remis : "En préparation"}
           </span>
         </div>
-        {r.remis && (
+        {frozen && (
           <Button
             onClick={() =>
               run(async () => {
@@ -156,6 +176,7 @@ export function Report({
                   id: uid(),
                   remis: "",
                   delivery: undefined,
+                  signature: undefined,
                   date: today(),
                 };
                 await saveReport(copy);
@@ -166,7 +187,7 @@ export function Report({
             Créer une nouvelle version
           </Button>
         )}
-        <fieldset className="report-content" disabled={!!r.remis}>
+        <fieldset className="report-content" disabled={frozen}>
           <div className="pair">
             <Field
               label="Type de rapport"
@@ -450,6 +471,55 @@ export function Report({
               close={() => showAttachment(null)}
             />
           ))}
+        {r.signature && (
+          <p className="notice">
+            Réception signée par {r.signature.signer} le{" "}
+            {new Date(r.signature.at).toLocaleDateString("fr-FR")}.
+          </p>
+        )}
+        {r.type === "Fin de travaux" && !r.signature && (
+          <Button
+            variant="primary"
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                checkReport();
+                const next = { ...r, delivery: deliverySnapshot() };
+                setSigning({
+                  next,
+                  blob: await reportFile(next, data, job, example),
+                });
+              })
+            }
+          >
+            Faire signer la réception sur place
+          </Button>
+        )}
+        {signing && (
+          <OnSiteSignature
+            blob={signing.blob}
+            kind="reception"
+            reference={
+              "Réception du " +
+              new Date(r.date + "T12:00:00").toLocaleDateString("fr-FR")
+            }
+            chantier={signing.next.delivery.title}
+            summary={
+              r.reserves?.trim()
+                ? "Réserves consignées · " + r.reserves
+                : "Aucune réserve consignée."
+            }
+            example={example}
+            close={() => setSigning(null)}
+            onSign={async (signature) => {
+              const signed = { ...signing.next, signature };
+              await saveReport(signed);
+              S(signed);
+              setSigning(null);
+              M("Le procès-verbal signé est disponible en PDF.");
+            }}
+          />
+        )}
         <div className="actions foot">
           <Button
             icon={Download}
@@ -465,7 +535,7 @@ export function Report({
           >
             Exporter le dossier ZIP
           </Button>
-          {!r.remis && (
+          {!frozen && (
             <Button
               variant="primary"
               disabled={busy}
@@ -496,16 +566,7 @@ export function Report({
                 const next = {
                   ...r,
                   remis: today(),
-                  delivery: {
-                    client: structuredClone(client),
-                    entreprise: structuredClone(e),
-                    contactSettings: {
-                      entreprise: structuredClone(e),
-                      review: data.settings.review,
-                    },
-                    title: job.title,
-                    address: job.address,
-                  },
+                  delivery: deliverySnapshot(),
                 };
                 await saveReport(next);
                 S(next);

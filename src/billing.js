@@ -168,3 +168,21 @@ export function lastNumber(docs) {
       .map((d) => Number(/^F-(\d+)$/.exec(d.numero)?.[1]) || 0),
   );
 }
+
+export function preserveSignatures(before, after) {
+  for (const key of ["docs", "reports"]) {
+    for (const record of before[key] || []) {
+      if (!record.signature) continue;
+      const next = (after[key] || []).find((x) => x.id === record.id);
+      if (!next) throw Error("La sauvegarde omet un document signé.");
+      const immutable = ({ remis, ...rest }) => rest;
+      if (
+        JSON.stringify(immutable(record)) !== JSON.stringify(immutable(next)) ||
+        (record.remis && next.remis !== record.remis)
+      )
+        throw Error(
+          "Le document signé doit être conservé dans sa version d’origine.",
+        );
+    }
+  }
+}

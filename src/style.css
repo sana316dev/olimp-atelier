@@ -2034,3 +2034,29 @@ dialog::backdrop {
   display: grid;
   gap: 0.65rem;
 }
+
+.signature-form {
+  display: grid;
+  gap: 12px;
+}
+.signature-form .switch {
+  align-items: flex-start;
+  line-height: 1.45;
+}
+.signature-summary {
+  white-space: pre-line;
+  margin: 0;
+}
+.signature-pad {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3/1;
+  touch-action: none;
+  background: linear-gradient(168deg, #fffefb, #f7f1e8);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px #aa9380;
+  cursor: crosshair;
+  user-select: none;
+  color: #22282d;
+}

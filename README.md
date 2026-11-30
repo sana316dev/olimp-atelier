@@ -81,3 +81,13 @@ Depuis **Ajouter des photos**, choisir la photothèque ou l’appareil photo, pu
 Sur un appareil compatible avec la réception de fichiers par une PWA installée (notamment Chrome sous Android), le menu **Partager → Atelier Olimp → choisir le chantier** reçoit les photos même hors connexion après la première ouverture du coffre. Le service worker chiffre les images pour cet appareil avant leur classement. Les lots non classés expirent après 24 heures et sont purgés au prochain accès. Sur iPhone, utiliser **Ajouter des photos** depuis l’accueil ou le chantier. La disponibilité du menu de partage dépend du système. La version servie en HTTPS ou sur localhost active la réception système.
 
 **Commande vocale** comprend plusieurs actions dans une phrase. Créer un client et son chantier, dicter un constat ou un rapport, préparer un devis avec quantités et prix HT, programmer une visite, lire le planning ou les relances, et préparer ou dater une relance sont pris en charge. Après activation du micro, l’atelier demande le chantier en cas d’ambiguïté et lit la proposition. Dire « valider », « corriger » ou « annuler ». Les modifications sont enregistrées ensemble après confirmation. Les commandes sont disponibles quand l’application est ouverte. Pour un trajet, activer et régler le micro à l’arrêt. La transcription dépend du navigateur, de la langue installée et parfois du réseau.
+
+## Constater une fuite et chiffrer sur place
+
+Dans **Chantiers → Photos**, ouvrir une photo puis toucher le point à signaler. Le clavier permet de placer le repère au centre, puis de le déplacer avec les flèches. Dicter ou saisir le constat, le relire puis l’enregistrer ou choisir **Préparer une ligne de devis**. Vérifier la prestation, la quantité, l’unité et le prix proposé par le catalogue. Choisir un brouillon du même chantier ou créer un devis. Le repère permet ensuite de retrouver le devis. La photo originale est conservée.
+
+## Signer sur le téléphone
+
+Sur un devis valide et complet, choisir **Faire signer le devis sur place**. Pour la réception, ouvrir **Fin de travaux**, renseigner les réserves éventuelles et choisir **Faire signer la réception sur place**. Le client peut relire le PDF, indiquer son nom, donner son accord puis tracer et confirmer sa signature. L’atelier conserve le PDF signé, la version présentée en pièce jointe et son empreinte SHA-256. Le devis passe à l’état accepté. La réception et la remise du dossier peuvent être consignées séparément. Une nouvelle version doit être signée à nouveau.
+
+Le tracé recueilli est une signature manuscrite sur écran. L’identité est déclarée et l’heure vient de l’appareil. Le procédé ne comprend ni contrôle d’identité par un tiers ni horodatage qualifié.
