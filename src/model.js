@@ -295,9 +295,101 @@ export function demo() {
     ],
     payments: [{ id: uid(), date: addDaysISO(todayISO(), -14), amount: 50 }],
   };
+  /* Un dossier professionnel fictif : deux bâtiments, deux vues annotées.
+     Aucune donnée client réelle, conformément au dossier de transmission. */
+  const proClient = {
+    ...clientBlank(),
+    nom: "SCI du Pontet (exemple fictif)",
+    ville: "Montbrison",
+    telephone: "04 77 00 00 00",
+    email: "contact@exemple.invalid",
+  };
+  const proJob = {
+    ...jobBlank(proClient.id),
+    title: "Dépôt du Pontet",
+    address: "Montbrison · zone du Pontet",
+    kind: kinds[2],
+    status: "En travaux",
+    segment: "pro",
+    notes: "Deux bâtiments : atelier de conditionnement et dépôt couvert.",
+  };
+  const proReport = {
+    id: uid(),
+    jobId: proJob.id,
+    date: todayISO(),
+    site: proJob.title,
+    address: proJob.address,
+    company: proClient.nom,
+    contact: "Service technique (exemple)",
+    contactInfo: "04 77 00 00 00",
+    works:
+      "Curage des caniveaux du bâtiment A et reprise de la descente côté est.",
+    access:
+      "Accès par la cour nord, activité maintenue pendant l’intervention.",
+    warning: "Exemple fictif : aucune donnée client réelle.",
+    views: [
+      {
+        id: uid(),
+        building: "Bâtiment A — atelier de conditionnement",
+        title: "Vue aérienne, versant sud",
+        source: "Vue fournie par le client (exemple fictif)",
+        image: avant,
+        width: 1365,
+        height: 768,
+        notes: "Deux caniveaux à curer, une descente à reprendre côté est.",
+        marks: [
+          {
+            id: uid(),
+            number: 1,
+            kind: "point",
+            label: "Caniveau à curer",
+            points: [{ x: 420, y: 470 }],
+          },
+          {
+            id: uid(),
+            number: 2,
+            kind: "point",
+            label: "Descente à reprendre",
+            points: [{ x: 980, y: 300 }],
+          },
+        ],
+        photos: [
+          {
+            id: uid(),
+            image: apres,
+            width: 1365,
+            height: 768,
+            title: "Après curage (exemple)",
+          },
+        ],
+      },
+      {
+        id: uid(),
+        building: "Bâtiment B — dépôt couvert",
+        title: "Vue aérienne, toiture bac acier",
+        source: "Vue fournie par le client (exemple fictif)",
+        image: apres,
+        width: 1365,
+        height: 768,
+        notes: "Relevés à contrôler autour des plaques translucides.",
+        marks: [
+          {
+            id: uid(),
+            number: 1,
+            kind: "point",
+            label: "Plaque translucide",
+            points: [{ x: 660, y: 250 }],
+          },
+        ],
+        photos: [],
+      },
+    ],
+    saved: true,
+  };
   Object.assign(data, {
-    clients: [c],
-    jobs: [j, second],
+    clients: [c, proClient],
+    jobs: [j, second, proJob],
+    proReports: [proReport],
     docs: [q, sent, billed],
     photos: r.zones[0].photos.map((p) => ({
       ...p,
