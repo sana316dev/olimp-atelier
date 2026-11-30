@@ -1,7 +1,7 @@
 {
   "framework": null,
-  "buildCommand": "npm run build:demo",
-  "outputDirectory": "dist-demo",
+  "buildCommand": "npm run build:pro",
+  "outputDirectory": "dist",
   "headers": [
     {
       "source": "/(.*)",
@@ -15,6 +15,25 @@
           "value": "no-referrer"
         }
       ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/recevoir-photos",
+      "destination": "/?reception=activer",
+      "statusCode": 303
+    }
+  ],
+  "regions": [
+    "cdg1"
   ]
 }

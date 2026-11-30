@@ -83,7 +83,8 @@ export function Gate({ existing, enter, close }) {
             onChange={R}
           />
         )}
-        {mode === "remote" && (
+        {(mode === "remote" ||
+          (process.env.OLIMP_PRIVATE_ONLY && mode !== "unlock")) && (
           <Field
             label="Clé de liaison du serveur"
             type="password"

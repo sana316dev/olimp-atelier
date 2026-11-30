@@ -36,6 +36,15 @@ export async function enter(mode, pass, token, file) {
     throw Error("Choisis une phrase de passe d’au moins 12 caractères.");
   let remote = null,
     env;
+  const enrolling =
+    process.env.OLIMP_PRIVATE_ONLY && (mode === "create" || mode === "import");
+  if (enrolling) {
+    remote = await api("coffre", token);
+    if (remote.env)
+      throw Error(
+        "Cet atelier existe déjà. Choisis « Relier un deuxième appareil » pour le retrouver.",
+      );
+  }
   if (mode === "remote") {
     remote = await api("coffre", token);
     if (!remote.env)
@@ -46,6 +55,15 @@ export async function enter(mode, pass, token, file) {
   const salt = env?.salt || randomSalt(),
     key = await keyFor(pass, salt),
     data = env ? await openEnvelope(env, key) : blank();
+  if (enrolling) {
+    env ??= await seal(data, key, salt);
+    const result = await api("coffre", token, {
+      base: 0,
+      env,
+      initialSeq: lastNumber(data.docs),
+    });
+    remote = { ...result, env };
+  }
   const rec =
     prev ||
     (await store(
@@ -75,7 +93,7 @@ export async function persist(s, data) {
 }
 export async function sync(s, token, pullOnly = false, document = null) {
   if (s.demo) throw Error("Ouvre ton atelier privé pour le synchroniser.");
-  const remote = await api("coffre", token);
+  const remote = await api("coffre", token, undefined, s.rec);
   if (remote.env && remote.env.salt !== s.salt)
     throw Error("Ce serveur est associé à un autre coffre.");
   let data = s.data;

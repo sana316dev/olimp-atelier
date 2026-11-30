@@ -2,6 +2,7 @@ import { build } from "esbuild";
 import { readFile, writeFile, mkdir, copyFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 const demoOnly = process.argv.includes("--demo");
+const privateOnly = process.argv.includes("--pro");
 const result = await build({
   plugins: [
     {
@@ -28,6 +29,7 @@ const result = await build({
   define: {
     "process.env.NODE_ENV": '"production"',
     "process.env.OLIMP_DEMO_ONLY": JSON.stringify(demoOnly),
+    "process.env.OLIMP_PRIVATE_ONLY": JSON.stringify(privateOnly),
   },
   target: ["es2021"],
 });

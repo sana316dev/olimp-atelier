@@ -1,0 +1,9 @@
+.vercel/
+.env*
+private-data/
+livraisons/
+dist/
+dist-demo/
+recette/
+test/
+node_modules/

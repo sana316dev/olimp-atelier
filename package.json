@@ -7,7 +7,8 @@
     "build": "node build.mjs",
     "start": "node server.mjs",
     "test": "node --test test/*.test.mjs",
-    "build:demo": "node build.mjs --demo"
+    "build:demo": "node build.mjs --demo",
+    "build:pro": "node build.mjs --pro"
   },
   "dependencies": {
     "dexie": "4.4.6",
@@ -17,6 +18,7 @@
     "lucide-react": "1.50.0",
     "pdf-lib": "1.17.1",
     "pdfjs-dist": "6.4.299",
+    "pg": "8.23.1",
     "qrcode": "1.5.4",
     "react": "19.2.8",
     "react-dom": "19.2.8"

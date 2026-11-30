@@ -1,4 +1,5 @@
 import Dexie from "dexie";
+import { PROTOCOL, readCloud, writeCloud } from "./cloud-transfer.js";
 const db = new Dexie("olimp-atelier-prive-v1");
 db.version(1).stores({ vault: "id" });
 const encoder = new TextEncoder();
@@ -106,7 +107,7 @@ export async function store(
     return record;
   });
 }
-export async function api(path, token, body) {
+async function request(path, token, body) {
   if (!/^https?:$/.test(location.protocol))
     throw Error(
       "Ouvre la version installée sur le serveur privé pour synchroniser.",
@@ -114,6 +115,7 @@ export async function api(path, token, body) {
   let res;
   try {
     res = await fetch("/api/" + path, {
+      cache: "no-store",
       method: body ? "POST" : "GET",
       headers: {
         Authorization: "Bearer " + token,
@@ -127,6 +129,24 @@ export async function api(path, token, body) {
   const value = await res.json().catch(() => ({}));
   if (!res.ok) throw Error(value.error || "Service privé indisponible.");
   return value;
+}
+// Both server implementations are same-origin. A GET negotiates the transport before each write.
+let chunked = false;
+export async function api(path, token, body, cached) {
+  const send = (suffix, value) => request(path + suffix, token, value);
+  if (body) return chunked ? writeCloud(body, send) : send("", body);
+  const head = await send("");
+  chunked = head.protocol === PROTOCOL;
+  if (!chunked) return head;
+  if (
+    cached?.baseEnv &&
+    head.version === cached.remote &&
+    head.env?.iv === cached.baseEnv.iv &&
+    head.env.salt === cached.baseEnv.salt &&
+    head.length === cached.baseEnv.payload.length
+  )
+    return { ...head, env: cached.baseEnv };
+  return readCloud(head, send);
 }
 export function download(content, name, type) {
   const blob =

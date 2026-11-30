@@ -2,15 +2,23 @@
 
 Application de chantier pour Olimpio De Azevedo. L’exemple de la maison des Tilleuls utilise un client, des prix et une intervention fictifs. Les deux photos illustrent un avant/après simulé.
 
-## Ouvrir la version livrée
+## Ouvrir l’atelier professionnel
 
-L’archive contient l’application compilée, le serveur et les sources. Sur un ordinateur équipé de Node.js 22 ou ultérieur, ouvrir un terminal dans le dossier extrait et lancer la commande suivante. Le serveur utilise seulement les modules standard de Node.
+Le projet Vercel `olimp-atelier` suit la branche `codex/atelier-olimpio`, avec `atelier` pour dossier racine. `npm run build:pro` construit l’application installable dans `dist`. Le premier appareil demande une clé de liaison et une phrase de passe avant d’ouvrir un atelier vide. Sur le second appareil, choisir **Relier un deuxième appareil**. Sur un appareil déjà lié, la phrase de passe suffit pour travailler hors ligne.
+
+Le serveur utilise le PostgreSQL du projet Supabase dédié à Olimp, en région Paris. Dans le projet Vercel, connecter la base à l’environnement **Production**. La fonction lit la connexion PostgreSQL mutualisée dans `POSTGRES_URL` ou `DATABASE_URL`. La clé de liaison `OLIMP_SYNC_TOKEN` est une valeur aléatoire d’au moins 24 caractères réservée à Production. Conserver la clé de liaison dans le gestionnaire de mots de passe de l’entreprise. Dans Vercel, les variables de l’environnement Production sont accessibles depuis **Settings → Environment Variables**. Redéployer après un changement de variables.
+
+La fonction crée le schéma privé `olimp_private` lors de la première connexion autorisée. La phrase de passe et la clé de déchiffrement restent sur les appareils. La base conserve le coffre chiffré, découpé en fragments de 1 Mio, ainsi que sa version et le compteur de factures. La publication du coffre complet et l’attribution du numéro utilisent la même transaction. Un transfert interrompu conserve la version précédente. Les fragments abandonnés depuis plus de 24 heures sont supprimés au prochain transfert. Le coffre synchronisé accepte jusqu’à 128 Mio de texte chiffré encodé. L’export chiffré dans **Réglages** permet de conserver une copie indépendante de l’hébergement.
+
+## Ouvrir la version locale livrée
+
+L’archive contient l’application compilée, le serveur et les sources. Sur un ordinateur équipé de Node.js 22 ou ultérieur, ouvrir un terminal dans le dossier extrait et lancer la commande suivante. Le serveur local utilise les modules standard de Node. Pour une première création, configurer sa clé de liaison comme indiqué sous **Relier les appareils**.
 
 ```sh
 node server.mjs
 ```
 
-Ouvrir http://127.0.0.1:3210 dans le navigateur. Le téléphone peut accéder à une installation privée servie en HTTPS. Pour la démonstration sur ordinateur, la page autonome `dist/index.html` contient également ses bibliothèques et ses images. L’ouverture directe des fichiers HTML dépend du navigateur et des règles de l’appareil. Conserver la même adresse de l’application pour retrouver le stockage local.
+Ouvrir http://127.0.0.1:3210 dans le navigateur. Le téléphone peut accéder à une installation privée servie en HTTPS. Pour explorer les données fictives, exécuter séparément `npm ci` puis `npm run build:demo` et ouvrir `dist-demo/index.html`. Conserver la même adresse de l’application pour retrouver le stockage local.
 
 ## Essayer un chantier
 
@@ -29,7 +37,7 @@ La dictée utilise le moteur français du navigateur quand il est disponible. L�
 
 ## Relier les appareils
 
-Le service fourni est destiné à un atelier individuel. Utiliser une seule instance du processus Node, un répertoire privé persistant et une origine HTTPS identique pour les deux appareils. Le serveur écoute par défaut sur l’interface de boucle locale, adaptée à un proxy TLS sur la même machine. La variable `OLIMP_DATA_DIR` choisit le dossier de stockage. Le serveur met à jour le fichier par renommage atomique. Un répertoire éphémère ou plusieurs processus indépendants ne conviennent pas au compteur. Conserver des sauvegardes serveur de ce répertoire.
+Pour un hébergement local avec `server.mjs`, utiliser une seule instance du processus Node, un répertoire privé persistant et une origine HTTPS identique pour les deux appareils. Le serveur écoute par défaut sur l’interface de boucle locale, adaptée à un proxy TLS sur la même machine. La variable `OLIMP_DATA_DIR` choisit le dossier de stockage. Le serveur met à jour le fichier par renommage atomique. Un répertoire éphémère ou plusieurs processus indépendants ne conviennent pas au compteur. Conserver des sauvegardes serveur de ce répertoire.
 
 Générer la clé de liaison une fois sur l’hôte privé puis la conserver dans le gestionnaire de secrets du service. Exemple sous un shell POSIX, pour une première configuration locale de recette.
 
@@ -38,7 +46,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 OLIMP_SYNC_TOKEN='remplacer-par-la-cle-generee' OLIMP_DATA_DIR='./private-data' node server.mjs
 ```
 
-Sur le premier appareil, entrer la clé sous **Réglages → Synchronisation privée**, puis synchroniser. Sur le second, ouvrir la même adresse, choisir **Atelier privé → Relier un deuxième appareil** et saisir la même phrase de passe et la clé. La clé de liaison est conservée chiffrée sur l’appareil et exclue des exports. **Oublier la liaison** l’efface localement. Changer la clé côté serveur révoque la liaison de tous les appareils. Le serveur transfère le coffre chiffré et conserve le compteur de pièces émises.
+Sur le premier appareil de la version professionnelle, entrer la clé lors de la création du coffre. **Réglages → Synchronisation privée** permet de la mettre à jour. Sur le second, ouvrir la même adresse, choisir **Atelier privé → Relier un deuxième appareil** et saisir la même phrase de passe et la clé. La clé de liaison est conservée chiffrée sur l’appareil et exclue des exports. **Oublier la liaison** l’efface localement. Changer la clé côté serveur révoque la liaison de tous les appareils. Le serveur transfère le coffre chiffré et conserve le compteur de pièces émises.
 
 La synchronisation est disponible sur commande, au retour du réseau et après un enregistrement dans un espace relié. Les enregistrements indépendants fusionnent. Deux modifications concurrentes du même document déclenchent un conflit explicite. Les réglages permettent d’exporter la copie locale et de reprendre la version du serveur. La taille d’un fichier joint est limitée à 16 Mio. Le serveur limite le transfert du coffre complet à 128 Mio.
 
@@ -94,4 +102,8 @@ Le tracé recueilli est une signature manuscrite sur écran. L’identité est d
 
 ## Démonstration Vercel
 
-Le projet Vercel de présentation utilise le dossier racine `atelier` de la branche `codex/atelier-olimpio`. La commande `npm run build:demo` génère un site statique dans `dist-demo`. Les données fictives et les signatures de démonstration restent dans la mémoire de l’onglet. Un rechargement réinitialise l’exemple. Ce projet de présentation ne contient ni serveur de synchronisation ni accès au coffre professionnel.
+Pour une présentation publique, construire avec `npm run build:demo` et publier uniquement le contenu de `dist-demo` dans un projet statique distinct. Les données fictives et les signatures de démonstration restent dans la mémoire de l’onglet. Un rechargement réinitialise l’exemple. Le projet de présentation utilise uniquement les fichiers statiques.
+
+## Recette PostgreSQL
+
+Avec une instance PostgreSQL locale réservée aux essais, définir `OLIMP_TEST_PG_ADMIN` pour un compte de recette autorisé à créer une base puis lancer `npm test`. Le scénario crée une base temporaire, teste une interruption, un transfert supérieur à 5 Mio et deux émissions simultanées, puis supprime sa base. Sans cette variable, seuls les tests indépendants de PostgreSQL s’exécutent.

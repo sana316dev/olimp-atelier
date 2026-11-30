@@ -56,6 +56,7 @@ import { PhotoConstat } from "./photo-constat";
 import { PhotoImport, JobGallery } from "./job-photos";
 import { enableInbox, nextBatch, readBatch, dropBatch } from "./photo-inbox";
 const demoOnly = process.env.OLIMP_DEMO_ONLY;
+const privateOnly = process.env.OLIMP_PRIVATE_ONLY;
 const navigation = [
   ["Accueil", LayoutDashboard],
   ["Chantiers", House],
@@ -128,10 +129,10 @@ function App() {
       .then((v) => {
         K(!!v);
         if (v) G(true);
-        else adopt(demoSession());
+        else if (!privateOnly) adopt(demoSession());
       })
       .catch(() => {
-        adopt(demoSession());
+        if (!privateOnly) adopt(demoSession());
         E("Le stockage privé est indisponible dans cette fenêtre.");
       })
       .finally(() => L(true));
@@ -298,17 +299,20 @@ function App() {
       <main className="locked">
         <img src={sealImg} alt="Olimp’Toitures" />
         <h1>L’atelier d’Olimpio</h1>
+        {err && <p role="alert">{err}</p>}
         <Button variant="primary" onClick={mark}>
           Ouvrir mon atelier privé
         </Button>
-        <Button
-          onClick={() => {
-            adopt(demoSession());
-            G(false);
-          }}
-        >
-          Explorer l’exemple
-        </Button>
+        {!privateOnly && (
+          <Button
+            onClick={() => {
+              adopt(demoSession());
+              G(false);
+            }}
+          >
+            Explorer l’exemple
+          </Button>
+        )}
         {gate && (
           <Gate existing={known} enter={unlock} close={() => G(false)} />
         )}
