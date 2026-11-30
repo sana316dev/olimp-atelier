@@ -1,0 +1,40 @@
+import React,{useState} from 'react';
+import {ClipboardList,Eye,Plus} from 'lucide-react';
+import {Button,Field,Files,Modal,Section} from './ui';
+import {uid,today,dateFr,put} from './model';
+import {PlanEditor,planImage} from './plan-editor';
+import {proReportFile} from './pro-report-file';
+import {PdfPreview} from './pdf-preview';
+
+const newView=()=>({id:uid(),building:'',title:'',source:'',notes:'',marks:[],photos:[]});
+function newVisit(job,client){return {id:uid(),jobId:job.id,date:today(),site:job.title,address:job.address,company:client?.nom||'',contact:'',contactInfo:[client?.telephone,client?.email].filter(Boolean).join(' · '),works:'',access:'',warning:'',views:[newView()]};}
+function EditVisit({initial,data,save,close}){
+ const [draft,setDraft]=useState(initial),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const update=(k,v)=>setDraft(prev=>({...prev,[k]:v}));
+ const setView=(id,fn)=>setDraft(prev=>({...prev,views:prev.views.map(v=>v.id===id?fn(v):v)}));
+ async function submit(e){e.preventDefault();setError('');setBusy(true);try{
+   const records=data.proReports||[];
+   if(initial.saved && records.find(x=>x.id===initial.id)!==initial) throw Error('Ce suivi a changé. Rouvre sa dernière version.');
+   await save({...data,proReports:put(records,{...draft,saved:true})});close();
+ }catch(ex){setError(ex.message);}finally{setBusy(false);}}
+ return <Modal title="Suivi de chantier professionnel" close={close} wide dirty={draft!==initial}><form className="form-body" onSubmit={submit}>
+ <div className="pair"><Field required label="Date de visite" type="date" value={draft.date} onChange={v=>update('date',v)}/><Field required label="Site concerné" value={draft.site} onChange={v=>update('site',v)}/></div>
+ <Field label="Adresse du site" required value={draft.address} onChange={v=>update('address',v)}/><Field label="Donneur d’ordre" required value={draft.company} onChange={v=>update('company',v)}/>
+ <div className="pair"><Field label="À l’attention de" value={draft.contact} onChange={v=>update('contact',v)}/><Field label="Coordonnées du destinataire" value={draft.contactInfo} onChange={v=>update('contactInfo',v)}/></div>
+ <Field label="Nature des travaux" required area value={draft.works} onChange={v=>update('works',v)}/><Field label="Accès et contraintes" area value={draft.access} onChange={v=>update('access',v)}/>
+ {draft.views.map((v,i)=><fieldset className="pro-view" key={v.id}><legend>Vue {i+1}</legend><PlanEditor plan={v} onChange={plan=>setView(v.id,()=>plan)}/>
+ {v.photos.map(p=><div key={p.id} className="pro-photo"><img src={p.image} alt={p.title||'Photo de chantier'}/><Field label="Légende de la photo" value={p.title} onChange={value=>setView(v.id,view=>({...view,photos:view.photos.map(item=>item.id===p.id?{...item,title:value}:item)}))}/><Button type="button" onClick={()=>setView(v.id,view=>({...view,photos:view.photos.filter(item=>item.id!==p.id)}))}>Retirer la photo</Button></div>)}
+ <Files label="Joindre une photo à cette vue" accept="image/jpeg,image/png,image/webp" onFiles={async ([file])=>{setBusy(true);try{const image=await planImage(file);setView(v.id,view=>({...view,photos:[...view.photos,{...image,id:uid(),title:file.name}]}));}catch(e){setError(e.message);}finally{setBusy(false);}}}/>
+ {draft.views.length>1&&<Button type="button" onClick={()=>{if(confirm('Retirer cette vue et ses repères du brouillon ?'))update('views',draft.views.filter(x=>x.id!==v.id));}}>Retirer cette vue</Button>}</fieldset>)}
+ <Button type="button" icon={Plus} onClick={()=>update('views',[...draft.views,newView()])}>Ajouter une vue ou un bâtiment</Button>
+ <Field area label="Observations particulières du dossier" value={draft.warning} onChange={v=>update('warning',v)}/>
+ {error&&<p role="alert">{error}</p>}<Button type="submit" variant="primary" disabled={busy}>Enregistrer le suivi</Button></form></Modal>;
+}
+export function ProReports({job,data,save,example}) {
+ const [edit,setEdit]=useState(null),[preview,setPreview]=useState(null);
+ const reports=(data.proReports||[]).filter(r=>r.jobId===job.id).sort((a,b)=>b.date.localeCompare(a.date));
+ return <Section title="Suivi des bâtiments" action={<Button icon={Plus} onClick={()=>setEdit(newVisit(job,data.clients.find(c=>c.id===job.clientId)))}>Nouveau suivi</Button>}>
+ {!reports.length&&<p>Réunissez le destinataire, les vues annotées et les interventions par bâtiment dans un rapport de visite.</p>}
+ {reports.map(r=><div className="pro-entry" key={r.id}><div><b>{r.site}</b><small>{dateFr(r.date)} · {r.views.length} vue{r.views.length>1?'s':''}</small></div><div className="actions"><Button icon={ClipboardList} onClick={()=>setEdit(r)}>Modifier</Button><Button icon={Eye} onClick={()=>setPreview({name:'Suivi de chantier · '+r.site,make:()=>proReportFile(r,example)})}>Aperçu du suivi</Button></div></div>)}
+ {edit&&<EditVisit initial={edit} data={data} save={save} close={()=>setEdit(null)}/>}{preview&&<PdfPreview {...preview} close={()=>setPreview(null)}/>}</Section>;
+}

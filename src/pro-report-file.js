@@ -1,0 +1,40 @@
+import { jsPDF } from 'jspdf';
+import { measureText, markColors } from './roof-measure';
+import mark from '../assets/sceau.png';
+
+// A4 site report, separate from the signed reception. Coordinates stay attached to their source view.
+export function proReportFile(report, example=false) {
+  const pdf=new jsPDF({unit:'mm',format:'a4',compress:true});
+  const title='Suivi de chantier'; let y=0;
+  pdf.setProperties({title:title+' · '+report.site,author:'Olimp’Toiture'});
+  function header(){pdf.setFillColor('#282425');pdf.rect(0,0,210,29,'F');pdf.addImage(mark,'PNG',14,3,23,23);pdf.setFont('helvetica','bold');pdf.setFontSize(15);pdf.setTextColor('#ffffff');pdf.text('OLIMP’TOITURE',41,14);pdf.setFont('helvetica','normal');pdf.setFontSize(9);pdf.text(example?'Suivi de chantier · Exemple fictif':title,41,21);y=42;}
+  function next(){pdf.addPage();header();}
+  function room(h){if(y+h>275) next();}
+  function text(value,size=11,bold=false){if(!value)return;pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);const lines=pdf.splitTextToSize(String(value).replace(/[\u202f\u00a0]/g,' '),176);for(const line of lines){room(size*.48+1);pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);pdf.setTextColor(bold?'#352824':'#373536');pdf.text(line,17,y);y+=size*.47;}y+=2;}
+  function block(name,body){if(!body)return;room(17);text(name,10,true);text(body);y+=3;}
+  function drawPlan(plan,x,top,maxW,maxH,small=false){
+    const scale=Math.min(maxW/plan.width,maxH/plan.height),w=plan.width*scale,h=plan.height*scale,left=x+(maxW-w)/2;
+    pdf.addImage(plan.image,'JPEG',left,top,w,h,undefined,'FAST');
+    const pos=p=>[left+p.x*scale,top+p.y*scale];
+    for(const m of plan.marks){const pts=m.points.map(pos);const ring=m.kind==='area'?[...pts,pts[0]]:pts;
+      pdf.setLineWidth(small?.4:.85);pdf.setDrawColor(markColors[m.kind]);for(let i=1;i<ring.length;i++)pdf.line(...ring[i-1],...ring[i]);
+      const [cx,cy]=pts[0],r=small?1.7:3;pdf.setFillColor(markColors[m.kind]);pdf.circle(cx,cy,r,'F');pdf.setTextColor('#ffffff');pdf.setFont('helvetica','bold');pdf.setFontSize(small?6:9);pdf.text(String(m.number),cx,cy+(small?.65:1),{align:'center'});
+    }return h;
+  }
+  header();text(report.site,23,true);text(report.date.split('-').reverse().join('/'),11);y+=4;
+  block('Donneur d’ordre', [report.company,report.contact&&'À l’attention de '+report.contact,report.contactInfo].filter(Boolean).join('\n'));
+  block('Adresse du chantier',report.address);block('Bâtiments concernés',[...new Set(report.views.map(v=>v.building))].join(' · '));
+  const images=report.views.filter(v=>v.image).slice(0,3);
+  if(images.length){room(54);const w=(176-(images.length-1)*3)/images.length;images.forEach((v,i)=>drawPlan(v,17+i*(w+3),y,w,47,true));y+=52;}
+  block('Nature des travaux',report.works);block('Accès et contraintes',report.access);block('Observations particulières',report.warning);
+  for(const [i,v] of report.views.entries()){
+    next();text(v.building,19,true);text('Vue '+(i+1)+' · '+v.title,13,true);
+    if(v.image){room(97);y+=drawPlan(v,17,y,176,88)+6;block('Source du plan',v.source);}
+    if(v.reference) text('Échelle établie sur une distance horizontale de '+v.reference.metres+' m.',9);
+    if(v.marks.length){text('Ouvrages repérés',13,true);v.marks.forEach(m=>text(m.number+' · '+m.label+'  /  '+measureText(m,v.reference)));text('Pré-métré en projection horizontale. Vérifier les cotes et la pente sur site.',9);}
+    block('Constats et travaux',v.notes);
+    for(const p of v.photos||[]){room(20);text(p.title || 'Photo de chantier',10,true);room(76);const ratio=Math.min(176/p.width,70/p.height);pdf.addImage(p.image,'JPEG',17,y,p.width*ratio,p.height*ratio,undefined,'FAST');y+=p.height*ratio+6;}
+  }
+  const count=pdf.getNumberOfPages();for(let i=1;i<=count;i++){pdf.setPage(i);pdf.setDrawColor('#d2c8bc');pdf.line(17,282,193,282);pdf.setFont('helvetica','normal');pdf.setTextColor('#625654');pdf.setFontSize(9);pdf.text('Olimp’Toiture · Montbrison',17,289);pdf.text('Suivi de chantier · Page '+i+'/'+count,193,289,{align:'right'});}
+  return pdf.output('blob');
+}

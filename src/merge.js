@@ -21,6 +21,7 @@ export function mergeRecords(base, left, right) {
     "templates",
     "followups",
     "photos",
+    "proReports",
   ]) {
     const indexes = [base, left, right].map(
       (d) => new Map((d[field] || []).map((x) => [x.id, x])),

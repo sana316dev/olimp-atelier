@@ -2202,3 +2202,12 @@ dialog::backdrop {
     order: -1;
   }
 }
+
+.pro-view { min-width:0; border:1px solid #b5a393; padding:clamp(.65rem,2vw,1.3rem); border-radius:1rem; }
+.pro-view legend { font-weight:700; padding-inline:.4rem; }
+.pro-plan { display:grid; gap:.75rem; margin-bottom:.75rem; }
+.roof-plan { width:100%; height:auto; display:block; background:#282425; border-radius:.6rem; cursor:crosshair; }
+.plan-cursor { display:none; }
+.roof-plan:focus-visible .plan-cursor { display:block; }
+.plan-legend { padding:0; list-style:none; }.plan-legend li { margin-block:.3rem; }
+.pro-entry,.pro-photo { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; justify-content:space-between; margin-block:1rem; }.pro-entry small { display:block; }.pro-photo img { width:90px; height:75px; object-fit:contain; }

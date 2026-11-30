@@ -1,3 +1,4 @@
+import {ProReports} from './pro-reports';
 import React, { useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -652,6 +653,7 @@ function App() {
                   "Photos",
                   "Devis et factures",
                   "Rapports et pièces",
+                  ...(job.segment === "pro" ? ["Suivi professionnel"] : []),
                 ].map((t) => (
                   <button
                     key={t}
@@ -713,6 +715,7 @@ function App() {
                   )}
                 </Section>
               )}
+              {tab === "Suivi professionnel" && job.segment === "pro" && <ProReports job={job} data={data} save={save} example={s.demo}/>}
               {tab === "Rapports et pièces" && (
                 <Section
                   title="Rapports du chantier"

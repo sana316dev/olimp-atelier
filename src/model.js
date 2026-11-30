@@ -94,6 +94,7 @@ export function blank() {
   );
   return {
     schema: 1,
+    proReports: [],
     followups: [],
     photos: [],
     clients: [],

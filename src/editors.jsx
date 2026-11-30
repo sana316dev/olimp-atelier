@@ -61,6 +61,7 @@ export function DetailsEditor({
       <form className="form-body" onSubmit={submit}>
         {isJob && (
           <>
+            <Field label="Type de dossier" value={x.segment || "particulier"} options={[["particulier","Particulier"],["pro","Site professionnel"]]} disabled={data.proReports?.some(r=>r.jobId===x.id)} onChange={v=>val("segment",v)}/>
             <Field
               label="Nom du chantier"
               required
@@ -72,7 +73,7 @@ export function DetailsEditor({
               label="Client du chantier"
               disabled={
                 data.docs.some((d) => d.jobId === x.id) ||
-                data.reports.some((r) => r.jobId === x.id)
+                data.reports.some((r) => r.jobId === x.id) || data.proReports?.some(r=>r.jobId===x.id)
               }
               value={x.clientId}
               options={[
