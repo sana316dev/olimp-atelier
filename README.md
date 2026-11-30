@@ -1,0 +1,73 @@
+# Atelier Olimp’Toitures
+
+Application de chantier pour Olimpio De Azevedo. L’exemple de la maison des Tilleuls utilise un client, des prix et une intervention fictifs. Les deux photos illustrent un avant/après simulé.
+
+## Ouvrir la version livrée
+
+L’archive contient l’application compilée, le serveur et les sources. Sur un ordinateur équipé de Node.js 22 ou ultérieur, ouvrir un terminal dans le dossier extrait et lancer la commande suivante. Le serveur utilise seulement les modules standard de Node.
+
+```sh
+node server.mjs
+```
+
+Ouvrir http://127.0.0.1:3210 dans le navigateur. Le téléphone peut accéder à une installation privée servie en HTTPS. Pour la démonstration sur ordinateur, la page autonome `dist/index.html` contient également ses bibliothèques et ses images. L’ouverture directe des fichiers HTML dépend du navigateur et des règles de l’appareil. Conserver la même adresse de l’application pour retrouver le stockage local.
+
+## Essayer un chantier
+
+1. Dans l’exemple, ouvrir **La maison des Tilleuls**. Sous **Rapports et pièces**, ouvrir **Fin de travaux**, compléter les observations et télécharger le PDF ou le ZIP. Le ZIP contient les originaux de chaque zone et les annexes. **Marquer comme remis** conserve les informations du chantier et ouvre la préparation d’une demande d’avis. Une correction peut prendre la forme d’une nouvelle version.
+2. Sous **Devis et factures**, ouvrir le devis accepté. **Créer la facture** prépare une facture simple. **Facturer un acompte** prépare une facture d’acompte puis, après encaissement, une facture de solde qui reprend le montant et le numéro de l’acompte. Un avoir intégral peut être créé depuis la pièce émise.
+3. Créer un autre chantier pour essayer le parcours complet. Dans le devis, **Dicter** accepte par exemple « huit mètres de gouttière zinc et deux descentes ». Relire les deux lignes puis préciser prix, TVA et conditions avant émission. Les modèles de devis personnels conservent leurs lignes, quantités, remises et notes.
+4. Dans **Atelier privé**, créer une phrase de passe. L’espace professionnel démarre vide avec seize prestations et matériaux et quatre modèles de devis éditables à l’usage. Renseigner ses tarifs dans **Catalogue** et ses mentions dans **Réglages**. La démonstration reste en mémoire et se réinitialise au rechargement.
+
+## Sur place et au bureau
+
+Le coffre local utilise Dexie et IndexedDB. La phrase de passe dérive une clé AES-GCM 256 bits via PBKDF2-SHA-256, avec un sel aléatoire et 310 000 itérations. Le coffre se verrouille au rechargement, sur commande et après quinze minutes d’inactivité. Enregistrer les formulaires avant de quitter ou de verrouiller la session. Les photos restent associées à leur zone. L’export de sauvegarde comprend les modèles, le catalogue et les originaux. **Réglages** donne accès aux cinq derniers instantanés automatiques, espacés d’au moins une journée d’utilisation. Pour assurer la reprise après la perte d’un appareil, conserver une copie du fichier chiffré hors de l’appareil et sa phrase de passe séparément.
+
+Après une première ouverture en HTTPS ou sur localhost, le service worker permet de recharger la version installée hors ligne. Une facture peut être préparée hors connexion. L’édition définitive utilise le compteur du service partagé.
+
+La dictée utilise le moteur français du navigateur quand il est disponible. L’utilisateur active lui-même le micro et relit la transcription. Certains navigateurs transmettent l’audio au fournisseur de reconnaissance vocale. Le clavier et son micro système permettent aussi de remplir la zone de transcription. L’application ne conserve aucun enregistrement audio.
+
+## Relier les appareils
+
+Le service fourni est destiné à un atelier individuel. Utiliser une seule instance du processus Node, un répertoire privé persistant et une origine HTTPS identique pour les deux appareils. Le serveur écoute par défaut sur l’interface de boucle locale, adaptée à un proxy TLS sur la même machine. La variable `OLIMP_DATA_DIR` choisit le dossier de stockage. Le serveur met à jour le fichier par renommage atomique. Un répertoire éphémère ou plusieurs processus indépendants ne conviennent pas au compteur. Conserver des sauvegardes serveur de ce répertoire.
+
+Générer la clé de liaison une fois sur l’hôte privé puis la conserver dans le gestionnaire de secrets du service. Exemple sous un shell POSIX, pour une première configuration locale de recette.
+
+```sh
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+OLIMP_SYNC_TOKEN='remplacer-par-la-cle-generee' OLIMP_DATA_DIR='./private-data' node server.mjs
+```
+
+Sur le premier appareil, entrer la clé sous **Réglages → Synchronisation privée**, puis synchroniser. Sur le second, ouvrir la même adresse, choisir **Atelier privé → Relier un deuxième appareil** et saisir la même phrase de passe et la clé. La clé de liaison est conservée chiffrée sur l’appareil et exclue des exports. **Oublier la liaison** l’efface localement. Changer la clé côté serveur révoque la liaison de tous les appareils. Le serveur transfère le coffre chiffré et conserve le compteur de pièces émises.
+
+La synchronisation est disponible sur commande, au retour du réseau et après un enregistrement dans un espace relié. Les enregistrements indépendants fusionnent. Deux modifications concurrentes du même document déclenchent un conflit explicite. Les réglages permettent d’exporter la copie locale et de reprendre la version du serveur. La taille d’un fichier joint est limitée à 16 Mio. Le serveur limite le transfert du coffre complet à 128 Mio.
+
+## Origine des composants
+
+- **Voltis**, dépôt `sana316dev/voltis-devis-electricien`, version `01e00289d1c7e3f5598dfb8fe85695ff066d96b6`. Modèles et duplication des lignes, calculs, formatage, numérotation, PDF et génération XML CII dans `src/voltis`. Les modèles et l’export ont été adaptés à la couverture et à la zinguerie.
+- **Kit Flash Chantier**, dépôt `sana316dev/kozuka`, branche `codex/kit-chantier-remise-simple`, version `44d1e3fe0e90bff83542038c8dbd7238e0792ccc`. Le moteur de mise en page de `remise-rapide.js` alimente le rapport multipage, les légendes et les diptyques par zone dans `src/kit/report.js`.
+- Photos d’illustration et sceau issus des assets Olimp’Toitures. Les données de Berj’Elec et sa base Dexie Cloud restent dans leur propre environnement.
+
+## Reconstruire et vérifier
+
+```sh
+npm ci
+npm run build
+npm test
+```
+
+Les tests Node contrôlent les calculs, les modèles métier, la conservation des pièces, la fusion et l’attribution concurrente des numéros. Le dossier `recette` contient les parcours Chromium de vérification complémentaire. Pour les rejouer, installer Python Playwright et Chromium puis exécuter les scripts d’après `recette/README.md`.
+
+## Avant usage avec de vrais clients
+
+Valider les tarifs, les adresses de facturation, les taux applicables et les mentions de devis, facture, acompte, solde et avoir avec Olimpio et son comptable. Le chiffrage applique un taux par document. L’export XML CII est un fichier de travail. Le transport sur une plateforme agréée et la conformité au profil électronique choisi restent à intégrer et à valider. La remise se fait par PDF ou ZIP. Les avis se préparent dans la messagerie avec le lien Google renseigné par Olimpio. L’envoi lui appartient.
+
+## Aperçus et suivi client
+
+L’accueil et le registre des documents donnent accès aux PDF. Le lecteur embarqué utilise PDF.js pour afficher les pages sur ordinateur et mobile. Les commandes de pagination, de zoom, d’impression et de téléchargement fonctionnent avec le document généré. Le partage utilise la feuille de partage du système sur les navigateurs compatibles.
+
+Chaque devis regroupe main-d’œuvre, matériaux et frais annexes avec une icône, une teinte et un sous-total HT. Le RIB de l’entreprise se renseigne dans les réglages. Le brouillon permet de choisir les coordonnées de virement à inclure sur la pièce.
+
+La rubrique **Relances** propose un premier suivi sept jours après l’envoi du devis et le lendemain de l’échéance d’une facture encore à encaisser. Le montant tient compte des paiements et des avoirs intégraux. Olimpio peut programmer une autre date, préparer un e-mail ou un SMS, ou consigner un appel. La confirmation d’un contact alimente l’historique et propose une nouvelle échéance à sept jours. Le logiciel de messagerie de l’artisan réalise l’envoi.
+
+Un rapport de fin de travaux peut inclure dans le ZIP un feuillet PDF destiné au client, avec la fiche Google si son lien a été renseigné et les coordonnées professionnelles à transmettre à un proche. Après remise, les demandes d’avis et de recommandation possèdent chacune leur message et leur historique.

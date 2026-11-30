@@ -1,0 +1,265 @@
+import React, { useEffect, useRef, useState } from "react";
+import {
+  X,
+  Mic,
+  Square,
+  ArrowRight,
+  Plus,
+  Camera,
+  FileText,
+} from "lucide-react";
+export function Button({
+  children,
+  onClick,
+  variant = "",
+  icon: Icon,
+  type = "button",
+  ...props
+}) {
+  return (
+    <button
+      type={type}
+      className={"btn " + variant}
+      onClick={onClick}
+      {...props}
+    >
+      {Icon && <Icon size={17} aria-hidden="true" />}
+      {children}
+    </button>
+  );
+}
+export function Field({
+  label,
+  value,
+  onChange,
+  options,
+  area,
+  type = "text",
+  ...optionsInput
+}) {
+  const props = {
+    "aria-label": label,
+    value: value ?? "",
+    onChange: (e) => onChange(e.target.value),
+    ...optionsInput,
+  };
+  return (
+    <label className="field">
+      <span>{label}</span>
+      {options ? (
+        <select {...props}>
+          {options.map((o) => {
+            let [v, l] = Array.isArray(o) ? o : [o, o];
+            return (
+              <option value={v} key={v}>
+                {l}
+              </option>
+            );
+          })}
+        </select>
+      ) : area ? (
+        <textarea rows="3" {...props} />
+      ) : (
+        <input type={type} {...props} />
+      )}
+    </label>
+  );
+}
+export function Modal({ title, children, close, wide = false, dirty = false }) {
+  function dismiss() {
+    if (
+      !dirty ||
+      window.confirm("Quitter sans enregistrer les modifications ?")
+    )
+      close();
+  }
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+  const ref = useRef();
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    const old = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      dialog.close();
+      document.body.style.overflow = old;
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={title}
+      className={wide ? "wide" : ""}
+      onCancel={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dismiss();
+      }}
+    >
+      <div className="modal-head">
+        <h2>{title}</h2>
+        <button className="icon" aria-label="Fermer" onClick={dismiss}>
+          <X size={21} />
+        </button>
+      </div>
+      {children}
+    </dialog>
+  );
+}
+export function Voice({ example, onApply, initialOpen = false }) {
+  const [open, setOpen] = useState(initialOpen),
+    [text, S] = useState(""),
+    [rec, R] = useState(false),
+    [msg, M] = useState("");
+  const ref = useRef(null);
+  useEffect(() => () => ref.current?.abort(), []);
+  function start() {
+    const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Speech) {
+      M("Utilise le micro du clavier ou saisis ta phrase ci-dessous.");
+      return;
+    }
+    const mic = new Speech();
+    mic.lang = "fr-FR";
+    mic.interimResults = false;
+    ref.current = mic;
+    mic.onresult = (e) =>
+      S((v) =>
+        [
+          v,
+          Array.from(e.results)
+            .map((r) => r[0].transcript)
+            .join(" "),
+        ]
+          .filter(Boolean)
+          .join(" "),
+      );
+    mic.onerror = () => M("Micro indisponible. Le champ reste modifiable.");
+    mic.onend = () => R(false);
+    try {
+      mic.start();
+      R(true);
+    } catch {
+      M("Accès au micro indisponible.");
+    }
+  }
+  if (!open)
+    return (
+      <Button icon={Mic} variant="voice" onClick={() => setOpen(true)}>
+        Dicter
+      </Button>
+    );
+  return (
+    <div className="voicebox">
+      <b>Dictée à relire</b>
+      <p>
+        Le micro utilise la reconnaissance vocale du navigateur, qui peut
+        transmettre l’audio à son fournisseur. Tu peux aussi utiliser le
+        clavier.
+      </p>
+      <Field
+        label="Transcription"
+        area
+        value={text}
+        placeholder={example}
+        onChange={S}
+      />
+      <div className="actions">
+        <Button
+          icon={rec ? Square : Mic}
+          onClick={() => (rec ? ref.current.stop() : start())}
+        >
+          {rec ? "Arrêter" : "Activer le micro"}
+        </Button>
+        <Button
+          disabled={!text.trim()}
+          onClick={() => {
+            ref.current?.abort();
+            onApply(text.trim());
+            setOpen(false);
+            S("");
+          }}
+        >
+          Reprendre la dictée
+        </Button>
+        <Button
+          variant="subtle"
+          onClick={() => {
+            ref.current?.abort();
+            setOpen(false);
+          }}
+        >
+          Fermer la dictée
+        </Button>
+      </div>
+      {msg && <p role="status">{msg}</p>}
+    </div>
+  );
+}
+export function Empty({ children }) {
+  return <p className="empty">{children}</p>;
+}
+export function Row({ icon: Icon = FileText, title, detail, aside, onClick }) {
+  return (
+    <button type="button" className="row" onClick={onClick}>
+      <span className="row-icon">
+        <Icon size={21} />
+      </span>
+      <span className="row-text">
+        <b>{title}</b>
+        <small>{detail}</small>
+      </span>
+      {aside && <span className="amount">{aside}</span>}
+      <ArrowRight size={16} />
+    </button>
+  );
+}
+export function Section({ title, action, children }) {
+  return (
+    <section className="panel">
+      <header>
+        <h2>{title}</h2>
+        {action}
+      </header>
+      {children}
+    </section>
+  );
+}
+export function Files({ label, onFiles, accept, multiple = false }) {
+  return (
+    <label className="btn upload">
+      {accept?.startsWith("image") ? <Camera size={17} /> : <Plus size={17} />}{" "}
+      {label}
+      <input
+        aria-label={label}
+        type="file"
+        multiple={multiple}
+        accept={accept}
+        onChange={async (e) => {
+          const files = [...e.target.files];
+          e.target.value = "";
+          if (files.length) await onFiles(files);
+        }}
+      />
+    </label>
+  );
+}
+export async function readAttachment(file) {
+  if (file.size > 16 * 1024 * 1024)
+    throw Error("Choisis un fichier de moins de 16 Mo.");
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () =>
+      resolve({ id: crypto.randomUUID(), nom: file.name, data: r.result });
+    r.onerror = () => reject(Error("Lecture du fichier impossible."));
+    r.readAsDataURL(file);
+  });
+}

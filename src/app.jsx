@@ -1,0 +1,951 @@
+import React, { useState, useRef, useEffect } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  LayoutDashboard,
+  House,
+  Users,
+  Layers,
+  SlidersHorizontal,
+  LockKeyhole,
+  Plus,
+  MapPin,
+  Search,
+  ArrowLeft,
+  FileText,
+  Camera,
+  Receipt,
+  ChevronRight,
+  CalendarDays,
+  PanelsTopLeft,
+  Menu,
+  Mic,
+  PenLine,
+  Bell,
+  Eye,
+} from "lucide-react";
+import sealImg from "../assets/sceau.svg";
+
+import { local } from "./vault";
+import { enter, demoSession, persist, sync, unlink } from "./session";
+import {
+  clientBlank,
+  jobBlank,
+  quoteBlank,
+  reportBlank,
+  uid,
+  euro,
+  normalise,
+  dateFr,
+  today,
+  put,
+} from "./model";
+import { formaterNumero, calculerProchainNumero } from "./voltis/numerotation";
+import { Button, Section, Row, Empty, Modal } from "./ui";
+import { DetailsEditor } from "./editors";
+import { Documents, statuses, total } from "./documents";
+import { docName, checkBilling } from "./billing";
+import { Report } from "./reports";
+import { Settings, Gate } from "./settings";
+import { commercialFile, reportFile } from "./document-files";
+import { PdfPreview } from "./pdf-preview";
+import { Dashboard } from "./dashboard";
+import { Reminders, MessageEditor } from "./followup-ui";
+import { reminderTasks } from "./followup";
+const navigation = [
+  ["Accueil", LayoutDashboard],
+  ["Chantiers", House],
+  ["Clients", Users],
+  ["Documents", FileText],
+  ["Relances", Bell],
+  ["Catalogue", Layers],
+  ["Réglages", SlidersHorizontal],
+];
+const headings = {
+  Accueil: "Mon atelier",
+  Chantiers: "Mes chantiers",
+  Clients: "Mes clients",
+  Documents: "Mes documents",
+  Catalogue: "Catalogue toiture",
+  Réglages: "Mon entreprise",
+};
+function App() {
+  const [s, S] = useState(null),
+    [known, K] = useState(false),
+    [gate, G] = useState(false),
+    [loaded, L] = useState(false),
+    [err, E] = useState(""),
+    [page, H] = useState("Accueil"),
+    [jobId, J] = useState(""),
+    [clientId, C] = useState(""),
+    [tab, T] = useState("Aperçu"),
+    [modal, M] = useState(null),
+    [search, Q] = useState(""),
+    [filter, F] = useState("Tous"),
+    [menu, U] = useState(false);
+  const current = useRef(null),
+    queue = useRef(Promise.resolve()),
+    epoch = useRef(0);
+  function adopt(next) {
+    current.current = next;
+    S(next);
+  }
+  function go(p) {
+    H(p);
+    J("");
+    C("");
+    Q("");
+    F("Tous");
+    T("Aperçu");
+    U(false);
+    M(null);
+    window.scrollTo(0, 0);
+  }
+  function openJob(id) {
+    go("Chantiers");
+    J(id);
+  }
+  function openClient(id) {
+    go("Clients");
+    C(id);
+  }
+  useEffect(() => {
+    local()
+      .then((v) => {
+        K(!!v);
+        if (v) G(true);
+        else adopt(demoSession());
+      })
+      .catch(() => {
+        adopt(demoSession());
+        E("Le stockage privé est indisponible dans cette fenêtre.");
+      })
+      .finally(() => L(true));
+  }, []);
+  function lock() {
+    epoch.current++;
+    adopt(null);
+    go("Accueil");
+    G(true);
+  }
+  useEffect(() => {
+    if (!s || s.demo) return;
+    let timer;
+    const reset = () => {
+      clearTimeout(timer);
+      timer = setTimeout(lock, 15 * 60 * 1000);
+    };
+    reset();
+    ["pointerdown", "keydown"].forEach((k) =>
+      window.addEventListener(k, reset),
+    );
+    return () => {
+      clearTimeout(timer);
+      ["pointerdown", "keydown"].forEach((k) =>
+        window.removeEventListener(k, reset),
+      );
+    };
+  }, [s?.demo, !!s]);
+  async function unlock(...args) {
+    const next = await enter(...args);
+    epoch.current++;
+    adopt(next);
+    K(true);
+    G(false);
+    go("Accueil");
+  }
+  async function act(fn) {
+    const generation = epoch.current;
+    const work = queue.current.then(async () => {
+      if (generation !== epoch.current) throw Error("Session verrouillée.");
+      const before = current.current;
+      const next = await fn(before);
+      if (generation === epoch.current) adopt(next);
+      return next;
+    });
+    queue.current = work.catch(() => {});
+    return work;
+  }
+  const save = (data) => {
+    const view = s;
+    return act((now) => {
+      if (now.data !== view.data)
+        throw Error(
+          "Les dossiers ont changé. Rouvre cette fiche pour continuer.",
+        );
+      return persist(now, data);
+    });
+  };
+  const connect = (token, pull = false) => act((now) => sync(now, token, pull));
+  useEffect(() => {
+    if (!s?.token || s.demo || modal || gate || page === "Réglages") return;
+    const refresh = () => {
+      if (navigator.onLine === false) return;
+      connect(s.token)
+        .then(() => E(""))
+        .catch((ex) => E(ex.message));
+    };
+    window.addEventListener("online", refresh);
+    const timer = s.rec.dirty ? setTimeout(refresh, 3500) : null;
+    return () => {
+      window.removeEventListener("online", refresh);
+      if (timer) clearTimeout(timer);
+    };
+  }, [s, modal, gate, page]);
+  async function issue(doc) {
+    const result = await act(async (now) => {
+      doc = {
+        ...doc,
+        fullyPaid:
+          Math.round(total(doc).totalTTC * 100) ===
+          Math.round(Number(doc.acompteVerse) * 100),
+      };
+      if (now.demo) {
+        checkBilling(doc, now.data.docs);
+        const prev = now.data.docs.find((x) => x.id === doc.id);
+        if (prev?.statut === "envoyee" || prev?.statut === "payee") return now;
+        const numero = formaterNumero(
+          "EXEMPLE-F-",
+          calculerProchainNumero(
+            now.data.docs.map((d) => d.numero),
+            "EXEMPLE-F-",
+          ),
+        );
+        return persist(now, {
+          ...now.data,
+          docs: put(now.data.docs, {
+            ...doc,
+            numero,
+            dateEmission: today(),
+            statut: doc.fullyPaid ? "payee" : "envoyee",
+          }),
+        });
+      }
+      if (!now.token)
+        throw Error(
+          "Enregistre le brouillon, puis relie le serveur privé depuis Réglages pour attribuer un numéro définitif.",
+        );
+      return sync(now, now.token, false, doc);
+    });
+    return result.data.docs.find((x) => x.id === doc.id);
+  }
+  const close = () => M(null),
+    mark = () => G(true);
+  if (!loaded)
+    return (
+      <main className="locked">
+        <img src={sealImg} alt="Olimp’Toitures" />
+        <p>Ouverture de l’atelier…</p>
+      </main>
+    );
+  if (!s)
+    return (
+      <main className="locked">
+        <img src={sealImg} alt="Olimp’Toitures" />
+        <h1>L’atelier d’Olimpio</h1>
+        <Button variant="primary" onClick={mark}>
+          Ouvrir mon atelier privé
+        </Button>
+        <Button
+          onClick={() => {
+            adopt(demoSession());
+            G(false);
+          }}
+        >
+          Explorer l’exemple
+        </Button>
+        {gate && (
+          <Gate existing={known} enter={unlock} close={() => G(false)} />
+        )}
+      </main>
+    );
+  const data = s.data,
+    job = data.jobs.find((x) => x.id === jobId),
+    client = data.clients.find((x) => x.id === clientId);
+  const clientFor = (j) =>
+    data.clients.find((c) => c.id === j?.clientId)?.nom || "Client";
+  const edit = (type, x, dictate = false) => M({ type, x, dictate }),
+    newJob = () => edit("job", jobBlank(clientId));
+  const openDoc = (x) => edit("doc", x);
+  function newFrom(type, j, dictate = false) {
+    if (!j) {
+      if (data.jobs.length === 1) j = data.jobs[0];
+      else return edit("choose", type);
+    }
+    if (type === "doc") {
+      const q = quoteBlank(j);
+      q.conditions = data.settings.defauts.conditionsPaiement;
+      edit(type, q, dictate);
+    } else edit(type, reportBlank(j.id), dictate);
+  }
+  const match = (txt) => normalise(txt || "").includes(normalise(search));
+  const jobRow = (j) => (
+    <Row
+      key={j.id}
+      icon={House}
+      title={j.title}
+      detail={clientFor(j) + " · " + j.address}
+      aside={j.status}
+      onClick={() => openJob(j.id)}
+    />
+  );
+  const docRow = (d) => (
+    <div key={d.id} className="document-row">
+      <Row
+        key={d.id}
+        icon={d.kind === "devis" ? FileText : Receipt}
+        title={docName(d) + " · " + d.numero}
+        detail={
+          (data.jobs.find((j) => j.id === d.jobId)?.title || "Chantier") +
+          " · " +
+          (data.docs.some(
+            (x) => x.creditOf === d.id && x.statut !== "brouillon",
+          )
+            ? "Créditée par avoir"
+            : d.subtype === "avoir" && d.statut === "envoyee"
+              ? "Émis"
+              : d.statut === "envoyee" && d.dateEcheance < today()
+                ? "Échue"
+                : statuses[d.statut])
+        }
+        aside={d.tax ? euro(total(d).totalTTC) : "À chiffrer"}
+        onClick={() => openDoc(d)}
+      />
+      <button
+        className="icon"
+        aria-label={"Aperçu du document " + d.numero}
+        onClick={() =>
+          edit("preview", {
+            name: d.numero,
+            make: () =>
+              commercialFile(
+                d,
+                data,
+                data.jobs.find((j) => j.id === d.jobId),
+                s.demo,
+              ),
+          })
+        }
+      >
+        <Eye size={17} />
+      </button>
+    </div>
+  );
+  const reportRow = (r) => (
+    <div key={r.id} className="document-row">
+      <Row
+        key={r.id}
+        icon={Camera}
+        title={r.type}
+        detail={
+          dateFr(r.date) +
+          " · " +
+          (data.jobs.find((j) => j.id === r.jobId)?.title || "")
+        }
+        aside={r.remis ? "Remis" : "En préparation"}
+        onClick={() => edit("report", r)}
+      />
+      <button
+        className="icon"
+        aria-label={"Aperçu du rapport " + r.type}
+        onClick={() => {
+          const j = data.jobs.find((j) => j.id === r.jobId);
+          edit("preview", {
+            name: r.type + " – " + j.title,
+            make: () => reportFile(r, data, j, s.demo),
+          });
+        }}
+      >
+        <Eye size={17} />
+      </button>
+    </div>
+  );
+  const newButton = (
+    <Button variant="primary" icon={Plus} onClick={newJob}>
+      Nouveau chantier
+    </Button>
+  );
+  const searchBox = (label) => (
+    <label className="search">
+      <Search size={17} />
+      <input
+        aria-label={label}
+        placeholder={label}
+        value={search}
+        onChange={(e) => Q(e.target.value)}
+      />
+    </label>
+  );
+  const toggleNav = (
+    <button
+      aria-expanded={menu}
+      className="navmobile icon"
+      aria-label="Menu de l’atelier"
+      onClick={() => U(!menu)}
+    >
+      <Menu />
+    </button>
+  );
+  function heading(title, action) {
+    return (
+      <div className="pageheading">
+        <h1>{title}</h1>
+        {action}
+      </div>
+    );
+  }
+  const selectedDocJob = modal?.x?.jobId
+    ? data.jobs.find((j) => j.id === modal.x.jobId)
+    : null;
+  return (
+    <div className="shell">
+      <aside className={"sidebar " + (menu ? "visible" : "")}>
+        <div className="brand">
+          <img src={sealImg} alt="" />
+          <span>
+            Olimp’Toitures<small>Atelier de couverture</small>
+          </span>
+        </div>
+        <nav aria-label="Navigation principale">
+          {navigation.map(([name, Icon]) => (
+            <button
+              key={name}
+              data-nav={name}
+              aria-current={name === page ? "page" : undefined}
+              className={name === page ? "active" : ""}
+              onClick={() => go(name)}
+            >
+              <Icon size={19} />
+              {name}
+              {name === "Relances" &&
+                reminderTasks(data).some((t) => t.due) && (
+                  <small>
+                    {reminderTasks(data).filter((t) => t.due).length}
+                  </small>
+                )}
+            </button>
+          ))}
+        </nav>
+        <div className="profile">
+          <span className="avatar">OD</span>
+          <div>
+            <b>Olimpio De Azevedo</b>
+            <small>Montbrison · Loire</small>
+          </div>
+        </div>
+      </aside>
+      <main className="workspace">
+        <header className="top">
+          {toggleNav}
+          <span className="crumb">
+            <PanelsTopLeft size={16} />
+            Atelier <ChevronRight size={13} /> <b>{page}</b>
+          </span>
+          <div className="session">
+            <span className="led" />
+            {s.demo ? "Exemple fictif" : "Coffre déverrouillé"}
+            <button
+              className="icon"
+              aria-label={
+                s.demo ? "Ouvrir mon atelier privé" : "Verrouiller mon atelier"
+              }
+              onClick={s.demo ? mark : lock}
+            >
+              <LockKeyhole size={16} />
+              {s.demo && <span className="access-text">Atelier privé</span>}
+            </button>
+          </div>
+        </header>
+        <div className="content">
+          {err && (
+            <p role="alert" className="notice">
+              {err}
+            </p>
+          )}
+          {page === "Accueil" && (
+            <Dashboard
+              data={data}
+              example={s.demo}
+              go={(p, f) => {
+                go(p);
+                if (f) F(f);
+              }}
+              openJob={openJob}
+              newJob={newJob}
+              newFrom={newFrom}
+              newClient={() => edit("client", clientBlank())}
+              onTask={(task) => edit("followup", task)}
+            />
+          )}
+          {page === "Relances" && (
+            <>
+              {heading("Relances")}
+              <Reminders
+                data={data}
+                openDoc={openDoc}
+                onOpen={(task) => edit("followup", task)}
+              />
+            </>
+          )}
+          {page === "Chantiers" && !job && (
+            <>
+              {heading(headings[page], newButton)}
+              {filter === "En cours" && (
+                <Button variant="subtle" onClick={() => F("Tous")}>
+                  Chantiers ouverts · Afficher tous les dossiers
+                </Button>
+              )}
+              {searchBox("Rechercher un chantier, un client ou une adresse")}
+              <Section title="Dossiers">
+                {data.jobs
+                  .filter(
+                    (j) =>
+                      (filter !== "En cours" || j.status !== "Terminé") &&
+                      match([j.title, j.address, clientFor(j)].join(" ")),
+                  )
+                  .map(jobRow)}
+                {!data.jobs.some(
+                  (j) =>
+                    (filter !== "En cours" || j.status !== "Terminé") &&
+                    match([j.title, j.address, clientFor(j)].join(" ")),
+                ) && <Empty>Aucun chantier à afficher.</Empty>}
+              </Section>
+            </>
+          )}
+          {job && (
+            <>
+              <Button
+                variant="back"
+                icon={ArrowLeft}
+                onClick={() => go("Chantiers")}
+              >
+                Tous les chantiers
+              </Button>
+              {heading(
+                job.title,
+                <div className="actions">
+                  <Button
+                    icon={Mic}
+                    variant="voice"
+                    onClick={() => edit("voice", job)}
+                  >
+                    Dicter sur le chantier
+                  </Button>
+                  <Button icon={PenLine} onClick={() => edit("job", job)}>
+                    Modifier la fiche
+                  </Button>
+                </div>,
+              )}
+              <div className="jobmeta">
+                <span className="tag">{job.status}</span>
+                <span>
+                  <MapPin size={15} />
+                  {job.address}
+                </span>
+                <span>
+                  <CalendarDays size={15} />
+                  {dateFr(job.date)}
+                </span>
+              </div>
+              <div className="tabs">
+                {["Aperçu", "Devis et factures", "Rapports et pièces"].map(
+                  (t) => (
+                    <button
+                      key={t}
+                      className={tab === t ? "chosen" : ""}
+                      onClick={() => T(t)}
+                    >
+                      {t}
+                    </button>
+                  ),
+                )}
+              </div>
+              {tab === "Aperçu" && (
+                <div className="dashbottom">
+                  <Section title="Intervention">
+                    <h3>{job.kind}</h3>
+                    <p>{job.notes || "Aucune note de visite."}</p>
+                    <Row
+                      icon={Users}
+                      title={clientFor(job)}
+                      detail="Coordonnées et historique client"
+                      onClick={() => openClient(job.clientId)}
+                    />
+                  </Section>
+                  <Section title="Continuer le dossier">
+                    <Row
+                      icon={FileText}
+                      title="Préparer un devis"
+                      detail="Modèles, catalogue et chiffrage"
+                      onClick={() => newFrom("doc", job)}
+                    />
+                    <Row
+                      icon={Camera}
+                      title="Rédiger un rapport"
+                      detail="Constats, zones et photos"
+                      onClick={() => newFrom("report", job)}
+                    />
+                  </Section>
+                </div>
+              )}
+              {tab === "Devis et factures" && (
+                <Section
+                  title="Documents commerciaux"
+                  action={
+                    <Button icon={Plus} onClick={() => newFrom("doc", job)}>
+                      Nouveau devis
+                    </Button>
+                  }
+                >
+                  {data.docs.filter((x) => x.jobId === job.id).map(docRow)}
+                  {!data.docs.some((x) => x.jobId === job.id) && (
+                    <Empty>Aucun devis sur ce chantier.</Empty>
+                  )}
+                </Section>
+              )}
+              {tab === "Rapports et pièces" && (
+                <Section
+                  title="Rapports du chantier"
+                  action={
+                    <Button icon={Plus} onClick={() => newFrom("report", job)}>
+                      Nouveau rapport
+                    </Button>
+                  }
+                >
+                  {data.reports
+                    .filter((x) => x.jobId === job.id)
+                    .map(reportRow)}
+                  {!data.reports.some((x) => x.jobId === job.id) && (
+                    <Empty>
+                      Ouvre un diagnostic ou un rapport de fin de travaux.
+                    </Empty>
+                  )}
+                </Section>
+              )}
+            </>
+          )}
+          {page === "Clients" && !client && (
+            <>
+              {heading(
+                headings[page],
+                <Button
+                  variant="primary"
+                  icon={Plus}
+                  onClick={() => edit("client", clientBlank())}
+                >
+                  Nouveau client
+                </Button>,
+              )}
+              {searchBox("Rechercher un client")}
+              <Section title="Carnet clients">
+                {data.clients
+                  .filter((x) => match(x.nom + " " + x.ville))
+                  .map((x) => (
+                    <Row
+                      key={x.id}
+                      icon={Users}
+                      title={x.nom}
+                      detail={[x.ville, x.telephone]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      aside={
+                        data.jobs.filter((j) => j.clientId === x.id).length +
+                        " chantier(s)"
+                      }
+                      onClick={() => openClient(x.id)}
+                    />
+                  ))}
+                {!data.clients.some((x) => match(x.nom + " " + x.ville)) && (
+                  <Empty>Aucun client à afficher.</Empty>
+                )}
+              </Section>
+            </>
+          )}
+          {client && (
+            <>
+              <Button
+                variant="back"
+                icon={ArrowLeft}
+                onClick={() => go("Clients")}
+              >
+                Tous les clients
+              </Button>
+              {heading(
+                client.nom,
+                <Button icon={PenLine} onClick={() => edit("client", client)}>
+                  Modifier le client
+                </Button>,
+              )}
+              <div className="dashbottom">
+                <Section title="Coordonnées">
+                  <p>
+                    {[client.adresse, client.codePostal, client.ville]
+                      .filter(Boolean)
+                      .join(" ") || "Adresse à compléter"}
+                  </p>
+                  {client.telephone && (
+                    <p>
+                      <a href={"tel:" + client.telephone}>{client.telephone}</a>
+                    </p>
+                  )}
+                  {client.email && (
+                    <p>
+                      <a href={"mailto:" + client.email}>{client.email}</a>
+                    </p>
+                  )}
+                  <p>{client.notes}</p>
+                </Section>
+                <Section
+                  title="Historique des chantiers"
+                  action={
+                    <Button icon={Plus} onClick={newJob}>
+                      Chantier
+                    </Button>
+                  }
+                >
+                  {data.jobs
+                    .filter((j) => j.clientId === client.id)
+                    .map(jobRow)}
+                </Section>
+              </div>
+            </>
+          )}
+          {page === "Documents" && (
+            <>
+              {heading(headings[page])}
+              {searchBox("Rechercher par chantier ou numéro")}
+              <div className="tabs">
+                {[
+                  "Tous",
+                  "Devis",
+                  "Factures",
+                  "Rapports",
+                  "Devis en attente",
+                  "À remettre",
+                ].map((t) => (
+                  <button
+                    className={t === filter ? "chosen" : ""}
+                    key={t}
+                    onClick={() => F(t)}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+              <Section title="Registre des documents">
+                {(() => {
+                  const ds = data.docs
+                    .filter(
+                      (d) =>
+                        [
+                          "Tous",
+                          d.kind === "devis" ? "Devis" : "Factures",
+                          ...(d.kind === "devis" &&
+                          ["brouillon", "envoye"].includes(d.statut)
+                            ? ["Devis en attente"]
+                            : []),
+                        ].includes(filter) &&
+                        match(
+                          d.numero +
+                            " " +
+                            data.jobs.find((j) => j.id === d.jobId)?.title,
+                        ),
+                    )
+                    .map(docRow);
+                  const rs = data.reports
+                    .filter(
+                      (r) =>
+                        [
+                          "Tous",
+                          "Rapports",
+                          ...(r.remis ? [] : ["À remettre"]),
+                        ].includes(filter) &&
+                        match(
+                          r.type +
+                            " " +
+                            data.jobs.find((j) => j.id === r.jobId)?.title,
+                        ),
+                    )
+                    .map(reportRow);
+                  return ds.length || rs.length ? (
+                    [...ds, ...rs]
+                  ) : (
+                    <Empty>Aucun document pour cette sélection.</Empty>
+                  );
+                })()}
+              </Section>
+            </>
+          )}
+          {page === "Catalogue" && (
+            <>
+              {heading(
+                headings[page],
+                <Button
+                  variant="primary"
+                  icon={Plus}
+                  onClick={() =>
+                    edit("item", {
+                      id: uid(),
+                      designation: "",
+                      group: "Couverture",
+                      unite: "m²",
+                      prixUnitaireHT: "",
+                      type: "main_oeuvre",
+                      keywords: "",
+                    })
+                  }
+                >
+                  Ajouter une prestation
+                </Button>,
+              )}
+              {searchBox(
+                "Rechercher une prestation, un matériau ou une famille",
+              )}
+              {[...new Set(data.catalog.map((c) => c.group))].map((group) => {
+                const selected = data.catalog.filter(
+                  (c) =>
+                    c.group === group &&
+                    match([c.designation, c.group, c.keywords].join(" ")),
+                );
+                return (
+                  !!selected.length && (
+                    <Section title={group} key={group}>
+                      {selected.map((c) => (
+                        <Row
+                          key={c.id}
+                          icon={Layers}
+                          title={c.designation}
+                          detail={c.unite}
+                          aside={
+                            c.prixUnitaireHT === ""
+                              ? "Tarif à renseigner"
+                              : euro(c.prixUnitaireHT) + " HT"
+                          }
+                          onClick={() => edit("item", c)}
+                        />
+                      ))}
+                    </Section>
+                  )
+                );
+              })}
+            </>
+          )}
+          {page === "Réglages" && (
+            <>
+              {heading(headings[page])}
+              <Settings
+                unlink={() => act(unlink)}
+                s={s}
+                save={save}
+                connect={connect}
+                secure={mark}
+              />
+            </>
+          )}
+        </div>
+      </main>
+      {modal?.type === "preview" && <PdfPreview {...modal.x} close={close} />}
+      {modal?.type === "followup" && (
+        <MessageEditor task={modal.x} data={data} save={save} close={close} />
+      )}
+      {gate && <Gate existing={known} enter={unlock} close={() => G(false)} />}
+      {modal && ["job", "client", "item"].includes(modal.type) && (
+        <DetailsEditor
+          key={modal.x.id}
+          dictate={modal.dictate}
+          type={modal.type}
+          initial={modal.x}
+          data={data}
+          save={save}
+          close={close}
+          opened={openJob}
+        />
+      )}
+      {modal?.type === "doc" && (
+        <Documents
+          key={modal.x.id}
+          dictate={modal.dictate}
+          job={selectedDocJob}
+          initial={modal.x}
+          data={data}
+          save={save}
+          issue={issue}
+          example={s.demo}
+          openDoc={openDoc}
+          close={close}
+        />
+      )}
+      {modal?.type === "report" && (
+        <Report
+          openReport={(x) => edit("report", x)}
+          key={modal.x.id}
+          dictate={modal.dictate}
+          job={selectedDocJob}
+          initial={modal.x}
+          data={data}
+          save={save}
+          example={s.demo}
+          close={close}
+        />
+      )}
+      {modal?.type === "voice" && (
+        <Modal title="Que veux-tu dicter ?" close={close}>
+          <div className="form-body">
+            <Row
+              icon={Camera}
+              title="Le constat d’une visite"
+              detail="Ouvrir un rapport de diagnostic"
+              onClick={() => newFrom("report", modal.x, true)}
+            />
+            <Row
+              icon={FileText}
+              title="Les lignes d’un devis"
+              detail="Rapprocher les travaux du catalogue"
+              onClick={() => newFrom("doc", modal.x, true)}
+            />
+            <Row
+              icon={Users}
+              title="Les coordonnées du client"
+              detail={clientFor(modal.x)}
+              onClick={() =>
+                edit(
+                  "client",
+                  data.clients.find((c) => c.id === modal.x.clientId),
+                  true,
+                )
+              }
+            />
+          </div>
+        </Modal>
+      )}
+      {modal?.type === "choose" && (
+        <Modal title="Choisir le chantier" close={close}>
+          <div className="form-body">
+            {data.jobs.map((j) => (
+              <Row
+                key={j.id}
+                icon={House}
+                title={j.title}
+                detail={j.address}
+                onClick={() => newFrom(modal.x, j)}
+              />
+            ))}
+            {!data.jobs.length && (
+              <>
+                <p>Crée le dossier pour rattacher le document à son client.</p>
+                {newButton}
+              </>
+            )}
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+createRoot(document.getElementById("root")).render(<App />);
+if (/^https?:$/.test(location.protocol) && "serviceWorker" in navigator) {
+  const link = document.createElement("link");
+  link.rel = "manifest";
+  link.href = "./manifest.webmanifest";
+  document.head.append(link);
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}

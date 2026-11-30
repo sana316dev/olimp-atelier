@@ -1,0 +1,374 @@
+import stamp from "../assets/sceau.png";
+import avant from "../assets/05-demoussage-avant.webp";
+import apres from "../assets/05-demoussage-apres.webp";
+import { todayISO, addDaysISO, normalise } from "./voltis/format";
+export {
+  formatEUR as euro,
+  formatDate as dateFr,
+  todayISO as today,
+  normalise,
+} from "./voltis/format";
+export { totauxDocument } from "./voltis/types";
+
+export const uid = () => crypto.randomUUID();
+export const kinds = [
+  "Recherche de fuite",
+  "Réparation de couverture",
+  "Entretien et démoussage",
+  "Zinguerie",
+  "Rénovation de toiture",
+];
+const articles = [
+  [
+    "Diagnostic",
+    "Recherche de fuite",
+    "forfait",
+    "fuite infiltration diagnostic",
+  ],
+  [
+    "Diagnostic",
+    "Mise hors d’eau provisoire",
+    "m²",
+    "bachage bache protection provisoire",
+  ],
+  ["Couverture", "Dépose de couverture", "m²", "depose"],
+  [
+    "Couverture",
+    "Remplacement de tuiles",
+    "u",
+    "remplacement reparation tuile",
+  ],
+  [
+    "Couverture",
+    "Fourniture de tuiles en terre cuite",
+    "u",
+    "fourniture terre cuite",
+    "materiel",
+  ],
+  ["Couverture", "Reprise de faîtage", "ml", "faitage faitiere"],
+  ["Couverture", "Pose d’ardoises", "m²", "ardoise"],
+  ["Zinguerie", "Pose de gouttière en zinc", "ml", "gouttiere"],
+  ["Zinguerie", "Pose de descente d’eaux pluviales", "u", "descente"],
+  ["Zinguerie", "Réfection de solin", "ml", "solin raccord cheminee"],
+  ["Zinguerie", "Reprise de noue en zinc", "ml", "noue"],
+  ["Entretien", "Démoussage de la couverture", "m²", "demoussage mousse"],
+  ["Entretien", "Nettoyage des gouttières", "ml", "nettoyage curage"],
+  [
+    "Accès et frais",
+    "Mise en sécurité et accès",
+    "forfait",
+    "securite echafaudage",
+  ],
+  ["Accès et frais", "Déplacement", "forfait", "deplacement trajet", "frais"],
+  [
+    "Accès et frais",
+    "Évacuation des gravats",
+    "forfait",
+    "evacuation gravats",
+    "frais",
+  ],
+];
+export function line(item = {}) {
+  return {
+    id: uid(),
+    type: item.type || "main_oeuvre",
+    designation: item.designation || "",
+    reference: item.reference || "",
+    unite: item.unite || "forfait",
+    quantite: 1,
+    prixUnitaireHT: item.prixUnitaireHT ?? "",
+    remisePourcent: 0,
+  };
+}
+export function blank() {
+  const catalog = articles.map(
+    ([group, designation, unite, keywords, type], i) => ({
+      id: "p" + i,
+      group,
+      designation,
+      unite,
+      keywords,
+      type: type || "main_oeuvre",
+      prixUnitaireHT: "",
+    }),
+  );
+  return {
+    schema: 1,
+    followups: [],
+    clients: [],
+    jobs: [],
+    docs: [],
+    reports: [],
+    catalog,
+    templates: [
+      ["Recherche de fuite", [0, 14]],
+      ["Réparation en tuiles", [13, 3, 4]],
+      ["Zinguerie", [7, 8]],
+      ["Entretien de toiture", [11, 12]],
+    ].map(([name, items]) => ({
+      id: uid(),
+      name,
+      items: items.map((i) => catalog[i].id),
+    })),
+    settings: {
+      entreprise: {
+        nom: "Olimp’Toitures · Olimpio De Azevedo",
+        logoDataUrl: stamp,
+        logoRatio: 1,
+        siret: "493 128 300 00024",
+        adresse: "21 rue des Meuniers",
+        codePostal: "42600",
+        ville: "Montbrison",
+        telephone: "",
+        email: "",
+        iban: "",
+        bic: "",
+        rcsRm: "",
+      },
+      assuranceDecennale: {
+        assureur: "",
+        numeroPolice: "",
+        couvertureGeographique: "",
+      },
+      mediateur: { nom: "", siteWeb: "" },
+      tva: { mentionNonApplicable: "" },
+      defauts: {
+        conditionsPaiement: "",
+        mentionsPiedPage: "",
+        mentionEscompte: "",
+      },
+      review: "",
+    },
+  };
+}
+export const clientBlank = () => ({
+  id: uid(),
+  nom: "",
+  adresse: "",
+  codePostal: "",
+  ville: "",
+  email: "",
+  telephone: "",
+  siret: "",
+  notes: "",
+});
+export const jobBlank = (clientId = "") => ({
+  id: uid(),
+  clientId,
+  title: "",
+  address: "",
+  kind: kinds[0],
+  status: "À visiter",
+  notes: "",
+  date: todayISO(),
+});
+export const reportBlank = (jobId) => ({
+  id: uid(),
+  jobId,
+  type: "Diagnostic de fuite",
+  date: todayISO(),
+  observations: "",
+  travaux: "",
+  reserves: "",
+  suite: "",
+  zones: [],
+  annexes: [],
+  remis: "",
+});
+export const zoneBlank = () => ({ id: uid(), name: "", note: "", photos: [] });
+export function quoteBlank(job) {
+  return {
+    id: uid(),
+    jobId: job.id,
+    clientId: job.clientId,
+    kind: "devis",
+    numero:
+      "D-" + todayISO().slice(0, 4) + "-" + uid().slice(0, 8).toUpperCase(),
+    statut: "brouillon",
+    dateCreation: todayISO(),
+    dateValidite: addDaysISO(todayISO(), 30),
+    lignes: [],
+    tax: "",
+    notes: "",
+    conditions: "",
+  };
+}
+export function invoice(quote) {
+  return {
+    ...structuredClone(quote),
+    id: uid(),
+    kind: "facture",
+    numero: "PROVISOIRE",
+    statut: "brouillon",
+    devisId: quote.id,
+    dateEmission: todayISO(),
+    dateEcheance: addDaysISO(todayISO(), 30),
+    acompteVerse: 0,
+    modePaiement: "virement",
+  };
+}
+export function taxValues(doc) {
+  return {
+    tauxTVA: Number(doc.tax) || 0,
+    tvaApplicable: doc.tax !== "" && doc.tax !== "exonere",
+  };
+}
+export function demo() {
+  const data = blank(),
+    c = { ...clientBlank(), nom: "Camille Rivière", ville: "Montbrison" },
+    j = {
+      ...jobBlank(c.id),
+      title: "La maison des Tilleuls",
+      address: "Montbrison · secteur de Moingt",
+      kind: kinds[2],
+      status: "En travaux",
+      notes: "Contrôler les évacuations après le nettoyage du versant cour.",
+    };
+  const q = quoteBlank(j);
+  Object.assign(q, {
+    numero: "D-" + todayISO().slice(0, 4) + "-0048",
+    tax: "10",
+    statut: "accepte",
+    conditions: "Règlement à réception.",
+    lignes: [
+      { ...line(data.catalog[11]), quantite: 85, prixUnitaireHT: 15 },
+      {
+        ...line(),
+        type: "materiel",
+        designation: "Crochets et fixations de gouttière",
+        unite: "u",
+        quantite: 6,
+        prixUnitaireHT: 22,
+      },
+      { ...line(data.catalog[14]), quantite: 1, prixUnitaireHT: 60 },
+    ],
+  });
+  const r = {
+    ...reportBlank(j.id),
+    type: "Fin de travaux",
+    observations: "Présence de mousses sur le versant cour.",
+    travaux: "Nettoyage de la couverture et vérification des écoulements.",
+    zones: [
+      {
+        ...zoneBlank(),
+        name: "Versant cour",
+        note: "Vue générale depuis le jardin.",
+        photos: [
+          { id: uid(), type: "avant", nom: "Avant nettoyage", data: avant },
+          { id: uid(), type: "apres", nom: "Après nettoyage", data: apres },
+        ],
+      },
+    ],
+  };
+  const second = {
+    ...jobBlank(c.id),
+    title: "Le garage côté cour",
+    address: "Montbrison · quartier de la gare",
+    kind: kinds[1],
+    status: "À chiffrer",
+  };
+  const sent = {
+    ...quoteBlank(second),
+    numero: "D-" + todayISO().slice(0, 4) + "-0049",
+    dateCreation: addDaysISO(todayISO(), -12),
+    sentOn: addDaysISO(todayISO(), -10),
+    statut: "envoye",
+    conditions: "Règlement à réception.",
+    tax: "10",
+    lignes: [{ ...line(data.catalog[3]), quantite: 6, prixUnitaireHT: 58 }],
+  };
+  const billed = {
+    ...invoice({ ...q, jobId: second.id }),
+    devisId: undefined,
+    numero: "EX-FACT-0037",
+    dateEmission: addDaysISO(todayISO(), -38),
+    dateEcheance: addDaysISO(todayISO(), -8),
+    statut: "envoyee",
+    lignes: [
+      { ...line(data.catalog[0]), quantite: 1, prixUnitaireHT: 120 },
+      { ...line(data.catalog[4]), quantite: 6, prixUnitaireHT: 6 },
+      { ...line(data.catalog[14]), quantite: 1, prixUnitaireHT: 30 },
+    ],
+    payments: [{ id: uid(), date: addDaysISO(todayISO(), -14), amount: 50 }],
+  };
+  Object.assign(data, {
+    clients: [c],
+    jobs: [j, second],
+    docs: [q, sent, billed],
+    reports: [r],
+  });
+  return data;
+}
+export function put(list, item) {
+  return list.some((x) => x.id === item.id)
+    ? list.map((x) => (x.id === item.id ? item : x))
+    : [item, ...list];
+}
+const numbers = {
+  un: 1,
+  une: 1,
+  deux: 2,
+  trois: 3,
+  quatre: 4,
+  cinq: 5,
+  six: 6,
+  sept: 7,
+  huit: 8,
+  neuf: 9,
+  dix: 10,
+  douze: 12,
+  quinze: 15,
+  vingt: 20,
+  trente: 30,
+  cinquante: 50,
+  cent: 100,
+};
+export function parseLines(text, catalog) {
+  return normalise(text)
+    .split(/\s+et\s+|[;\n]/)
+    .filter(Boolean)
+    .map((phrase) => {
+      const words = phrase.match(/[a-z]+|\d+(?:[,.]\d+)?/g) || [];
+      const scores = catalog
+        .map((item) => ({
+          item,
+          score: (item.keywords || normalise(item.designation))
+            .split(" ")
+            .filter(
+              (k) =>
+                k.length > 2 && words.some((w) => w === k || w === k + "s"),
+            ).length,
+        }))
+        .sort((a, b) => b.score - a.score);
+      const num = words.find((w) => Object.hasOwn(numbers, w) || /^\d/.test(w));
+      return {
+        ...line(scores[0]?.score ? scores[0].item : { designation: phrase }),
+        quantite: num ? numbers[num] || Number(num.replace(",", ".")) : 1,
+      };
+    });
+}
+export function parseClient(text) {
+  const result = {},
+    labels = {
+      nom: "nom",
+      adresse: "adresse",
+      "code postal": "codePostal",
+      ville: "ville",
+      téléphone: "telephone",
+      "téléphone portable": "telephone",
+      email: "email",
+      courriel: "email",
+      notes: "notes",
+    };
+  const parts = text
+    .trim()
+    .split(
+      /\b(téléphone portable|code postal|téléphone|adresse|ville|email|courriel|notes|nom)\s*[:]?\s*/i,
+    );
+  if (parts[0].trim()) result.nom = parts[0].trim().replace(/[,;.]$/, "");
+  for (let i = 1; i < parts.length; i += 2) {
+    const value = parts[i + 1]?.trim().replace(/[,;.]$/, "");
+    if (value) result[labels[parts[i].toLowerCase()]] = value;
+  }
+  return result;
+}

@@ -1,0 +1,539 @@
+import React, { useState } from "react";
+import { Plus, Download, Archive, Eye, Trash2, Check } from "lucide-react";
+import { Modal, Field, Button, Voice, Files, readAttachment } from "./ui";
+import { reportFile, referralFile } from "./document-files";
+import { PdfPreview } from "./pdf-preview";
+import { Aftercare, MessageEditor } from "./followup-ui";
+import { zipSync } from "fflate";
+import { download, un64 } from "./vault";
+import { zoneBlank, put, today, uid } from "./model";
+const roles = {
+  detail: "Vue d’ensemble ou détail",
+  avant: "Avant",
+  apres: "Après",
+};
+function safeName(s) {
+  return (s || "chantier")
+    .normalize("NFKD")
+    .replace(/[^a-zA-Z0-9.-]+/g, "-")
+    .slice(0, 100);
+}
+export function Report({
+  initial,
+  job,
+  data,
+  save,
+  close,
+  example,
+  dictate = false,
+  openReport,
+}) {
+  const [r, S] = useState(() => structuredClone(initial)),
+    [msg, M] = useState(""),
+    [busy, B] = useState(false);
+  const [preview, setPreview] = useState(null),
+    [task, setTask] = useState(null),
+    [attachment, showAttachment] = useState(null);
+  const client =
+      r.delivery?.client || data.clients.find((c) => c.id === job.clientId),
+    e = r.delivery?.entreprise || data.settings.entreprise;
+  const contactSettings = r.delivery?.contactSettings || data.settings;
+  const run = async (fn) => {
+    if (busy) return;
+    B(true);
+    M("");
+    try {
+      await fn();
+    } catch (ex) {
+      M(ex.message);
+    } finally {
+      B(false);
+    }
+  };
+  const set = (k, v) => S((prev) => ({ ...prev, [k]: v }));
+  const zone = (id, fn) =>
+    S((prev) => ({
+      ...prev,
+      zones: prev.zones.map((z) => (z.id === id ? fn(z) : z)),
+    }));
+  const saveReport = (next) =>
+    save({ ...data, reports: put(data.reports, next) });
+  async function make(zip) {
+    if (!r.date) throw Error("Renseigne la date de visite.");
+    if (
+      !r.observations.trim() &&
+      !r.travaux.trim() &&
+      !r.zones.some((z) => z.note || z.photos.length)
+    )
+      throw Error("Ajoute un constat, des travaux ou une photo au rapport.");
+    if (!r.remis) await saveReport(r);
+    const pdf = new Uint8Array(
+      await (await reportFile(r, data, job, example)).arrayBuffer(),
+    );
+    const name = safeName(r.type + "-" + job.title);
+    if (!zip) {
+      download(pdf, name + ".pdf", "application/pdf");
+      M("Rapport PDF préparé.");
+      return;
+    }
+    const files = { ["Rapport/" + name + ".pdf"]: pdf };
+    if (r.type === "Fin de travaux" && r.includeContact)
+      files["Rapport/Apres-votre-chantier.pdf"] = new Uint8Array(
+        await referralFile(
+          contactSettings,
+          { ...job, title: r.delivery?.title || job.title },
+          example,
+        ).arrayBuffer(),
+      );
+    for (const [i, a] of r.annexes.entries())
+      files["Annexes/" + (i + 1) + "-" + safeName(a.nom)] = un64(
+        a.data.split(",")[1],
+      );
+    for (const [i, z] of r.zones.entries())
+      for (const [j, ph] of z.photos.entries()) {
+        const ext = ph.data
+          .slice(5, ph.data.indexOf(";"))
+          .split("/")[1]
+          ?.replace("jpeg", "jpg");
+        files[
+          "Photos/" +
+            (i + 1) +
+            "-" +
+            safeName(z.name) +
+            "/" +
+            (j + 1) +
+            "-" +
+            ph.type +
+            "-" +
+            safeName(ph.nom) +
+            "." +
+            ext
+        ] = un64(ph.data.split(",")[1]);
+      }
+    download(zipSync(files, { level: 0 }), name + ".zip", "application/zip");
+    M("Dossier de remise préparé avec les originaux.");
+  }
+
+  return (
+    <Modal
+      wide
+      dirty={
+        JSON.stringify(r) !==
+        JSON.stringify(data.reports.find((x) => x.id === r.id) || initial)
+      }
+      title={r.type}
+      close={close}
+    >
+      <div className="form-body">
+        <div className="spread">
+          <div>
+            <b>{job.title}</b>
+            <div>
+              <Button
+                icon={Eye}
+                onClick={() =>
+                  setPreview(() => () => reportFile(r, data, job, example))
+                }
+              >
+                Aperçu du rapport
+              </Button>
+            </div>
+          </div>
+          <span className="tag">
+            {r.remis ? "Remis le " + r.remis : "En préparation"}
+          </span>
+        </div>
+        {r.remis && (
+          <Button
+            onClick={() =>
+              run(async () => {
+                const copy = {
+                  ...structuredClone(r),
+                  id: uid(),
+                  remis: "",
+                  delivery: undefined,
+                  date: today(),
+                };
+                await saveReport(copy);
+                openReport(copy);
+              })
+            }
+          >
+            Créer une nouvelle version
+          </Button>
+        )}
+        <fieldset className="report-content" disabled={!!r.remis}>
+          <div className="pair">
+            <Field
+              label="Type de rapport"
+              value={r.type}
+              options={["Diagnostic de fuite", "Fin de travaux"]}
+              onChange={(v) => set("type", v)}
+            />
+            <Field
+              label="Date de visite"
+              value={r.date}
+              type="date"
+              onChange={(v) => set("date", v)}
+            />
+          </div>
+          {[
+            ["observations", "Constats sur place"],
+            ["travaux", "Travaux réalisés"],
+            ["reserves", "Réserves"],
+            ["suite", "Conseils et suite à donner"],
+          ].map(([k, label]) => (
+            <div key={k}>
+              <Field
+                area
+                label={label}
+                value={r[k]}
+                onChange={(v) => set(k, v)}
+              />
+              <Voice
+                initialOpen={dictate && k === "observations"}
+                example={label}
+                onApply={(v) => set(k, [r[k], v].filter(Boolean).join("\n"))}
+              />
+            </div>
+          ))}
+          <div className="spread">
+            <h3>Relevé par zone</h3>
+            <Button
+              icon={Plus}
+              onClick={() => set("zones", [...r.zones, zoneBlank()])}
+            >
+              Ajouter une zone
+            </Button>
+          </div>
+          {r.zones.map((z, i) => (
+            <fieldset className="zone" key={z.id}>
+              <legend>Zone {i + 1}</legend>
+              <Field
+                label="Zone du toit"
+                value={z.name}
+                onChange={(v) => zone(z.id, (a) => ({ ...a, name: v }))}
+                placeholder="Noue côté jardin"
+              />
+              <Field
+                label="Observation de la zone"
+                area
+                value={z.note}
+                onChange={(v) => zone(z.id, (a) => ({ ...a, note: v }))}
+              />
+              <Voice
+                example="Raccord à vérifier au pied de la cheminée"
+                onApply={(v) =>
+                  zone(z.id, (a) => ({
+                    ...a,
+                    note: [a.note, v].filter(Boolean).join(" "),
+                  }))
+                }
+              />
+              <div className="photos">
+                {z.photos.map((ph, pi) => (
+                  <div className="photo" key={ph.id}>
+                    <img src={ph.data} alt={ph.nom || roles[ph.type]} />
+                    <Field
+                      label="Rôle de la photo"
+                      options={Object.entries(roles)}
+                      value={ph.type}
+                      onChange={(v) =>
+                        zone(z.id, (a) => ({
+                          ...a,
+                          photos: a.photos.map((f) =>
+                            f.id === ph.id ? { ...f, type: v } : f,
+                          ),
+                        }))
+                      }
+                    />
+                    <Field
+                      label="Légende"
+                      value={ph.nom}
+                      onChange={(v) =>
+                        zone(z.id, (a) => ({
+                          ...a,
+                          photos: a.photos.map((f) =>
+                            f.id === ph.id ? { ...f, nom: v } : f,
+                          ),
+                        }))
+                      }
+                    />
+                    <Button
+                      variant="subtle"
+                      icon={Trash2}
+                      onClick={() =>
+                        zone(z.id, (a) => ({
+                          ...a,
+                          photos: a.photos.filter((f) => f.id !== ph.id),
+                        }))
+                      }
+                    >
+                      Retirer la photo {pi + 1}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+              <div className="actions">
+                {Object.entries(roles).map(([type, label]) => (
+                  <Files
+                    key={type}
+                    label={
+                      type === "detail"
+                        ? "Ajouter un détail"
+                        : "Photo " + label.toLowerCase()
+                    }
+                    accept="image/jpeg,image/png,image/webp"
+                    multiple
+                    onFiles={(files) =>
+                      run(async () => {
+                        const items = await Promise.all(
+                          files.map(async (f) => {
+                            if (
+                              ![
+                                "image/jpeg",
+                                "image/png",
+                                "image/webp",
+                              ].includes(f.type)
+                            )
+                              throw Error(
+                                "Choisis une photo JPEG, PNG ou WebP.",
+                              );
+                            const bitmap = await createImageBitmap(f);
+                            bitmap.close();
+                            return { ...(await readAttachment(f)), type };
+                          }),
+                        );
+                        zone(z.id, (a) => ({
+                          ...a,
+                          photos: [...a.photos, ...items],
+                        }));
+                      })
+                    }
+                  />
+                ))}
+              </div>
+            </fieldset>
+          ))}
+          <details>
+            <summary>Accord de publication des photos</summary>
+            <p>
+              La remise au client est privée. Consigne ici l’autorisation reçue
+              pour chaque usage.
+            </p>
+            {[
+              ["web", "Site Internet"],
+              ["social", "Réseaux sociaux"],
+            ].map(([key, label]) => (
+              <Field
+                key={key}
+                label={label}
+                value={r.consent?.[key] || ""}
+                options={[
+                  ["", "Non renseigné"],
+                  ["refuse", "Refusé"],
+                  ["accord", "Accord recueilli"],
+                ]}
+                onChange={(v) => set("consent", { ...r.consent, [key]: v })}
+              />
+            ))}
+            <Field
+              label="Date et référence de l’accord"
+              value={r.consent?.reference || ""}
+              onChange={(v) => set("consent", { ...r.consent, reference: v })}
+            />
+          </details>
+          <h3>Pièces à remettre</h3>
+          {r.type === "Fin de travaux" && (
+            <label className="switch">
+              <input
+                type="checkbox"
+                checked={!!r.includeContact}
+                onChange={(ev) => set("includeContact", ev.target.checked)}
+              />{" "}
+              Joindre le feuillet avis et recommandations au ZIP
+            </label>
+          )}
+          {r.annexes.map((a) => (
+            <div className="spread" key={a.id}>
+              <span>{a.nom}</span>
+              <Button
+                variant="subtle"
+                onClick={() =>
+                  set(
+                    "annexes",
+                    r.annexes.filter((x) => x.id !== a.id),
+                  )
+                }
+              >
+                Retirer
+              </Button>
+            </div>
+          ))}
+          <Files
+            label="Joindre des annexes"
+            multiple
+            onFiles={(files) =>
+              run(async () => {
+                const added = await Promise.all(files.map(readAttachment));
+                S((prev) => ({
+                  ...prev,
+                  annexes: [...prev.annexes, ...added],
+                }));
+              })
+            }
+          />
+        </fieldset>
+        {r.annexes.some(
+          (a) =>
+            /^data:(application\/pdf|image\/(png|jpeg|webp))[,;]/i.test(
+              a.data,
+            ) || /\.pdf$/i.test(a.nom),
+        ) && (
+          <section className="annex-list">
+            <h3>Aperçu des annexes</h3>
+            {r.annexes
+              .filter(
+                (a) =>
+                  /^data:(application\/pdf|image\/(png|jpeg|webp))[,;]/i.test(
+                    a.data,
+                  ) || /\.pdf$/i.test(a.nom),
+              )
+              .map((a) => (
+                <Button
+                  key={a.id}
+                  icon={Eye}
+                  onClick={() =>
+                    showAttachment({
+                      item: a,
+                      make: () =>
+                        new Blob([un64(a.data.split(",")[1])], {
+                          type: "application/pdf",
+                        }),
+                    })
+                  }
+                >
+                  {a.nom}
+                </Button>
+              ))}
+          </section>
+        )}
+        {attachment &&
+          (/^data:image\//.test(attachment.item.data) ? (
+            <Modal
+              title={attachment.item.nom}
+              close={() => showAttachment(null)}
+              wide
+            >
+              <img
+                className="annex-img"
+                src={attachment.item.data}
+                alt={attachment.item.nom}
+              />
+            </Modal>
+          ) : (
+            <PdfPreview
+              name={attachment.item.nom.replace(/\.pdf$/i, "")}
+              make={attachment.make}
+              close={() => showAttachment(null)}
+            />
+          ))}
+        <div className="actions foot">
+          <Button
+            icon={Download}
+            disabled={busy}
+            onClick={() => run(() => make(false))}
+          >
+            Télécharger le rapport PDF
+          </Button>
+          <Button
+            icon={Archive}
+            disabled={busy}
+            onClick={() => run(() => make(true))}
+          >
+            Exporter le dossier ZIP
+          </Button>
+          {!r.remis && (
+            <Button
+              variant="primary"
+              disabled={busy}
+              onClick={() =>
+                run(async () => {
+                  await saveReport(r);
+                  close();
+                })
+              }
+            >
+              Enregistrer le rapport
+            </Button>
+          )}
+        </div>
+        {!r.remis ? (
+          <Button
+            icon={Check}
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                if (
+                  !r.observations.trim() &&
+                  !r.travaux.trim() &&
+                  !r.zones.length
+                )
+                  throw Error("Complète d’abord le rapport.");
+                if (!r.date) throw Error("Renseigne la date de visite.");
+                const next = {
+                  ...r,
+                  remis: today(),
+                  delivery: {
+                    client: structuredClone(client),
+                    entreprise: structuredClone(e),
+                    contactSettings: {
+                      entreprise: structuredClone(e),
+                      review: data.settings.review,
+                    },
+                    title: job.title,
+                    address: job.address,
+                  },
+                };
+                await saveReport(next);
+                S(next);
+                M("Remise enregistrée.");
+              })
+            }
+          >
+            Marquer comme remis au client
+          </Button>
+        ) : null}
+        {(r.type === "Fin de travaux" || r.remis) && (
+          <Aftercare
+            r={r}
+            job={job}
+            data={data}
+            example={example}
+            onOpen={setTask}
+          />
+        )}
+        {preview && (
+          <PdfPreview
+            name={r.type + " – " + job.title}
+            make={preview}
+            close={() => setPreview(null)}
+          />
+        )}
+        {task && (
+          <MessageEditor
+            task={task}
+            data={data}
+            save={save}
+            close={() => setTask(null)}
+          />
+        )}
+        {msg && (
+          <p className="notice" role="status">
+            {msg}
+          </p>
+        )}
+      </div>
+    </Modal>
+  );
+}

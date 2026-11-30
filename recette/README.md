@@ -1,0 +1,9 @@
+# Parcours de recette
+
+Les deux scripts utilisent Python 3 avec le module `playwright` et un exécutable Chromium. Définir `CHROMIUM` si celui-ci est installé ailleurs que dans `/usr/bin/chromium`.
+
+Après le build, lancer `python3 recette/chantier-prive.py`. Ce test démarre un serveur de recette temporaire sur le port 3212, crée ses données fictives et teste deux profils indépendants, le hors-ligne, le rapprochement des données et la restauration dans un troisième profil.
+
+Pour l’acompte et l’avoir, démarrer `node server.mjs` dans un terminal puis lancer `python3 recette/acompte-solde.py` dans un autre. Ce scénario utilise le mode exemple. Les fichiers de contrôle sont écrits dans un dossier temporaire.
+
+Avec le serveur local lancé sur le port 3210, exécuter aussi `python3 recette/documents-et-relances.py`. Ce parcours vérifie les PDF affichés et téléchargés avec pdftotext, les trois types de lignes, le RIB, les relances, la pagination, les annexes et les deux demandes après chantier.
