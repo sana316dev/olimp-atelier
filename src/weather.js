@@ -2,6 +2,8 @@
    prudence partagés entre les outils de terrain et le suivi de visite.
    Le géocodage d'adresse utilise la Géoplateforme de l'IGN (Licence Ouverte). */
 
+import { geocoder } from "./geo";
+
 export const SEUILS_METEO = {
   vent: 30,
   rafales: 40,
@@ -101,28 +103,7 @@ export function reperesDeTerrain(m, seuils = SEUILS_METEO) {
   return liste;
 }
 
-/** Adresse → coordonnées, via le géocodage de la Géoplateforme. */
-export async function geocoder(adresse) {
-  if (!adresse) return null;
-  try {
-    const reponse = await fetch(
-      "https://data.geopf.fr/geocodage/search?q=" +
-        encodeURIComponent(adresse) +
-        "&limit=1",
-    );
-    if (!reponse.ok) return null;
-    const feature = (await reponse.json()).features?.[0];
-    if (!feature) return null;
-    const [lon, lat] = feature.geometry.coordinates;
-    return {
-      lat,
-      lon,
-      label: feature.properties.label || adresse,
-    };
-  } catch {
-    return null;
-  }
-}
+export { geocoder } from "./geo";
 
 async function positionTelephone() {
   try {

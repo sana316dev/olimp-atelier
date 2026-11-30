@@ -1,0 +1,102 @@
+/* Repérage sur orthophoto IGN : mosaïque de tuiles BD ORTHO 20 cm servie par
+   la Géoplateforme, sans clé. Licence Ouverte 2.0, attribution obligatoire,
+   brûlée dans l'image pour qu'elle survive à un PDF archivé.
+   Le métré se fait ensuite dans l'éditeur de plan, avec une échelle connue. */
+
+const TUILE = 256;
+export const ZOOM = 19; // ~20 cm par pixel à la latitude du Forez
+const BASE =
+  "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0" +
+  "&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg" +
+  "&TILEMATRIXSET=PM";
+
+export const ATTRIBUTION = "© IGN · BD ORTHO 20 cm · Licence Ouverte 2.0";
+
+/** Résolution au sol d'un pixel de tuile, en mètres. */
+export function metresParPixel(lat, z = ZOOM) {
+  return (156543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** z;
+}
+
+/** Coordonnées flottantes de tuile (Web Mercator) pour un point. */
+export function tuileDe(lon, lat, z = ZOOM) {
+  const n = 2 ** z;
+  const rad = (lat * Math.PI) / 180;
+  return {
+    x: ((lon + 180) / 360) * n,
+    y:
+      ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) *
+      n,
+  };
+}
+
+export const urlTuile = (z, x, y) =>
+  BASE + "&TILEMATRIX=" + z + "&TILEROW=" + y + "&TILECOL=" + x;
+
+/** Décrit la mosaïque carrée de tuiles autour d'un point. */
+export function mosaique(lon, lat, { z = ZOOM, cote = 3 } = {}) {
+  const t = tuileDe(lon, lat, z);
+  const cx = Math.floor(t.x),
+    cy = Math.floor(t.y),
+    demi = Math.floor(cote / 2);
+  const tuiles = [];
+  for (let dy = -demi; dy <= demi; dy++)
+    for (let dx = -demi; dx <= demi; dx++)
+      tuiles.push({
+        z,
+        x: cx + dx,
+        y: cy + dy,
+        url: urlTuile(z, cx + dx, cy + dy),
+      });
+  return {
+    z,
+    cote,
+    taille: cote * TUILE,
+    tuiles,
+    metresParPixel: metresParPixel(lat, z),
+    centre: {
+      x: (t.x - cx + demi) * TUILE,
+      y: (t.y - cy + demi) * TUILE,
+    },
+  };
+}
+
+function chargerImage(url) {
+  return new Promise((ok, ko) => {
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.onload = () => ok(image);
+    image.onerror = () => ko(Error("Tuile IGN indisponible"));
+    image.src = url;
+  });
+}
+
+/** Compose la mosaïque et renvoie une image étalonnée, prête pour l'éditeur. */
+export async function orthophoto({ lon, lat, z = ZOOM, cote = 3 } = {}) {
+  const plan = mosaique(lon, lat, { z, cote });
+  const images = await Promise.all(plan.tuiles.map((t) => chargerImage(t.url)));
+  const canvas = document.createElement("canvas");
+  canvas.width = plan.taille;
+  canvas.height = plan.taille;
+  const ctx = canvas.getContext("2d");
+  images.forEach((image, i) =>
+    ctx.drawImage(
+      image,
+      (i % plan.cote) * TUILE,
+      Math.floor(i / plan.cote) * TUILE,
+    ),
+  );
+  ctx.font = "600 11px sans-serif";
+  const largeur = ctx.measureText(ATTRIBUTION).width + 14;
+  ctx.fillStyle = "rgba(0,0,0,.6)";
+  ctx.fillRect(canvas.width - largeur - 6, canvas.height - 22, largeur, 16);
+  ctx.fillStyle = "#fff";
+  ctx.fillText(ATTRIBUTION, canvas.width - largeur + 1, canvas.height - 10);
+  return {
+    image: canvas.toDataURL("image/jpeg", 0.9),
+    width: canvas.width,
+    height: canvas.height,
+    metresParPixel: plan.metresParPixel,
+    centre: plan.centre,
+    attribution: ATTRIBUTION,
+  };
+}

@@ -2257,6 +2257,8 @@ dialog::backdrop {
 .pro-view { min-width:0; border:1px solid #b5a393; padding:clamp(.65rem,2vw,1.3rem); border-radius:1rem; }
 .pro-view legend { font-weight:700; padding-inline:.4rem; }
 .pro-plan { display:grid; gap:.75rem; margin-bottom:.75rem; }
+.ortho-box { display:grid; gap:.5rem; justify-items:start; padding:.85rem; border:1px dashed var(--line); border-radius:.65rem; background:rgba(255,255,255,.45); }
+.ortho-box small { color:var(--muted); line-height:1.45; max-width:52ch; }
 .roof-plan { width:100%; height:auto; display:block; background:#282425; border-radius:.6rem; cursor:crosshair; }
 .plan-cursor { display:none; }
 .roof-plan:focus-visible .plan-cursor { display:block; }

@@ -8,6 +8,8 @@ import {
   shapeAmount,
 } from "./roof-measure";
 import { uid } from "./model";
+import { geocoder } from "./geo";
+import { orthophoto } from "./orthophoto";
 
 export async function planImage(file) {
   if (!["image/jpeg", "image/webp", "image/png"].includes(file.type))
@@ -34,7 +36,9 @@ export async function planImage(file) {
   };
 }
 
-export function PlanEditor({ plan, onChange }) {
+export function PlanEditor({ plan, onChange, adresse }) {
+  const [address, setAddress] = useState(adresse || plan.adresse || ""),
+    [ortho, setOrtho] = useState(false);
   const [kind, setKind] = useState("point"),
     [points, setPoints] = useState([]),
     [label, setLabel] = useState(""),
@@ -80,6 +84,49 @@ export function PlanEditor({ plan, onChange }) {
     setPoints([]);
     setError("");
   }
+  // Repérage sur l'orthophoto IGN : l'échelle est connue, donc le tracé se
+  // mesure directement en mètres, sans étalonnage manuel.
+  async function chargerOrtho() {
+    if (ortho || !address.trim()) return;
+    setOrtho(true);
+    setError("");
+    try {
+      const point = await geocoder(address.trim());
+      if (!point) throw Error("Adresse introuvable. Précise la commune.");
+      const photo = await orthophoto({ lon: point.lon, lat: point.lat });
+      const metres = photo.width * photo.metresParPixel;
+      onChange({
+        ...plan,
+        image: photo.image,
+        width: photo.width,
+        height: photo.height,
+        adresse: address.trim(),
+        source:
+          photo.attribution +
+          " · " +
+          point.label +
+          " · " +
+          metres.toFixed(0) +
+          " m de large",
+        reference: {
+          points: [
+            { x: 0, y: Math.round(photo.height / 2) },
+            { x: photo.width, y: Math.round(photo.height / 2) },
+          ],
+          metres: Number(metres.toFixed(1)),
+        },
+        echelleAuto: true,
+      });
+    } catch (e) {
+      setError(
+        e.message === "Tuile IGN indisponible"
+          ? "Orthophoto IGN indisponible. Réessaie ou importe un plan."
+          : e.message,
+      );
+    } finally {
+      setOrtho(false);
+    }
+  }
   const radius = Math.max(plan.width || 0, plan.height || 0) / 55;
   const coords = (pts) => pts.map((p) => `${p.x},${p.y}`).join(" ");
   return (
@@ -99,8 +146,30 @@ export function PlanEditor({ plan, onChange }) {
         />
       </div>
       {!plan.image ? (
+        <>
+        <div className="ortho-box">
+          <Field
+            label="Repérer le toit d'une adresse (orthophoto IGN)"
+            placeholder="21 rue des Meuniers, Montbrison"
+            value={address}
+            onChange={setAddress}
+          />
+          <Button
+            type="button"
+            disabled={ortho || loading || !address.trim()}
+            onClick={chargerOrtho}
+          >
+            {ortho ? "Chargement de l’orthophoto…" : "Charger l’orthophoto"}
+          </Button>
+          <small>
+            Fond BD ORTHO 20 cm de l’IGN, gratuit et sans clé, Licence
+            Ouverte 2.0. L’échelle est connue : trace l’emprise, la surface
+            projetée se calcule seule. Vérifie la date de prise de vue avant
+            de t’appuyer dessus.
+          </small>
+        </div>
         <Files
-          label={loading ? "Lecture du plan…" : "Importer un plan autorisé"}
+          label={loading ? "Lecture du plan…" : "Ou importer un plan autorisé"}
           accept="image/jpeg,image/png,image/webp"
           onFiles={async ([file]) => {
             if (loading) return;
@@ -116,6 +185,7 @@ export function PlanEditor({ plan, onChange }) {
             }
           }}
         />
+        </>
       ) : (
         <>
           <Field
@@ -192,7 +262,7 @@ export function PlanEditor({ plan, onChange }) {
             }}
           >
             <image href={plan.image} width={plan.width} height={plan.height} />
-            {plan.reference && (
+            {plan.reference && !plan.echelleAuto && (
               <polyline
                 points={coords(plan.reference.points)}
                 stroke={markColors.scale}
@@ -296,8 +366,13 @@ export function PlanEditor({ plan, onChange }) {
           </div>
           {plan.reference && (
             <small>
-              Étalonnage · {plan.reference.metres} m entre les points de
-              référence
+              {plan.echelleAuto
+                ? "Échelle de l’orthophoto · " +
+                  plan.reference.metres +
+                  " m sur la largeur de l’image"
+                : "Étalonnage · " +
+                  plan.reference.metres +
+                  " m entre les points de référence"}
             </small>
           )}
           <ol className="plan-legend">

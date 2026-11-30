@@ -181,6 +181,7 @@ function EditVisit({ initial, data, save, close }) {
             <legend>Vue {i + 1}</legend>
             <PlanEditor
               plan={v}
+              adresse={draft.address}
               onChange={(plan) => setView(v.id, () => plan)}
             />
             {v.photos.map((p) => (
