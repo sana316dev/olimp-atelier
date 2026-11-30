@@ -52,6 +52,7 @@ import { Dashboard } from "./dashboard";
 import { Reminders, MessageEditor } from "./followup-ui";
 import { reminderTasks } from "./followup";
 import { VoiceCommand } from "./voice-command";
+import { PhotoConstat } from "./photo-constat";
 import { PhotoImport, JobGallery } from "./job-photos";
 import { enableInbox, nextBatch, readBatch, dropBatch } from "./photo-inbox";
 const navigation = [
@@ -647,6 +648,7 @@ function App() {
                   data={data}
                   job={job}
                   add={() => edit("import", job.id)}
+                  inspect={(p) => edit("photo", p)}
                 />
               )}
               {tab === "Devis et factures" && (
@@ -921,6 +923,17 @@ function App() {
             openJob(jobId);
             T("Photos");
           }}
+        />
+      )}
+      {modal?.type === "photo" && (
+        <PhotoConstat
+          key={modal.x.id}
+          photo={data.photos.find((p) => p.id === modal.x.id)}
+          job={selectedDocJob}
+          data={data}
+          save={save}
+          openDoc={openDoc}
+          close={close}
         />
       )}
       {modal?.type === "preview" && <PdfPreview {...modal.x} close={close} />}

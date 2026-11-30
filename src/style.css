@@ -1983,3 +1983,54 @@ dialog::backdrop {
     color: #484743;
   }
 }
+
+.constat-picture {
+  display: flex;
+  justify-content: center;
+  background: var(--ardoise);
+  border-radius: 15px;
+  overflow: hidden;
+}
+.constat-image {
+  position: relative;
+  max-width: 100%;
+  line-height: 0;
+}
+.constat-target {
+  display: block;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: crosshair;
+}
+.constat-target img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-height: 50dvh;
+  max-width: 100%;
+}
+.constat-target:focus-visible {
+  outline-offset: -4px;
+}
+.constat-pin {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid white;
+  background: #823e24;
+  color: white;
+  box-shadow: 0 2px 9px #0008;
+  cursor: pointer;
+}
+.constat-pin.selected {
+  outline: 3px solid #ffc997;
+}
+.constat-form {
+  display: grid;
+  gap: 0.65rem;
+}

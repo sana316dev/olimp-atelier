@@ -213,9 +213,8 @@ export function PhotoImport({
     </Modal>
   );
 }
-export function JobGallery({ job, data, add }) {
-  const [selected, S] = useState(null),
-    photos = (data.photos || []).filter((p) => p.jobId === job.id);
+export function JobGallery({ job, data, add, inspect }) {
+  const photos = (data.photos || []).filter((p) => p.jobId === job.id);
   return (
     <Section
       title="Photos du chantier"
@@ -228,7 +227,7 @@ export function JobGallery({ job, data, add }) {
       {photos.length ? (
         <div className="job-gallery">
           {photos.map((p) => (
-            <button key={p.id} onClick={() => S(p)}>
+            <button key={p.id} onClick={() => inspect(p)}>
               <img loading="lazy" src={p.data} alt={p.nom} />
               <b>{p.zone || p.nom}</b>
               <small>
@@ -246,16 +245,6 @@ export function JobGallery({ job, data, add }) {
         <Empty>
           Prends une photo ou choisis plusieurs images dans la photothèque.
         </Empty>
-      )}
-      {selected && (
-        <Modal title={selected.nom} close={() => S(null)} wide>
-          <img className="annex-img" src={selected.data} alt={selected.nom} />
-          <div className="form-body">
-            <a className="btn" href={selected.data} download={selected.nom}>
-              <Download size={16} /> Télécharger l’original
-            </a>
-          </div>
-        </Modal>
       )}
     </Section>
   );
