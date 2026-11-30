@@ -12,6 +12,6 @@ Les scripts `photos-partage.py` et `commande-vocale.py` démarrent chacun un ser
 
 Avec le serveur lancé, exécuter `python3 recette/interface.py` pour vérifier la stabilité des boutons, l’ouverture des aperçus, le mouvement réduit et l’absence de débordement horizontal à 320, 390 et 1440 pixels. Pour un serveur sur un autre port, renseigner `OLIMP_RECETTE_URL`.
 
-Le scénario `feuillet-imprime.py` utilise PyMuPDF, Pillow et zxing-cpp en plus de Playwright. Il décode les QR de l’exemple sur le PDF A4 rendu en niveaux de gris. Il vérifie aussi le lien Google configuré et l’ordre des pages pour l’impression groupée.
+Le scénario `feuillet-imprime.py` utilise PyMuPDF, Pillow et zxing-cpp en plus de Playwright. Il décode les QR de l’exemple sur le PDF A4 rendu en niveaux de gris. Il décode aussi les exports PNG et SVG du cadre Avis Google et vérifie le remplacement et la suppression du lien sur un chantier déjà remis, jusque dans le ZIP et l’impression groupée.
 
 Le scénario `rapport-imprime.py` utilise Playwright et PyMuPDF pour vérifier une réception sur mobile, le PDF avant signature et la pagination des longues légendes et observations.

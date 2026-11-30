@@ -2095,3 +2095,110 @@ dialog::backdrop {
   color: #554b40;
   line-height: 1.45;
 }
+
+.settings-side {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.review-settings {
+  container-type: inline-size;
+  min-width: 0;
+}
+.review-settings header > svg {
+  color: var(--accent);
+}
+.review-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(112px, 35%);
+  gap: clamp(12px, 3cqw, 24px);
+  align-items: start;
+}
+.review-layout form,
+.review-code {
+  min-width: 0;
+}
+.review-layout p,
+.review-code small,
+.review-open {
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: #64584d;
+}
+.review-code {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 9px;
+  text-align: center;
+}
+.review-paper {
+  display: grid;
+  place-items: center;
+  width: min(100%, 152px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: white;
+  border-radius: 12px;
+  color: #9c8b7b;
+  box-shadow:
+    0 1px 2px #52392126,
+    0 5px 13px #52392114;
+}
+.review-paper img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 5px solid white;
+  image-rendering: pixelated;
+}
+.qr-downloads {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.qr-downloads > span {
+  flex-basis: 100%;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #584c40;
+}
+.settings .qr-downloads .btn {
+  margin: 0;
+  padding: 5px 7px;
+  font-size: 0.77rem;
+  min-height: 32px;
+}
+.review-open {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  color: var(--accent);
+  font-weight: 600;
+}
+.review-settings .notice {
+  margin: 12px 0 0;
+}
+@container (max-width:315px) {
+  .review-layout {
+    grid-template-columns: 1fr;
+  }
+  .review-code {
+    grid-template-columns: minmax(90px, 110px) minmax(0, 1fr);
+    align-items: center;
+    text-align: left;
+  }
+  .qr-downloads {
+    justify-content: start;
+  }
+}
+@media (max-width: 1100px) {
+  .settings-side {
+    display: contents;
+  }
+  .review-settings {
+    order: -1;
+  }
+}

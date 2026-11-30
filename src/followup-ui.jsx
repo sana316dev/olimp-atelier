@@ -15,7 +15,8 @@ import { Button, Field, Section, Empty, Modal } from "./ui";
 import { reminderTasks, messageDraft, remaining, afterTask } from "./followup";
 import { put, today, uid, euro, dateFr } from "./model";
 import { addDaysISO } from "./voltis/format";
-import { referralFile, reportPrintFile, safeReview } from "./document-files";
+import { safeReview } from "./qr-codes";
+import { jobReferralFile, reportPrintFile } from "./document-files";
 import { PdfPreview } from "./pdf-preview";
 export function MessageEditor({ task, data, save, close }) {
   const original = messageDraft(task, data.settings),
@@ -258,12 +259,7 @@ export function Aftercare({ r, job, data, example, onOpen }) {
           onClick={() =>
             P({
               name: "Après votre chantier",
-              make: () =>
-                referralFile(
-                  r.delivery?.contactSettings || data.settings,
-                  { title: r.delivery?.title || job.title },
-                  example,
-                ),
+              make: () => jobReferralFile(r, data, job, example),
             })
           }
         >
@@ -284,7 +280,7 @@ export function Aftercare({ r, job, data, example, onOpen }) {
           </Button>
         )}
       </div>
-      {!r.delivery && !safeReview(data.settings.review) && (
+      {!safeReview(data.settings.review) && (
         <p>
           Pour ajouter le QR code d’avis au feuillet, renseigne le lien de ta
           fiche Google dans Réglages.

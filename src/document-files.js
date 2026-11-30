@@ -1,7 +1,7 @@
 import { signatureBlob } from "./signature-file";
 import { PDFDocument } from "pdf-lib";
 import { referralFile } from "./referral-sheet";
-export { referralFile, safeReview } from "./referral-sheet";
+
 import { genererPdfDevis, genererPdfFacture } from "./voltis/pdf";
 import { genererXmlFacturX } from "./voltis/facturx";
 import { creerPdfRemise } from "./kit/report";
@@ -132,14 +132,22 @@ export async function reportFile(report, data, job, example, photoChoices) {
   return new Blob([pdf], { type: "application/pdf" });
 }
 
-export async function reportPrintFile(report, data, job, example) {
-  const reportPdf = await reportFile(report, data, job, example);
-  const printCopy = await PDFDocument.load(await reportPdf.arrayBuffer());
-  const sheet = referralFile(
-    report.delivery?.contactSettings || data.settings,
+export function jobReferralFile(report, data, job, example) {
+  const entreprise =
+    report.delivery?.contactSettings?.entreprise ||
+    report.delivery?.entreprise ||
+    data.settings.entreprise;
+  return referralFile(
+    { entreprise, review: data.settings.review },
     { title: report.delivery?.title || job.title },
     example,
   );
+}
+
+export async function reportPrintFile(report, data, job, example) {
+  const reportPdf = await reportFile(report, data, job, example);
+  const printCopy = await PDFDocument.load(await reportPdf.arrayBuffer());
+  const sheet = jobReferralFile(report, data, job, example);
   const leaflet = await PDFDocument.load(await sheet.arrayBuffer());
   for (const page of await printCopy.copyPages(
     leaflet,

@@ -1,17 +1,6 @@
 import { jsPDF } from "jspdf";
-import QRCode from "qrcode";
+import { printableCode, reviewQrSize, safeReview } from "./qr-codes";
 import tiles from "../assets/tuiles-terre-cuite-impression.jpg";
-
-export function safeReview(value) {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && !url.username && !url.password
-      ? url.href
-      : "";
-  } catch {
-    return "";
-  }
-}
 
 const plain = (value) =>
   String(value ?? "")
@@ -41,16 +30,6 @@ function contactCard(company) {
     .join("\r\n");
 }
 
-// Keep four light modules on all sides and enough ink per module for a desk printer.
-function printableCode(payload, side) {
-  if (!payload || payload.length > 2500) return null;
-  try {
-    const { modules } = QRCode.create(payload, { errorCorrectionLevel: "M" });
-    return side / (modules.size + 8) >= 0.38 ? modules : null;
-  } catch {
-    return null;
-  }
-}
 function drawCode(pdf, matrix, x, y, side) {
   const module = side / (matrix.size + 8);
   pdf.setFillColor("#ffffff");
@@ -90,7 +69,7 @@ export function referralFile(settings, job, example) {
   });
   const company = settings.entreprise,
     review = safeReview(settings.review);
-  const reviewQr = printableCode(review, 34);
+  const reviewQr = printableCode(review, reviewQrSize);
   const cardQr =
     printableCode(contactCard(company), 38) ||
     printableCode(
@@ -244,7 +223,7 @@ export function referralFile(settings, job, example) {
   if (review) {
     linkLabel("Partager votre avis sur Google", 20, 194, review);
     if (reviewQr) {
-      drawCode(pdf, reviewQr, 155, 150, 34);
+      drawCode(pdf, reviewQr, 155, 150, reviewQrSize);
       text("Scanner pour un avis", 172, 191, 8.7, {
         align: "center",
         color: muted,

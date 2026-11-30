@@ -2,7 +2,8 @@ import React, { useState, useEffect } from "react";
 import { ShieldCheck, RotateCw, Download, LockKeyhole } from "lucide-react";
 import { Section, Field, Button, Files, Modal } from "./ui";
 import { download, keyFor, openEnvelope, snapshots } from "./vault";
-import { bankError, safeReview } from "./document-files";
+import { ReviewSettings } from "./review-settings";
+import { bankError } from "./document-files";
 export function Gate({ existing, enter, close }) {
   const [mode, T] = useState(existing ? "unlock" : "create"),
     [password, P] = useState(""),
@@ -152,9 +153,10 @@ export function Settings({ s, save, connect, secure, unlink }) {
                 const err = bankError({ ...settings.entreprise, show: true });
                 if (err) throw Error(err);
               }
-              if (settings.review && !safeReview(settings.review))
-                throw Error("Utilise une adresse HTTPS pour la fiche Google.");
-              await save({ ...s.data, settings });
+              await save({
+                ...s.data,
+                settings: { ...settings, review: s.data.settings.review },
+              });
               return "Réglages enregistrés.";
             });
           }}
@@ -210,177 +212,183 @@ export function Settings({ s, save, connect, secure, unlink }) {
               />
             </div>
           </section>
-          <Field
-            label="Lien Google pour les avis"
-            type="url"
-            value={settings.review}
-            onChange={(v) => S({ ...settings, review: v })}
-          />
           <Button variant="primary" type="submit" disabled={busy}>
             Enregistrer les réglages
           </Button>
         </form>
       </Section>
-      <Section title="Sauvegarde et appareils">
-        {s.demo && !secure ? (
-          <p>
-            Cette démonstration utilise des dossiers fictifs. Les modifications
-            disparaissent au rechargement.
-          </p>
-        ) : s.demo ? (
-          <>
+      <aside className="settings-side">
+        <ReviewSettings
+          stored={s.data.settings.review || ""}
+          saveLink={(review) =>
+            save({ ...s.data, settings: { ...s.data.settings, review } })
+          }
+        />
+        <Section title="Sauvegarde et appareils">
+          {s.demo && !secure ? (
             <p>
-              Le coffre privé conserve les clients, documents, modèles,
-              originaux et légendes sur cet appareil.
+              Cette démonstration utilise des dossiers fictifs. Les
+              modifications disparaissent au rechargement.
             </p>
-            <Button icon={LockKeyhole} onClick={secure}>
-              Ouvrir mon atelier privé
-            </Button>
-          </>
-        ) : (
-          <>
-            <p>
-              Une sauvegarde complète comprend les dossiers, les tarifs, les
-              modèles, les photos et les annexes.
-            </p>
-            <Button
-              icon={Download}
-              onClick={() =>
-                download(
-                  JSON.stringify(s.rec.env),
-                  "atelier-" + new Date().toISOString().slice(0, 10) + ".olimp",
-                  "application/json",
-                )
-              }
-            >
-              Exporter la sauvegarde chiffrée
-            </Button>
-            <details>
-              <summary>Restaurer une sauvegarde</summary>
-              <label className="field">
-                Fichier de sauvegarde
-                <input
-                  type="file"
-                  accept=".olimp,.json"
-                  onChange={(e) => F(e.target.files[0])}
+          ) : s.demo ? (
+            <>
+              <p>
+                Le coffre privé conserve les clients, documents, modèles,
+                originaux et légendes sur cet appareil.
+              </p>
+              <Button icon={LockKeyhole} onClick={secure}>
+                Ouvrir mon atelier privé
+              </Button>
+            </>
+          ) : (
+            <>
+              <p>
+                Une sauvegarde complète comprend les dossiers, les tarifs, les
+                modèles, les photos et les annexes.
+              </p>
+              <Button
+                icon={Download}
+                onClick={() =>
+                  download(
+                    JSON.stringify(s.rec.env),
+                    "atelier-" +
+                      new Date().toISOString().slice(0, 10) +
+                      ".olimp",
+                    "application/json",
+                  )
+                }
+              >
+                Exporter la sauvegarde chiffrée
+              </Button>
+              <details>
+                <summary>Restaurer une sauvegarde</summary>
+                <label className="field">
+                  Fichier de sauvegarde
+                  <input
+                    type="file"
+                    accept=".olimp,.json"
+                    onChange={(e) => F(e.target.files[0])}
+                  />
+                </label>
+                <Field
+                  label="Phrase de passe de la sauvegarde"
+                  type="password"
+                  value={pass}
+                  onChange={P}
                 />
-              </label>
+                <Button
+                  disabled={!file || !pass || busy}
+                  onClick={() =>
+                    go(async () => {
+                      const env = JSON.parse(await file.text()),
+                        value = await openEnvelope(
+                          env,
+                          await keyFor(pass, env.salt),
+                        );
+                      if (
+                        !confirm(
+                          "Remplacer les dossiers présents sur cet appareil par cette sauvegarde ?",
+                        )
+                      )
+                        return "Restauration annulée.";
+                      await save(value);
+                      S(value.settings);
+                      return "Sauvegarde restaurée.";
+                    })
+                  }
+                >
+                  Restaurer le fichier
+                </Button>
+              </details>
+              {copies.length > 0 && (
+                <details>
+                  <summary>Copies automatiques sur cet appareil</summary>
+                  {copies.map((c) => (
+                    <Button
+                      key={c.id}
+                      icon={Download}
+                      onClick={() =>
+                        download(
+                          JSON.stringify(c.env),
+                          c.id + ".olimp",
+                          "application/json",
+                        )
+                      }
+                    >
+                      {new Date(Number(c.id.slice(9))).toLocaleDateString(
+                        "fr-FR",
+                      )}
+                    </Button>
+                  ))}
+                </details>
+              )}
+              <h3>Synchronisation privée</h3>
+              <p>
+                {s.rec.remote
+                  ? "Version partagée " + s.rec.remote + " · "
+                  : " "}
+                {s.rec.dirty
+                  ? "Des changements sont à synchroniser."
+                  : "Cet appareil a reçu la dernière synchronisation."}
+              </p>
               <Field
-                label="Phrase de passe de la sauvegarde"
+                label="Clé de liaison du serveur"
                 type="password"
-                value={pass}
-                onChange={P}
+                value={token}
+                onChange={K}
               />
               <Button
-                disabled={!file || !pass || busy}
-                onClick={() =>
-                  go(async () => {
-                    const env = JSON.parse(await file.text()),
-                      value = await openEnvelope(
-                        env,
-                        await keyFor(pass, env.salt),
-                      );
-                    if (
-                      !confirm(
-                        "Remplacer les dossiers présents sur cet appareil par cette sauvegarde ?",
-                      )
-                    )
-                      return "Restauration annulée.";
-                    await save(value);
-                    S(value.settings);
-                    return "Sauvegarde restaurée.";
-                  })
-                }
-              >
-                Restaurer le fichier
-              </Button>
-            </details>
-            {copies.length > 0 && (
-              <details>
-                <summary>Copies automatiques sur cet appareil</summary>
-                {copies.map((c) => (
-                  <Button
-                    key={c.id}
-                    icon={Download}
-                    onClick={() =>
-                      download(
-                        JSON.stringify(c.env),
-                        c.id + ".olimp",
-                        "application/json",
-                      )
-                    }
-                  >
-                    {new Date(Number(c.id.slice(9))).toLocaleDateString(
-                      "fr-FR",
-                    )}
-                  </Button>
-                ))}
-              </details>
-            )}
-            <h3>Synchronisation privée</h3>
-            <p>
-              {s.rec.remote ? "Version partagée " + s.rec.remote + " · " : " "}
-              {s.rec.dirty
-                ? "Des changements sont à synchroniser."
-                : "Cet appareil a reçu la dernière synchronisation."}
-            </p>
-            <Field
-              label="Clé de liaison du serveur"
-              type="password"
-              value={token}
-              onChange={K}
-            />
-            <Button
-              icon={RotateCw}
-              disabled={!token || busy}
-              onClick={() =>
-                go(async () => {
-                  await connect(token);
-                  return "Synchronisation terminée.";
-                })
-              }
-            >
-              Synchroniser maintenant
-            </Button>
-            {s.token && (
-              <Button
-                disabled={busy}
-                variant="subtle"
-                onClick={() =>
-                  go(async () => {
-                    await unlink();
-                    K("");
-                    return "Liaison oubliée sur cet appareil.";
-                  })
-                }
-              >
-                Oublier la liaison
-              </Button>
-            )}
-            <details>
-              <summary>Résoudre un conflit</summary>
-              <p>Exporte d’abord la copie locale que tu veux garder.</p>
-              <Button
+                icon={RotateCw}
                 disabled={!token || busy}
                 onClick={() =>
                   go(async () => {
-                    if (
-                      !confirm(
-                        "Remplacer cette copie locale par le coffre du serveur ?",
-                      )
-                    )
-                      return "Opération annulée.";
-                    await connect(token, true);
-                    return "Version distante récupérée.";
+                    await connect(token);
+                    return "Synchronisation terminée.";
                   })
                 }
               >
-                Reprendre la version distante
+                Synchroniser maintenant
               </Button>
-            </details>
-          </>
-        )}
-      </Section>
+              {s.token && (
+                <Button
+                  disabled={busy}
+                  variant="subtle"
+                  onClick={() =>
+                    go(async () => {
+                      await unlink();
+                      K("");
+                      return "Liaison oubliée sur cet appareil.";
+                    })
+                  }
+                >
+                  Oublier la liaison
+                </Button>
+              )}
+              <details>
+                <summary>Résoudre un conflit</summary>
+                <p>Exporte d’abord la copie locale que tu veux garder.</p>
+                <Button
+                  disabled={!token || busy}
+                  onClick={() =>
+                    go(async () => {
+                      if (
+                        !confirm(
+                          "Remplacer cette copie locale par le coffre du serveur ?",
+                        )
+                      )
+                        return "Opération annulée.";
+                      await connect(token, true);
+                      return "Version distante récupérée.";
+                    })
+                  }
+                >
+                  Reprendre la version distante
+                </Button>
+              </details>
+            </>
+          )}
+        </Section>
+      </aside>
       {msg && (
         <p className="notice" role="status">
           {msg}

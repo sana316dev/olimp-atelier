@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Plus, Download, Archive, Eye, Trash2, Check } from "lucide-react";
 import { Modal, Field, Button, Voice, Files, readAttachment } from "./ui";
-import { reportFile, referralFile } from "./document-files";
+import { reportFile, jobReferralFile } from "./document-files";
 import { photoDecisions, photoChannels } from "./photo-permissions";
 import { OnSiteSignature } from "./signature";
 import { PdfPreview } from "./pdf-preview";
@@ -44,7 +44,6 @@ export function Report({
   const client =
       r.delivery?.client || data.clients.find((c) => c.id === job.clientId),
     e = r.delivery?.entreprise || data.settings.entreprise;
-  const contactSettings = r.delivery?.contactSettings || data.settings;
   const run = async (fn) => {
     if (busy) return;
     B(true);
@@ -103,11 +102,7 @@ export function Report({
     const files = { ["Rapport/" + name + ".pdf"]: pdf };
     if (r.type === "Fin de travaux" && r.includeContact)
       files["Rapport/Apres-votre-chantier.pdf"] = new Uint8Array(
-        await referralFile(
-          contactSettings,
-          { ...job, title: r.delivery?.title || job.title },
-          example,
-        ).arrayBuffer(),
+        await jobReferralFile(r, data, job, example).arrayBuffer(),
       );
     for (const [i, a] of r.annexes.entries())
       files["Annexes/" + (i + 1) + "-" + safeName(a.nom)] = un64(
