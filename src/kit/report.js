@@ -1,4 +1,5 @@
 // Moteur de remise du Kit Flash Chantier, 44d1e3f. Adaptation des zones et des légendes.
+import { photoPurpose, photoDecisions } from "../photo-permissions";
 import * as PDFLib from "pdf-lib";
 import { un64 } from "../vault";
 const textes = (v) =>
@@ -284,6 +285,11 @@ export async function creerPdfRemise(dossier, type) {
       for (let i = 0; i < Math.max(avant.length, apres.length); i++)
         await photosGroupe([avant[i], apres[i]].filter(Boolean));
     }
+    if (dossier.photoChoices)
+      section("Publication des photos du chantier", [
+        photoPurpose,
+        ...photoDecisions(dossier.photoChoices),
+      ]);
   }
   if (type === "entretien") section("Conseils d’entretien", p.entretien);
   const coordonnees = [

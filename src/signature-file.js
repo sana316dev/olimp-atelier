@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import { PDFDocument } from "pdf-lib";
+import { photoDecisions } from "./photo-permissions";
 import { base64, un64 } from "./vault";
 
 export const signatureBlob = (sig) =>
@@ -16,6 +17,7 @@ export async function signPdf({
   chantier,
   signer,
   paths,
+  photoChoices,
   example,
 }) {
   const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -53,6 +55,10 @@ export async function signPdf({
   stamp.setFont("helvetica", "normal");
   paragraph(reference + " · " + chantier);
   paragraph(consent);
+  if (kind === "reception" && photoChoices) {
+    for (const decision of photoDecisions(photoChoices))
+      paragraph(decision, 10);
+  }
   paragraph("Signataire : " + signer);
   paragraph(
     "Signé sur place le " +
@@ -97,6 +103,7 @@ export async function signPdf({
     signer,
     at,
     consent,
+    ...(kind === "reception" && photoChoices ? { photoChoices } : {}),
     sourceHash: hash,
     pdf: base64(await pdf.save()),
   };

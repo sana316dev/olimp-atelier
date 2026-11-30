@@ -95,7 +95,7 @@ export function commercialFile(doc, data, job, example, xml = false) {
     settings,
   ).output("blob");
 }
-export async function reportFile(report, data, job, example) {
+export async function reportFile(report, data, job, example, photoChoices) {
   if (report.signature) return signatureBlob(report.signature);
   const info = report.delivery || commercialSnapshot(data, job);
   const e = info.entreprise || data.settings.entreprise;
@@ -125,6 +125,7 @@ export async function reportFile(report, data, job, example) {
         telephone: e.telephone,
       },
       fictif: example,
+      photoChoices,
     },
     "dossier",
   );

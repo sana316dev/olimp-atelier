@@ -88,7 +88,7 @@ Dans **Chantiers → Photos**, ouvrir une photo puis toucher le point à signale
 
 ## Signer sur le téléphone
 
-Sur un devis valide et complet, choisir **Faire signer le devis sur place**. Pour la réception, ouvrir **Fin de travaux**, renseigner les réserves éventuelles et choisir **Faire signer la réception sur place**. Le client peut relire le PDF, indiquer son nom, donner son accord puis tracer et confirmer sa signature. L’atelier conserve le PDF signé, la version présentée en pièce jointe et son empreinte SHA-256. Le devis passe à l’état accepté. La réception et la remise du dossier peuvent être consignées séparément. Une nouvelle version doit être signée à nouveau.
+Sur un devis valide et complet, choisir **Faire signer le devis sur place**. Pour la réception, ouvrir **Fin de travaux**, renseigner les réserves éventuelles et choisir **Faire signer la réception sur place**. Le client peut relire le PDF, indiquer son nom, donner son accord puis tracer et confirmer sa signature. Pour la réception, deux cases indépendantes et décochées lui permettent d’autoriser la publication des photos sur le site internet et sur les réseaux sociaux. Il peut signer sans les cocher. Le document relu, le procès-verbal et le dossier conservent ses choix. L’atelier conserve le PDF signé, la version présentée en pièce jointe et son empreinte SHA-256. Le devis passe à l’état accepté. La réception et la remise du dossier peuvent être consignées séparément. Une nouvelle version doit être signée à nouveau.
 
 Le tracé recueilli est une signature manuscrite sur écran. L’identité est déclarée et l’heure vient de l’appareil. Le procédé ne comprend ni contrôle d’identité par un tiers ni horodatage qualifié.
 

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Plus, Download, Archive, Eye, Trash2, Check } from "lucide-react";
 import { Modal, Field, Button, Voice, Files, readAttachment } from "./ui";
 import { reportFile, referralFile } from "./document-files";
+import { photoDecisions, photoChannels } from "./photo-permissions";
 import { OnSiteSignature } from "./signature";
 import { PdfPreview } from "./pdf-preview";
 import { Aftercare, MessageEditor } from "./followup-ui";
@@ -177,6 +178,7 @@ export function Report({
                   remis: "",
                   delivery: undefined,
                   signature: undefined,
+                  consent: undefined,
                   date: today(),
                 };
                 await saveReport(copy);
@@ -348,34 +350,6 @@ export function Report({
               </div>
             </fieldset>
           ))}
-          <details>
-            <summary>Accord de publication des photos</summary>
-            <p>
-              La remise au client est privée. Consigne ici l’autorisation reçue
-              pour chaque usage.
-            </p>
-            {[
-              ["web", "Site Internet"],
-              ["social", "Réseaux sociaux"],
-            ].map(([key, label]) => (
-              <Field
-                key={key}
-                label={label}
-                value={r.consent?.[key] || ""}
-                options={[
-                  ["", "Non renseigné"],
-                  ["refuse", "Refusé"],
-                  ["accord", "Accord recueilli"],
-                ]}
-                onChange={(v) => set("consent", { ...r.consent, [key]: v })}
-              />
-            ))}
-            <Field
-              label="Date et référence de l’accord"
-              value={r.consent?.reference || ""}
-              onChange={(v) => set("consent", { ...r.consent, reference: v })}
-            />
-          </details>
           <h3>Pièces à remettre</h3>
           {r.type === "Fin de travaux" && (
             <label className="switch">
@@ -471,6 +445,35 @@ export function Report({
               close={() => showAttachment(null)}
             />
           ))}
+        {(r.signature?.photoChoices || r.consent) && (
+          <section
+            className="signature-permissions"
+            aria-label="Autorisations photo enregistrées"
+          >
+            <h3>
+              {r.signature?.photoChoices
+                ? "Choix du client à la signature"
+                : "Autorisations photo consignées auparavant"}
+            </h3>
+            {r.signature?.photoChoices ? (
+              photoDecisions(r.signature.photoChoices).map((line) => (
+                <p key={line}>{line}</p>
+              ))
+            ) : (
+              <>
+                {photoChannels.map(({ key, label }) => (
+                  <p key={key}>
+                    {label} ·{" "}
+                    {{ accord: "Accord consigné", refuse: "Refus consigné" }[
+                      r.consent[key]
+                    ] || "Non renseigné"}
+                  </p>
+                ))}
+                {r.consent.reference && <p>{r.consent.reference}</p>}
+              </>
+            )}
+          </section>
+        )}
         {r.signature && (
           <p className="notice">
             Réception signée par {r.signature.signer} le{" "}
@@ -487,7 +490,8 @@ export function Report({
                 const next = { ...r, delivery: deliverySnapshot() };
                 setSigning({
                   next,
-                  blob: await reportFile(next, data, job, example),
+                  makeReceipt: (choices) =>
+                    reportFile(next, data, job, example, choices),
                 });
               })
             }
@@ -497,7 +501,7 @@ export function Report({
         )}
         {signing && (
           <OnSiteSignature
-            blob={signing.blob}
+            makeReceipt={signing.makeReceipt}
             kind="reception"
             reference={
               "Réception du " +

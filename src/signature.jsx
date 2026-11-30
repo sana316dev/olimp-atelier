@@ -1,11 +1,13 @@
-import React, { useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { PenLine, RotateCcw, Eye } from "lucide-react";
 import { Button, Field, Modal } from "./ui";
 import { PdfPreview } from "./pdf-preview";
+import { photoPurpose, photoChannels } from "./photo-permissions";
 import { signPdf, signatureConsent } from "./signature-file";
 
 export function OnSiteSignature({
   blob,
+  makeReceipt,
   kind,
   reference,
   chantier,
@@ -20,10 +22,36 @@ export function OnSiteSignature({
     [busy, B] = useState(false),
     [error, E] = useState(""),
     [preview, V] = useState(false);
+  const [photoChoices, setPhotoChoices] = useState({
+    web: false,
+    social: false,
+  });
+  const [traceHint, setTraceHint] = useState("");
   const pointer = useRef(null),
     strokes = useRef([]),
     lock = useRef(false);
-  const [readFile] = useState(() => () => blob);
+  // Preview and signature must use exactly the same bytes for the client's current choices.
+  const readFile = useMemo(() => {
+    let prepared;
+    return () => {
+      if (!makeReceipt) return blob;
+      if (!prepared)
+        prepared = makeReceipt(photoChoices).catch((error) => {
+          prepared = null;
+          throw error;
+        });
+      return prepared;
+    };
+  }, [blob, makeReceipt, photoChoices]);
+
+  function choosePhotoChannel(key, value) {
+    if (lock.current) return;
+    if (strokes.current.length) {
+      reset();
+      setTraceHint("Vos choix ont changé. Tracez à nouveau votre signature.");
+    }
+    setPhotoChoices((previous) => ({ ...previous, [key]: value }));
+  }
   function reset() {
     strokes.current = [];
     pointer.current = null;
@@ -45,6 +73,7 @@ export function OnSiteSignature({
       relative(ev.clientY - box.top, box.height),
     ];
     if (begin) {
+      setTraceHint("");
       svg.setPointerCapture(ev.pointerId);
       pointer.current = ev.pointerId;
       strokes.current.push([point]);
@@ -64,7 +93,8 @@ export function OnSiteSignature({
     try {
       await onSign(
         await signPdf({
-          blob,
+          blob: await readFile(),
+          photoChoices: kind === "reception" ? photoChoices : undefined,
           kind,
           reference,
           chantier,
@@ -85,7 +115,14 @@ export function OnSiteSignature({
       close={() => {
         if (!lock.current) close();
       }}
-      dirty={!busy && (paths.length > 0 || !!name)}
+      dirty={
+        !busy &&
+        (paths.length > 0 ||
+          !!name ||
+          consent ||
+          photoChoices.web ||
+          photoChoices.social)
+      }
     >
       <div className="form-body signature-form">
         <b>
@@ -100,16 +137,43 @@ export function OnSiteSignature({
           value={name}
           onChange={N}
           maxLength={110}
+          disabled={busy}
           autoComplete="name"
         />
         <label className="switch">
           <input
             type="checkbox"
             checked={consent}
+            disabled={busy}
             onChange={(e) => C(e.target.checked)}
           />
           {signatureConsent(kind)}
         </label>
+        {kind === "reception" && (
+          <fieldset
+            className="signature-permissions"
+            disabled={busy}
+            aria-describedby="photo-purpose photo-optional"
+          >
+            <legend>Publication des photos du chantier</legend>
+            <p id="photo-purpose">{photoPurpose}</p>
+            {photoChannels.map(({ key, label }) => (
+              <label className="switch" key={key}>
+                <input
+                  type="checkbox"
+                  checked={photoChoices[key]}
+                  onChange={(ev) => choosePhotoChannel(key, ev.target.checked)}
+                />
+                {label}
+              </label>
+            ))}
+            <p id="photo-optional">
+              Ces deux autorisations sont facultatives. Vous pouvez signer la
+              réception en laissant les cases vides.
+            </p>
+          </fieldset>
+        )}
+        {traceHint && <p role="status">{traceHint}</p>}
         <div>
           <p id="tracer-signature">
             Tracez votre signature au doigt ou au stylet.
