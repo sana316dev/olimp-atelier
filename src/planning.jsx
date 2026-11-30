@@ -259,7 +259,7 @@ export function Planning({ data, save, openJob, onTask }) {
           })}
         </div>
       </Section>
-      <FieldTools />
+      <FieldTools seuils={data.settings?.meteo} />
       {edit && (
         <EditAppointment
           initial={edit}

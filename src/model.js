@@ -2,6 +2,7 @@ import stamp from "../assets/sceau.png";
 import avant from "../assets/05-demoussage-avant.webp";
 import apres from "../assets/05-demoussage-apres.webp";
 import { todayISO, addDaysISO, normalise } from "./voltis/format";
+import { SEUILS_METEO } from "./weather";
 export {
   formatEUR as euro,
   formatDate as dateFr,
@@ -140,6 +141,7 @@ export function blank() {
         mentionsPiedPage: "",
         mentionEscompte: "",
       },
+      meteo: { ...SEUILS_METEO },
       review: "",
     },
   };
@@ -313,6 +315,23 @@ export function demo() {
     segment: "pro",
     notes: "Deux bâtiments : atelier de conditionnement et dépôt couvert.",
   };
+  const proWeather = {
+    at: todayISO() + "T09:40:00",
+    lieu: "Montbrison",
+    mesures: {
+      temp: 7.2,
+      ressenti: 5.4,
+      humidite: 82,
+      pluie: 0,
+      code: 3,
+      nuages: 88,
+      pression: 1021,
+      vent: 12,
+      rafales: 24,
+      direction: 220,
+      visibilite: 14000,
+    },
+  };
   const proReport = {
     id: uid(),
     jobId: proJob.id,
@@ -327,6 +346,7 @@ export function demo() {
     access:
       "Accès par la cour nord, activité maintenue pendant l’intervention.",
     warning: "Exemple fictif : aucune donnée client réelle.",
+    weather: proWeather,
     views: [
       {
         id: uid(),

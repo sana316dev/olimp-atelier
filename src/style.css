@@ -2311,3 +2311,9 @@ dialog::backdrop {
     cursor: pointer;
   }
 }
+
+/* Météo relevée pendant une visite professionnelle. */
+.weather-capture { border:1px solid #d8cbba; border-radius:.6rem; padding:.7rem .8rem; margin:.2rem 0 1rem; background:#fff9; }
+.weather-capture h3 { margin:0 0 .35rem; font-size:.95rem; }
+.weather-capture p { margin:0 0 .5rem; font-size:.9rem; line-height:1.5; }
+.weather-capture small { display:block; margin-bottom:.5rem; color:#6b6257; }

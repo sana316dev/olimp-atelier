@@ -5,6 +5,7 @@ import { download, keyFor, openEnvelope, snapshots } from "./vault";
 import { ReviewSettings } from "./review-settings";
 import { bankError } from "./document-files";
 import { RecoverPhrase, RecoverySettings } from "./member-ui";
+import { SEUILS_METEO } from "./weather";
 export function Gate({
   existing,
   enter,
@@ -132,7 +133,10 @@ export function Gate({
   );
 }
 export function Settings({ s, save, connect, secure, unlink }) {
-  const [settings, S] = useState(() => structuredClone(s.data.settings)),
+  const [settings, S] = useState(() => ({
+      ...structuredClone(s.data.settings),
+      meteo: { ...SEUILS_METEO, ...(s.data.settings.meteo || {}) },
+    })),
     [token, K] = useState(s.token || ""),
     [pass, P] = useState(""),
     [file, F] = useState(null),
@@ -213,6 +217,35 @@ export function Settings({ s, save, connect, secure, unlink }) {
               />
             ))}
           </div>
+          <section className="bank-box">
+            <h3>Seuils météo de chantier</h3>
+            <p>
+              Ces valeurs sont des repères d’atelier, pas des seuils
+              réglementaires : elles servent à décider de monter ou non et à
+              qualifier un relevé de visite.
+            </p>
+            <div className="pair">
+              {[
+                ["vent", "Vent soutenu (km/h)"],
+                ["rafales", "Rafales soutenues (km/h)"],
+                ["ventFort", "Vent fort, arrêt (km/h)"],
+                ["rafalesFort", "Rafales fortes, arrêt (km/h)"],
+                ["pluie", "Pluie à partir de (mm/h)"],
+                ["gel", "Gel en dessous de (°C)"],
+                ["humidite", "Humidité à partir de (%)"],
+              ].map(([k, label]) => (
+                <Field
+                  key={k}
+                  type="number"
+                  label={label}
+                  value={settings.meteo[k]}
+                  onChange={(v) =>
+                    update("meteo", k, v === "" ? "" : Number(v))
+                  }
+                />
+              ))}
+            </div>
+          </section>
           <section className="bank-box">
             <h3>RIB de l’entreprise</h3>
             <div className="pair">

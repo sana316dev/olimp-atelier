@@ -5,6 +5,7 @@ import { uid, today, dateFr, put } from "./model";
 import { PlanEditor, planImage } from "./plan-editor";
 import { proReportFile } from "./pro-report-file";
 import { PdfPreview } from "./pdf-preview";
+import { TEMPS, cardinal, lireMeteo, mesure } from "./weather";
 
 const newView = () => ({
   id: uid(),
@@ -28,6 +29,7 @@ function newVisit(job, client) {
     works: "",
     access: "",
     warning: "",
+    weather: null,
     views: [newView()],
   };
 }
@@ -120,6 +122,60 @@ function EditVisit({ initial, data, save, close }) {
           value={draft.access}
           onChange={(v) => update("access", v)}
         />
+        <section className="weather-capture">
+          <h3>Météo de la visite</h3>
+          {draft.weather ? (
+            <>
+              <p>
+                {TEMPS[draft.weather.mesures.code] || "Conditions relevées"} ·{" "}
+                {mesure(draft.weather.mesures.temp, "°C", 1)} · vent{" "}
+                {mesure(draft.weather.mesures.vent, "km/h")} (rafales{" "}
+                {mesure(draft.weather.mesures.rafales, "km/h")}) ·{" "}
+                {cardinal(draft.weather.mesures.direction)} · pluie{" "}
+                {mesure(draft.weather.mesures.pluie, "mm/h", 1)} · humidité{" "}
+                {mesure(draft.weather.mesures.humidite, "%")}
+              </p>
+              <small>
+                Relevé à{" "}
+                {new Date(draft.weather.at).toLocaleTimeString("fr-FR", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}{" "}
+                · {draft.weather.lieu}
+              </small>
+              <Button type="button" onClick={() => update("weather", null)}>
+                Retirer le relevé
+              </Button>
+            </>
+          ) : (
+            <>
+              <p>
+                Note les conditions du moment : elles partent dans le rapport de
+                visite et expliquent un séchage lent ou un arrêt de chantier.
+              </p>
+              <Button
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setError("");
+                  try {
+                    update(
+                      "weather",
+                      await lireMeteo({ adresse: draft.address || draft.site }),
+                    );
+                  } catch {
+                    setError("Météo indisponible : vérifie la connexion.");
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                Relever la météo du site
+              </Button>
+            </>
+          )}
+        </section>
         {draft.views.map((v, i) => (
           <fieldset className="pro-view" key={v.id}>
             <legend>Vue {i + 1}</legend>
@@ -266,6 +322,12 @@ export function ProReports({ job, data, save, example }) {
             <small>
               {dateFr(r.date)} · {r.views.length} vue
               {r.views.length > 1 ? "s" : ""}
+              {r.weather
+                ? " · " +
+                  mesure(r.weather.mesures.temp, "°C", 1) +
+                  " · vent " +
+                  mesure(r.weather.mesures.vent, "km/h")
+                : ""}
             </small>
           </div>
           <div className="actions">

@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import { measureText, markColors } from "./roof-measure";
+import { TEMPS, cardinal, mesure } from "./weather";
 import mark from "../assets/sceau.png";
 
 // A4 site report, separate from the signed reception. Coordinates stay attached to their source view.
@@ -98,6 +99,37 @@ export function proReportFile(report, example = false) {
       .join("\n"),
   );
   block("Adresse du chantier", report.address);
+  if (report.weather) {
+    const m = report.weather.mesures;
+    block(
+      "Météo de la visite",
+      [
+        TEMPS[m.code] || "Conditions relevées",
+        mesure(m.temp, "°C", 1) +
+          " (ressenti " +
+          mesure(m.ressenti, "°C", 1) +
+          ")",
+        "vent " +
+          mesure(m.vent, "km/h") +
+          " · rafales " +
+          mesure(m.rafales, "km/h") +
+          (cardinal(m.direction) ? " · " + cardinal(m.direction) : ""),
+        "pluie " +
+          mesure(m.pluie, "mm/h", 1) +
+          " · humidité " +
+          mesure(m.humidite, "%"),
+        "Relevé à " +
+          new Date(report.weather.at).toLocaleTimeString("fr-FR", {
+            hour: "2-digit",
+            minute: "2-digit",
+          }) +
+          " · " +
+          report.weather.lieu,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    );
+  }
   block(
     "Bâtiments concernés",
     [...new Set(report.views.map((v) => v.building))].join(" · "),
