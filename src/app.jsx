@@ -319,14 +319,14 @@ function App() {
   if (!loaded)
     return (
       <main className="locked">
-        <img src={sealImg} alt="Olimp’Toitures" />
+        <img src={sealImg} alt="Olimp’Toiture" />
         <p>Ouverture de l’atelier…</p>
       </main>
     );
   if (!s)
     return (
       <main className="locked">
-        <img src={sealImg} alt="Olimp’Toitures" />
+        <img src={sealImg} alt="Olimp’Toiture" />
         <h1>L’atelier d’Olimpio</h1>
         {err && <p role="alert">{err}</p>}
         <Button variant="primary" onClick={mark}>
@@ -491,7 +491,7 @@ function App() {
         <div className="brand">
           <img src={sealImg} alt="" />
           <span>
-            Olimp’Toitures<small>Atelier de couverture</small>
+            Olimp’Toiture<small>Atelier de couverture</small>
           </span>
         </div>
         <nav aria-label="Navigation principale">

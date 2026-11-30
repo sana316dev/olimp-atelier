@@ -1,8 +1,8 @@
 export const photoPurpose =
-  "J’autorise Olimp’Toitures à publier des photos des travaux réalisés sur ce chantier pour présenter ses réalisations, sur les supports que je coche.";
+  "J’autorise Olimp’Toiture à publier des photos des travaux réalisés sur ce chantier pour présenter ses réalisations, sur les supports que je coche.";
 export const photoChannels = [
-  { key: "web", label: "Site internet d’Olimp’Toitures" },
-  { key: "social", label: "Réseaux sociaux d’Olimp’Toitures" },
+  { key: "web", label: "Site internet d’Olimp’Toiture" },
+  { key: "social", label: "Réseaux sociaux d’Olimp’Toiture" },
 ];
 
 export function photoDecisions(choices) {

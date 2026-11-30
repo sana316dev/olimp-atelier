@@ -113,7 +113,7 @@ export function blank() {
     })),
     settings: {
       entreprise: {
-        nom: "Olimp’Toitures · Olimpio De Azevedo",
+        nom: "Olimp’Toiture · Olimpio De Azevedo",
         logoDataUrl: stamp,
         logoRatio: 1,
         siret: "493 128 300 00024",

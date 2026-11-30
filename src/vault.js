@@ -1,3 +1,4 @@
+import currentMark from "../assets/sceau.png";
 import Dexie from "dexie";
 import { PROTOCOL, readCloud, writeCloud } from "./cloud-transfer.js";
 const db = new Dexie("olimp-atelier-prive-v1");
@@ -64,6 +65,14 @@ export async function openEnvelope(env, key) {
     !data.settings?.entreprise
   )
     throw Error("Format de dossier incompatible.");
+  // Refresh only the original defaults in the live settings. Issued and signed snapshots keep their identity.
+  const company = data.settings.entreprise;
+  if (company.nom === "Olimp’Toitures · Olimpio De Azevedo") company.nom = "Olimp’Toiture · Olimpio De Azevedo";
+  if (company.logoDataUrl?.length === 19882 && company.logoDataUrl.startsWith("data:image/png;base64,")) {
+    const bytes = await crypto.subtle.digest("SHA-256", encoder.encode(company.logoDataUrl));
+    const hash = Array.from(new Uint8Array(bytes), x => x.toString(16).padStart(2,"0")).join("");
+    if (hash === "05eb8d8c1142e66bd611c3a61d38a3eb7b48b6c3ed9035603e1c220d2c0ff407") company.logoDataUrl = currentMark;
+  }
   return data;
 }
 export const local = () => db.vault.get("active");

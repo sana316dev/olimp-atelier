@@ -72,7 +72,7 @@ function enTete(
   doc.setFontSize(16);
   doc.setFont("helvetica", "bold");
   doc.setTextColor(0);
-  doc.text(entreprise.nom || "Olimp’Toitures", xTexte, 18);
+  doc.text(entreprise.nom || "Olimp’Toiture", xTexte, 18);
 
   doc.setFontSize(8.5);
   doc.setFont("helvetica", "normal");

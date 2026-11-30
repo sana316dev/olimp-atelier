@@ -64,7 +64,7 @@ export async function creerPdfRemise(dossier, type) {
     ? await imagePdf(pdf, identite.logo, true)
     : null;
   pdf.setTitle(titre);
-  pdf.setAuthor(identite.entreprise || "Olimp’Toitures");
+  pdf.setAuthor(identite.entreprise || "Olimp’Toiture");
 
   function propre(texte) {
     return Array.from(
@@ -146,7 +146,7 @@ export async function creerPdfRemise(dossier, type) {
     page = pdf.addPage([595, 842]);
     if (logo) centrerImage(logo, marge, 781, 30, 31);
     const x = marge + (logo ? 39 : 0);
-    poser("Olimp’Toitures", x, 799, 15.5, gras);
+    poser("Olimp’Toiture", x, 799, 15.5, gras);
     poser("Couverture & zinguerie", x, 785, 9, normal, gris);
     droite(
       fictif ? "DOSSIER DE CHANTIER · EXEMPLE FICTIF" : "DOSSIER DE CHANTIER",
@@ -508,7 +508,7 @@ export async function creerPdfRemise(dossier, type) {
   pages.forEach((current, i) => {
     page = current;
     trait(marge, 48, 595 - marge, 48);
-    const identiteComplete = propre(identite.entreprise || "Olimp’Toitures");
+    const identiteComplete = propre(identite.entreprise || "Olimp’Toiture");
     const identiteCourte = lignes(
       identiteComplete,
       gras,

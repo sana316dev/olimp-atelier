@@ -64,7 +64,7 @@ const icon = await readFile("assets/sceau.svg", "base64");
 const html =
   '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#efebe3"><link rel="icon" href="data:image/svg+xml;base64,' +
   icon +
-  '"><title>Olimp’Toitures · Atelier</title><style>' +
+  '"><title>Olimp’Toiture · Atelier</title><style>' +
   css +
   '</style></head><body><div id="root"></div><script>' +
   code +
@@ -89,7 +89,7 @@ await writeFile(
   "dist/manifest.webmanifest",
   JSON.stringify({
     id: "/",
-    name: "Atelier Olimp’Toitures",
+    name: "Atelier Olimp’Toiture",
     short_name: "Atelier Olimp",
     start_url: "/",
     scope: "/",

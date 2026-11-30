@@ -11,7 +11,7 @@ const escapeCard = (value) =>
 
 function contactCard(company) {
   const field = (key) => escapeCard(company[key]);
-  const name = field("nom") || "Olimp’Toitures";
+  const name = field("nom") || "Olimp’Toiture";
   return [
     "BEGIN:VCARD",
     "VERSION:3.0",
@@ -158,7 +158,7 @@ export function referralFile(settings, job, example) {
   }
   if (company.logoDataUrl) pdf.addImage(company.logoDataUrl, 14, 11, 12, 12);
   const brandX = company.logoDataUrl ? 29 : 14;
-  text("Olimp’Toitures", brandX, 17.2, 17, { style: "bold" });
+  text("Olimp’Toiture", brandX, 17.2, 17, { style: "bold" });
   text("Couverture & zinguerie", brandX, 22.5, 9, { color: muted });
   label("FIN DE CHANTIER", 196, 17, "right");
   text("Montbrison · Forez", 196, 22.5, 10, { align: "right", color: muted });
@@ -231,7 +231,7 @@ export function referralFile(settings, job, example) {
       pdf.link(155, 150, 34, 34, { url: review });
     } else {
       text(
-        "Sur papier, recherchez Olimp’Toitures sur Google Maps.",
+        "Sur papier, recherchez Olimp’Toiture sur Google Maps.",
         20,
         187.5,
         9.3,
@@ -258,7 +258,7 @@ export function referralFile(settings, job, example) {
   label("CARTE À DÉTACHER ET À TRANSMETTRE", 105, 212, "center");
   pdf.setDrawColor(line);
   pdf.roundedRect(14, 219, 182, 64, 2, 2, "S");
-  label("OLIMP’TOITURES  /  COUVERTURE & ZINGUERIE", 20, 229);
+  label("OLIMP’TOITURE  /  COUVERTURE & ZINGUERIE", 20, 229);
   text("Un proche cherche un couvreur ?", 20, 240, 20, { family: "times" });
   text(
     "Vous pouvez lui donner cette carte ou lui envoyer ma fiche contact.",
@@ -268,7 +268,7 @@ export function referralFile(settings, job, example) {
   );
   const right = cardQr ? 146 : 190;
   let y = bounded(
-    plain(company.nom) || "Olimp’Toitures",
+    plain(company.nom) || "Olimp’Toiture",
     20,
     258,
     right - 20,

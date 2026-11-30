@@ -72,7 +72,7 @@ export function afterTask(type, report, job, data) {
 export function messageDraft(task, settings) {
   const { type, source, client, job } = task;
   const intro = "Bonjour" + (client?.nom ? " " + client.nom : "") + ",\n\n";
-  const signature = "\n\nOlimpio De Azevedo\nOlimp’Toitures";
+  const signature = "\n\nOlimpio De Azevedo\nOlimp’Toiture";
   const contact = [
     settings.entreprise.telephone,
     settings.entreprise.email,
@@ -90,7 +90,7 @@ export function messageDraft(task, settings) {
     devis: "Suivi de votre devis " + source.numero,
     facture: "Suivi du règlement de la facture " + source.numero,
     avis: "Votre avis après notre intervention",
-    recommandation: "Les coordonnées d’Olimp’Toitures",
+    recommandation: "Les coordonnées d’Olimp’Toiture",
   }[type];
   const text = {
     devis:

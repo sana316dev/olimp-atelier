@@ -1,11 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="clay" x2=".85" y2="1" gradientUnits="objectBoundingBox">
-      <stop stop-color="#ffdeb6"/><stop offset=".48" stop-color="#ed9966"/><stop offset="1" stop-color="#ab5835"/>
-    </linearGradient>
-  </defs>
-  <path fill="#252322" d="M32 1 59 16v32L32 63 5 48V16z"/>
-  <path fill="none" stroke="url(#clay)" stroke-width="2" d="m32 4 24 14v28L32 60 8 46V18z"/>
-  <path fill="#f1e9da" d="m12 32 20-18 20 18-4 3-16-14-16 14z"/>
-  <path fill="url(#clay)" d="m19 37 13-11 13 11-5 3-5-5v14l-3 4-3-4V35l-5 5z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect x="1" y="1" width="126" height="126" rx="19" fill="#211e20"/>
+  <g transform="translate(7 42)">
+    <path d="M0 39 27 3l28 36H42L27 19 13 39Z" fill="#de5729"/>
+    <path d="m32 3 19 0 28 36H60Z" fill="#888386"/>
+    <path d="M55 3h16l28 36H83Z" fill="#aaa5a6"/>
+    <path d="M75 3h16l28 36h-16Z" fill="#d4cecd"/>
+  </g>
 </svg>

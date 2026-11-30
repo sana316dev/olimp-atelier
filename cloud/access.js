@@ -165,7 +165,7 @@ export async function access(req, res, db, cfg, data) {
         "Cette invitation a déjà servi. Utilise ta clé d’accès personnelle.",
       );
     const options = await generateRegistrationOptions({
-      rpName: "Atelier Olimp’Toitures",
+      rpName: "Atelier Olimp’Toiture",
       rpID: cfg.rpID,
       userID: new Uint8Array(mac(cfg, "user/" + email)),
       userName: email,

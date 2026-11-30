@@ -36,7 +36,7 @@ export async function signPdf({
     stamp.setFont("helvetica", "bold");
     stamp.setFontSize(15);
     stamp.setTextColor("#202321");
-    stamp.text("Olimp’Toitures", 30, 17.5);
+    stamp.text("Olimp’Toiture", 30, 17.5);
     stamp.setFont("helvetica", "normal");
     stamp.setFontSize(9);
     stamp.text("Couverture & zinguerie", 30, 23);
@@ -64,7 +64,7 @@ export async function signPdf({
     stamp.setFontSize(21);
     stamp.text("Bon pour accord", 17, 29);
     stamp.setFontSize(10);
-    stamp.text("Olimp’Toitures" + (example ? " · Exemple fictif" : ""), 17, 39);
+    stamp.text("Olimp’Toiture" + (example ? " · Exemple fictif" : ""), 17, 39);
     y = 57;
   }
   function paragraph(text, size = 11) {

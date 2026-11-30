@@ -21,8 +21,8 @@ with sync_playwright() as pw:
     def sign(photo=None):
         confirm=button("Confirmer ma signature")
         expect(confirm).to_be_disabled()
-        web=page.get_by_role("checkbox",name="Site internet d’Olimp’Toitures",exact=True)
-        social=page.get_by_role("checkbox",name="Réseaux sociaux d’Olimp’Toitures",exact=True)
+        web=page.get_by_role("checkbox",name="Site internet d’Olimp’Toiture",exact=True)
+        social=page.get_by_role("checkbox",name="Réseaux sociaux d’Olimp’Toiture",exact=True)
         if photo is None:
             expect(web).to_have_count(0)
         else:
@@ -83,7 +83,7 @@ with sync_playwright() as pw:
     def decisions(document,web,social):
         text=" ".join(pdf_text(document).split())
         for channel,allowed in [("Site internet",web),("Réseaux sociaux",social)]:
-            wanted=channel+" d’Olimp’Toitures · Publication "+("autorisée" if allowed else "non autorisée")
+            wanted=channel+" d’Olimp’Toiture · Publication "+("autorisée" if allowed else "non autorisée")
             assert wanted in text, (wanted,text[-1600:])
     decisions(receipt,True,False)
     subprocess.run(["pdfdetach","-savefile","document-presente.pdf","-o",str(out/"reception-relue.pdf"),str(receipt)],check=True)
