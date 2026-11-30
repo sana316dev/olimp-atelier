@@ -28,6 +28,19 @@ export function Button({
     </button>
   );
 }
+/** Date ISO (2026-12-30) écrite en toutes lettres, pour un écran français. */
+function dateEnToutesLettres(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return "";
+  const date = new Date(value + "T12:00:00");
+  if (Number.isNaN(date.getTime())) return "";
+  const texte = new Intl.DateTimeFormat("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+  return texte.charAt(0).toUpperCase() + texte.slice(1);
+}
 export function Field({
   label,
   value,
@@ -60,7 +73,14 @@ export function Field({
       ) : area ? (
         <textarea rows="3" {...props} />
       ) : (
-        <input type={type} {...props} />
+        <>
+          <input type={type} lang={type === "date" ? "fr-FR" : undefined} {...props} />
+          {type === "date" && dateEnToutesLettres(value) && (
+            <small className="field-hint">
+              {dateEnToutesLettres(value)}
+            </small>
+          )}
+        </>
       )}
     </label>
   );

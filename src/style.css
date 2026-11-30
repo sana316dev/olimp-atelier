@@ -584,13 +584,22 @@ a {
 .tile-caption > div {
   min-width: 0;
 }
-.tile-caption b,
-.tile-caption small {
+.tile-caption b {
   display: block;
   line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* Le titre du chantier peut occuper deux lignes : à 390 px, une seule
+   tronquait « La maison des Tilleuls » sur les vignettes de documents. */
+.tile-caption small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  line-height: 1.3;
+  overflow: hidden;
 }
 .tile-caption b {
   font-size: 13px;
@@ -779,6 +788,48 @@ a {
 }
 .field textarea {
   resize: vertical;
+}
+/* Le format d'un champ date dépend de la langue du navigateur : on affiche
+   la date en toutes lettres pour lever toute ambiguïté entre 03/12 et 12/03. */
+.field-hint {
+  display: block;
+  margin-top: -1px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #6b6257;
+}
+.section-count {
+  font-size: 12px;
+  font-weight: 500;
+  color: #6b6257;
+  font-variant-numeric: tabular-nums;
+}
+.jobs-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (min-width: 1100px) {
+  .jobs-layout {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+.tabs .count {
+  margin-left: 6px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.65;
+}
+.job-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+.job-status small {
+  font-size: 11px;
+  font-weight: 500;
 }
 .field :disabled {
   background: #f3efe8;

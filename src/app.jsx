@@ -370,13 +370,45 @@ function App() {
     } else edit(type, reportBlank(j.id), dictate);
   }
   const match = (txt) => normalise(txt || "").includes(normalise(search));
+  /* Filtres de la page Chantiers : les compteurs viennent des statuts réels,
+     seuls les statuts présents sont proposés. */
+  const jobFilters = () => {
+    const counts = data.jobs.reduce((acc, j) => {
+      const name = j.status === "Terminé" ? "Terminés" : j.status;
+      acc[name] = (acc[name] || 0) + 1;
+      return acc;
+    }, {});
+    return [
+      ["Tous", data.jobs.length],
+      ["En travaux", counts["En travaux"] || 0],
+      ["À chiffrer", counts["À chiffrer"] || 0],
+      ["Terminés", counts["Terminés"] || 0],
+    ].filter(([name, count]) => name === "Tous" || count > 0);
+  };
+  const visibleJobs = () =>
+    data.jobs.filter((j) => {
+      const wanted =
+        filter === "Tous"
+          ? true
+          : filter === "En cours"
+            ? j.status !== "Terminé"
+            : filter === "Terminés"
+              ? j.status === "Terminé"
+              : j.status === filter;
+      return wanted && match([j.title, j.address, j.kind, clientFor(j)].join(" "));
+    });
   const jobRow = (j) => (
     <Row
       key={j.id}
       icon={House}
       title={j.title}
       detail={clientFor(j) + " · " + j.address}
-      aside={j.status}
+      aside={
+        <span className="job-status">
+          <span className="tag">{j.status}</span>
+          <small>{dateFr(j.date)}</small>
+        </span>
+      }
       onClick={() => openJob(j.id)}
     />
   );
@@ -603,26 +635,71 @@ function App() {
           {page === "Chantiers" && !job && (
             <>
               {heading(headings[page], newButton)}
-              {filter === "En cours" && (
-                <Button variant="subtle" onClick={() => F("Tous")}>
-                  Chantiers ouverts · Afficher tous les dossiers
-                </Button>
-              )}
               {searchBox("Rechercher un chantier, un client ou une adresse")}
-              <Section title="Dossiers">
-                {data.jobs
-                  .filter(
-                    (j) =>
-                      (filter !== "En cours" || j.status !== "Terminé") &&
-                      match([j.title, j.address, clientFor(j)].join(" ")),
-                  )
-                  .map(jobRow)}
-                {!data.jobs.some(
-                  (j) =>
-                    (filter !== "En cours" || j.status !== "Terminé") &&
-                    match([j.title, j.address, clientFor(j)].join(" ")),
-                ) && <Empty>Aucun chantier à afficher.</Empty>}
-              </Section>
+              <div className="tabs">
+                {jobFilters().map(([name, count]) => (
+                  <button
+                    key={name}
+                    className={
+                      name === filter ||
+                      (name === "Tous" && filter === "En cours")
+                        ? "chosen"
+                        : ""
+                    }
+                    onClick={() => F(name)}
+                  >
+                    {name} <span className="count">{count}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="jobs-layout">
+                <Section
+                  title={filter === "Tous" ? "Tous les dossiers" : filter}
+                  action={
+                    <small className="section-count">
+                      {visibleJobs().length} dossier
+                      {visibleJobs().length > 1 ? "s" : ""}
+                    </small>
+                  }
+                >
+                  {visibleJobs().map(jobRow)}
+                  {!visibleJobs().length && (
+                    <Empty>Aucun chantier à afficher.</Empty>
+                  )}
+                </Section>
+                <Section
+                  title="Derniers documents"
+                  action={
+                    <Button variant="subtle" onClick={() => go("Documents")}>
+                      Tout voir <ChevronRight size={14} />
+                    </Button>
+                  }
+                >
+                  {data.docs
+                    .slice(-3)
+                    .reverse()
+                    .map((d) => (
+                      <Row
+                        key={d.id}
+                        icon={d.kind === "devis" ? FileText : Receipt}
+                        title={docName(d) + " · " + d.numero}
+                        detail={
+                          data.jobs.find((j) => j.id === d.jobId)?.title ||
+                          "Chantier"
+                        }
+                        aside={
+                          d.tax ? euro(total(d).totalTTC) : "À chiffrer"
+                        }
+                        onClick={() => openDoc(d)}
+                      />
+                    ))}
+                  {!data.docs.length && (
+                    <Empty>
+                      Les devis et factures de tes chantiers apparaîtront ici.
+                    </Empty>
+                  )}
+                </Section>
+              </div>
             </>
           )}
           {job && (
