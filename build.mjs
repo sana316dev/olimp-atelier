@@ -45,6 +45,12 @@ const html =
 if (demoOnly) {
   await mkdir("dist-demo", { recursive: true });
   await writeFile("dist-demo/index.html", html);
+  for (const file of [
+    "apres-votre-chantier.pdf",
+    "rapport-fin-de-travaux.pdf",
+  ]) {
+    await copyFile("livraisons/" + file, "dist-demo/" + file);
+  }
   process.exit(0);
 }
 await mkdir("dist", { recursive: true });
