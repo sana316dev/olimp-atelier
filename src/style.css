@@ -2264,3 +2264,16 @@ dialog::backdrop {
 .pro-entry,.pro-photo { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; justify-content:space-between; margin-block:1rem; }.pro-entry small { display:block; }.pro-photo img { width:90px; height:75px; object-fit:contain; }
 .planning-layout { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); align-items:start;gap:1rem; }
 .month-nav,.calc-inputs,.compass-reading { display:flex;align-items:center;gap:.45rem; }.month-nav { flex-wrap:wrap;margin:.6rem 0; }.month-nav>b{flex:1;text-transform:capitalize;}.month-nav>button,.month-grid button,.day-list button { border:1px solid #c8b9a7;background:#fff9;color:#292521;border-radius:.55rem;cursor:pointer; }.month-nav>button{padding:.3rem;min-height:36px;}.month-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;}.month-grid>small{text-align:center;padding:.3rem;}.month-grid button{min-height:44px;display:grid;justify-items:center;align-content:center;line-height:1.05;}.month-grid button[aria-pressed=true]{background:#fae3cf;outline:2px solid #8e431d;outline-offset:-2px;}.month-grid button span{display:flex;flex-wrap:wrap;justify-content:center;min-height:11px;}.event-visite{color:#196890;}.event-devis{color:#70518c;}.event-relance{color:#a24518;}.event-chantier{color:#316846;}.event-autre{color:#575253;}.day-list{margin-top:1rem;}.day-list button{display:flex;align-items:center;gap:.7rem;width:100%;text-align:left;padding:.6rem;margin-top:.4rem;}.day-list small,.day-list b,.field-tool small{display:block;}.field-tool{margin-top:.8rem;}.calc-inputs{align-items:flex-end;}.calc-inputs .field{min-width:0;flex:1;}.compass-reading span{font-size:2rem;color:#a24518;}.planning-layout button:focus-visible,.roof-plan:focus-visible{outline:3px solid #93401a;outline-offset:1px;}@media(max-width:850px){.planning-layout{grid-template-columns:minmax(0,1fr);}}
+
+/* Outils de terrain : météo de chantier (vent, pluie, gel, visibilité). */
+.meteo-head { display:flex; justify-content:space-between; align-items:baseline; gap:.6rem; flex-wrap:wrap; margin:.9rem 0 .2rem; }
+.meteo-head b { font-size:1.05rem; }
+.meteo-head small { color:#6b6257; }
+.meteo-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:.45rem; margin:.7rem 0; padding:0; }
+.meteo-grid > div { background:#fff9; border:1px solid #d8cbba; border-radius:.55rem; padding:.5rem .6rem; }
+.meteo-grid dt { font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; color:#6b6257; }
+.meteo-grid dd { margin:.15rem 0 0; font-weight:620; font-variant-numeric:tabular-nums; }
+.meteo-reperes { list-style:none; margin:.6rem 0; padding:0; display:grid; gap:.4rem; }
+.meteo-reperes li { border-left:3px solid #316846; padding:.35rem .6rem; background:#fff9; font-size:.86rem; line-height:1.45; }
+.meteo-reperes li.warn { border-color:#a24518; }
+.meteo-reperes li.stop { border-color:#8e2f1c; background:#fbeee8; }
