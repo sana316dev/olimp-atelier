@@ -1,0 +1,28 @@
+# Olimp’Toiture — suivi des sites professionnels
+
+## Où reprendre
+
+Dépôt `sana316dev/olimp-toitures`. Le site en service est issu de `main`, l’atelier privé de `codex/atelier-olimpio` et la démonstration portfolio d’un export statique distinct. Les travaux présentés ici sont préparés sur `codex/site-toitures-professionnelles` (site, base `07b68a1`) et `codex/atelier-suivi-professionnel` (application, base `3cc8e2f`). Les deux branches peuvent être relues et intégrées indépendamment. Les données d’essai, de production et de portfolio sont distinctes.
+
+## Lecture des deux photographies
+
+La première porte « Suivi de chantier · Page 1/6 ». Seule la page de garde est disponible. La seconde photographie agrandit la carte de l’entreprise. La pagination ne révèle pas le contenu des pages suivantes. L’en-tête du rapport distingue le donneur d’ordre, le destinataire et le lieu des travaux. Trois vues aériennes du bâtiment localisent des interventions différentes. Les blocs précisent le bâtiment, l’adresse et la nature des travaux. Les opérations citées concernent les caniveaux, des éléments translucides, une étanchéité bitumineuse et une descente. Un avertissement est propre à ce dossier. Le rapport fourni contient les coordonnées d’un tiers. Utiliser uniquement des exemples fictifs en démonstration et conserver les originaux chez le client.
+
+L’identité portée sur la carte est **OLIMP’TOITURE**, au singulier. Sa marque est un chevron orange suivi de trois pans gris inclinés, avec un nom clair sur fond sombre. Le redessin est une interprétation vectorielle de la photo, à comparer avec le fichier d’impression si Olimpio le retrouve. Conserver les domaines et les identifiants techniques actuels. Les coordonnées de la carte peuvent dater ; leur publication suppose une confirmation par Olimpio.
+
+## Choix métier
+
+Conserver le devis, la facture, la réception signée et le rapport avant/après des particuliers. Pour une entreprise, ajouter au chantier le donneur d’ordre, le contact, les bâtiments et les ouvrages repérés. Le livrable professionnel sert au responsable du site pour retrouver la zone concernée et le travail demandé. Un suivi opérationnel et la réception signée ont des usages différents. Prévoir des visites successives et des références stables d’un plan au devis. Utiliser les catégories urgence, diagnostic, réparation, entretien et amélioration pour organiser l’offre. Le cas client atteste certaines opérations, sans établir de contrat d’astreinte, de certification ou de délai d’intervention. [Services ATTILA](https://www.attila.fr/nos-services/)
+
+## Opportunité de pré-métré
+
+Commencer avec un plan ou une orthophoto dont le client maîtrise les droits. Étalonner avec une distance horizontale connue, puis pointer ouvrages, longueurs et polygones. Conserver l’origine du plan et distinguer surface projetée, surface de rampant et quantités vérifiées sur site. L’image seule ne permet pas de confirmer la pente, les dimensions intérieures d’un lanterneau, la résistance du support ou l’accès. Avant de chiffrer, vérifier les cotes, les équipements masqués et la faisabilité sur place. Un pilote peut comparer cinq dossiers déjà mesurés et chronométrer le gain entre repérage et préparation du devis.
+
+Google Maps peut servir au repérage par lien externe. Avant toute reproduction de fonds cartographiques dans un rapport commercial, vérifier les conditions du fournisseur pour cet usage. Pour automatiser ultérieurement, étudier la Géoplateforme IGN, ses orthophotos, leur date d’acquisition, les conditions d’attribution et la résolution locale, puis dériver les longueurs dans un système métrique approprié. Le catalogue WMTS annonce la couche `ORTHOIMAGERY.ORTHOPHOTOS`. [Catalogue IGN](https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetCapabilities) · [Conditions Google Maps](https://www.google.com/intl/fr/help/terms_maps/)
+
+## À demander à Olimpio
+
+- Si elles existent encore, récupérer les pages suivantes anonymisées et le master vectoriel du logo. Quels éléments reportent-ils après chaque visite, avec quel état et quelles photos ?
+- Identifier la personne qui lit le document et distinguer site, interlocuteur, signataire et payeur. Le client veut-il recevoir un suivi de visite, un rapport final, ou les deux ?
+- Demander quelle cote fiable est disponible pour étalonner une vue et quelles unités passent réellement dans ses devis (mètres linéaires, m², unités).
+- Confirmer les prestations à présenter, l’ancienneté des coordonnées de la carte et les clauses qu’il souhaite soumettre à validation pour ses clients professionnels.
