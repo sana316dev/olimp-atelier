@@ -291,12 +291,20 @@ function EditVisit({ initial, data, save, job, close }) {
     setPhotoBusy(true);
     setError("");
     try {
+      if (file.size > 80 * 1024 * 1024)
+        throw Error("Archive trop lourde : 80 Mo au maximum.");
       const entrees = unzipStore(new Uint8Array(await file.arrayBuffer()));
       if (!entrees["suivi.json"])
         throw Error("Archive sans suivi.json : ce n’est pas un export Olimp.");
       const { visite } = JSON.parse(
         new TextDecoder().decode(entrees["suivi.json"]),
       );
+      // On ne restaure que ce qu’on sait afficher : un export abîmé ou fabriqué
+      // ne doit pas injecter de structure inattendue dans la visite.
+      if (!visite || typeof visite !== "object")
+        throw Error("suivi.json lisible, mais sans visite à restaurer.");
+      if (!Array.isArray(visite.marks) || !Array.isArray(visite.photos || []))
+        throw Error("suivi.json ne décrit pas un suivi de chantier.");
       const lire = (nom) => (nom && entrees[nom] ? dataUrlJpeg(entrees[nom]) : "");
       const photos = (visite.photos || [])
         .map((p) => ({ ...p, image: lire(p.image) }))
