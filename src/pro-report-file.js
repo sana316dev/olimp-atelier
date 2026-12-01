@@ -64,24 +64,48 @@ export function proReportFile(report, example = false) {
     text(body);
     y += 3;
   }
-  // Photo liée à un repère : 40 mm de haut au plus, légende en 8 pt, juste
-  // sous l'ouvrage concerné plutôt qu'en fin de vue.
-  function photoOuvrage(p) {
-    room(48);
-    const ratio = Math.min(86 / p.width, 40 / p.height);
-    pdf.addImage(
-      p.image,
-      "JPEG",
-      17,
-      y,
-      p.width * ratio,
-      p.height * ratio,
-      undefined,
-      "FAST",
-    );
-    y += p.height * ratio + 2;
-    text(p.title, 8);
-    y += 2;
+  // Photos d'un même ouvrage : quatre vignettes par ligne au plus, comme le
+  // bandeau des vues d'en-tête, chacune avec sa légende courte.
+  function photosOuvrage(liste) {
+    for (let debut = 0; debut < liste.length; debut += 4) {
+      const groupe = liste.slice(debut, debut + 4),
+        espace = 3,
+        largeur = (176 - (groupe.length - 1) * espace) / groupe.length,
+        hauteurMax = 34,
+        ratios = groupe.map((p) =>
+          Math.min(largeur / p.width, hauteurMax / p.height),
+        ),
+        haut = Math.max(...groupe.map((p, i) => p.height * ratios[i]));
+      room(haut + 18);
+      groupe.forEach((p, i) =>
+        pdf.addImage(
+          p.image,
+          "JPEG",
+          17 + i * (largeur + espace),
+          y,
+          p.width * ratios[i],
+          p.height * ratios[i],
+          undefined,
+          "FAST",
+        ),
+      );
+      y += haut + 2;
+      let bas = y;
+      groupe.forEach((p, i) => {
+        if (!p.title) return;
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(7);
+        pdf.setTextColor("#373536");
+        const lignes = pdf
+          .splitTextToSize(String(p.title), largeur)
+          .slice(0, 2);
+        lignes.forEach((ligne, k) => {
+          pdf.text(ligne, 17 + i * (largeur + espace), y + k * 2.8);
+          bas = Math.max(bas, y + k * 2.8);
+        });
+      });
+      y = bas + 6;
+    }
   }
   function drawPlan(plan, x, top, maxW, maxH, small = false) {
     const scale = Math.min(maxW / plan.width, maxH / plan.height),
@@ -287,8 +311,9 @@ export function proReportFile(report, example = false) {
         text(
           m.number + " · " + m.label + "  /  " + measureText(m, v.reference),
         );
-        for (const p of (v.photos || []).filter((x) => x.markId === m.id))
-          photoOuvrage(p);
+        photosOuvrage(
+          (v.photos || []).filter((x) => x.markId === m.id),
+        );
       });
       text(
         "Pré-métré en projection horizontale. Vérifier les cotes et la pente sur site.",

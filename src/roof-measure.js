@@ -85,6 +85,24 @@ export function penteValide(pente) {
   const p = Number(pente);
   return Number.isFinite(p) && p > 0 && p <= PENTE_MAX;
 }
+/** Quantité à reporter au devis pour la reprise d'un ouvrage repéré. */
+export function repriseQuantite(mark, reference) {
+  if (mark.kind === "point") return { unite: "u", quantite: 1 };
+  const scale = metresPerPixel(reference);
+  if (!scale) return null;
+  const mesure = shapeAmount(mark.kind, mark.points);
+  if (!mesure) return null;
+  const value =
+    mark.kind === "line"
+      ? mesure * scale
+      : mesure *
+        scale ** 2 *
+        (penteValide(mark.pente) ? penteFacteur(mark.pente) : 1);
+  return {
+    unite: mark.kind === "line" ? "ml" : "m²",
+    quantite: Math.round(value * 100) / 100,
+  };
+}
 export function measureText(mark, reference) {
   if (mark.kind === "point") return "Repère";
   const scale = metresPerPixel(reference);

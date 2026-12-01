@@ -1,7 +1,9 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ClipboardList, Eye, Plus } from "lucide-react";
 import { Button, Field, Files, Modal, Section } from "./ui";
-import { uid, today, dateFr, put } from "./model";
+import { uid, today, dateFr, line, put, quoteBlank } from "./model";
+import { legendePrise, alerteStockage } from "./photo-legende";
+import { repriseQuantite } from "./roof-measure";
 import { PlanEditor, planImage } from "./plan-editor";
 import { proReportFile } from "./pro-report-file";
 import { PdfPreview } from "./pdf-preview";
@@ -33,11 +35,20 @@ function newVisit(job, client) {
     views: [newView()],
   };
 }
-function EditVisit({ initial, data, save, close }) {
+function EditVisit({ initial, data, save, job, close }) {
   const [draft, setDraft] = useState(initial),
     [busy, setBusy] = useState(false),
     [photoBusy, setPhotoBusy] = useState(false),
+    [stockage, setStockage] = useState(null),
+    [devisMsg, setDevisMsg] = useState(""),
     [error, setError] = useState("");
+  // Le quota du navigateur peut être atteint sans prévenir : on prévient avant.
+  useEffect(() => {
+    navigator.storage
+      ?.estimate?.()
+      .then(({ usage, quota }) => setStockage(alerteStockage(usage, quota)))
+      .catch(() => {});
+  }, []);
   const update = (k, v) => setDraft((prev) => ({ ...prev, [k]: v }));
   const setView = (id, fn) =>
     setDraft((prev) => ({
@@ -46,6 +57,50 @@ function EditVisit({ initial, data, save, close }) {
     }));
   // Une photo prise à l'appareil arrive comme un fichier : même réduction et
   // même stockage que celles de la galerie, quel que soit le format du téléphone.
+  // Pont avec le devis : la reprise d'un ouvrage repéré devient une ligne
+  // chiffrable, avec la quantité mesurée sur le plan (surface développée si la
+  // pente est renseignée).
+  async function ajouterDevis(v, photo) {
+    const marque = v.marks.find((m) => m.id === photo.markId);
+    if (!marque) return;
+    const quantite = repriseQuantite(marque, v.reference);
+    if (!quantite)
+      return setError(
+        "Étalonne le plan ou trace un contour mesurable avant de chiffrer la reprise.",
+      );
+    setBusy(true);
+    setError("");
+    try {
+      const docs = data.docs || [];
+      const brouillon = docs.find(
+        (d) => d.kind === "devis" && d.jobId === job.id && d.statut === "brouillon",
+      );
+      const ligne = {
+        ...line({ designation: marque.label, unite: quantite.unite }),
+        quantite: quantite.quantite,
+      };
+      const doc = brouillon
+        ? { ...brouillon, lignes: [...brouillon.lignes, ligne] }
+        : { ...quoteBlank(job), lignes: [ligne] };
+      await save({ ...data, docs: put(docs, doc) });
+      setDevisMsg(
+        "Reprise « " +
+          marque.label +
+          " » ajoutée au " +
+          (brouillon ? "brouillon " : "devis ") +
+          doc.numero +
+          " : " +
+          String(quantite.quantite).replace(".", ",") +
+          " " +
+          quantite.unite +
+          ".",
+      );
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
   async function addPhotos(v, files) {
     setBusy(true);
     setPhotoBusy(true);
@@ -53,9 +108,9 @@ function EditVisit({ initial, data, save, close }) {
     try {
       const items = await Promise.all(
         files.map(async (file) => ({
-          ...(await planImage(file)),
+          ...(await planImage(file, 1280)),
           id: uid(),
-          title: file.name,
+          title: legendePrise(),
         })),
       );
       setView(v.id, (view) => ({ ...view, photos: [...view.photos, ...items] }));
@@ -93,6 +148,12 @@ function EditVisit({ initial, data, save, close }) {
       dirty={draft !== initial}
     >
       <form className="form-body" onSubmit={submit}>
+        {stockage?.alerte && (
+          <p role="alert" className="notice">
+            Stockage de l’appareil à {stockage.pourcentage} % : allège les
+            photos ou exporte une sauvegarde avant d’en ajouter.
+          </p>
+        )}
         <div className="pair">
           <Field
             required
@@ -240,6 +301,15 @@ function EditVisit({ initial, data, save, close }) {
                     }))
                   }
                 />
+                {p.markId && (
+                  <Button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => ajouterDevis(v, p)}
+                  >
+                    Ajouter la reprise au devis
+                  </Button>
+                )}
                 <Button
                   type="button"
                   onClick={() =>
@@ -265,6 +335,11 @@ function EditVisit({ initial, data, save, close }) {
               accept="image/jpeg,image/png,image/webp"
               onFiles={(files) => addPhotos(v, files)}
             />
+            {devisMsg && (
+              <p role="status" className="notice">
+                {devisMsg}
+              </p>
+            )}
             {draft.views.length > 1 && (
               <Button
                 type="button"
@@ -386,6 +461,7 @@ export function ProReports({ job, data, save, example }) {
           initial={edit}
           data={data}
           save={save}
+          job={job}
           close={() => setEdit(null)}
         />
       )}

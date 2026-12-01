@@ -14,7 +14,9 @@ import { geocoder } from "./geo";
 import { orthophoto } from "./orthophoto";
 import { ZOOM_MAX, deplacerVue, fenetre, pointImage, zoomerVue } from "./plan-zoom";
 
-export async function planImage(file) {
+// Les plans gardent 1800 px pour rester lisibles à l'étalonnage ; les photos
+// jointes sont réduites à 1280 px, assez pour un PDF et bien plus légères.
+export async function planImage(file, max = 1800) {
   if (!["image/jpeg", "image/webp", "image/png"].includes(file.type))
     throw Error("Choisis une image JPEG, PNG ou WebP.");
   const original = await readAttachment(file);
@@ -23,7 +25,7 @@ export async function planImage(file) {
   await img.decode();
   const ratio = Math.min(
     1,
-    1800 / Math.max(img.naturalWidth, img.naturalHeight),
+    max / Math.max(img.naturalWidth, img.naturalHeight),
   );
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(img.naturalWidth * ratio));
