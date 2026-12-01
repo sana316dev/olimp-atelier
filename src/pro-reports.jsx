@@ -3,8 +3,13 @@ import { ClipboardList, Eye, Plus } from "lucide-react";
 import { Button, Field, Files, Modal, Section } from "./ui";
 import { uid, today, dateFr, line, parseLines, put, quoteBlank } from "./model";
 import { legendePrise, alerteStockage, poidsPhotos } from "./photo-legende";
-import { repriseQuantite, totauxSurfaces } from "./roof-measure";
+import {
+  repriseQuantite,
+  totauxSurfaces,
+  reprendreReperes,
+} from "./roof-measure";
 import { download } from "./vault";
+import { zipStore, unzipStore, octetsDataUrl, dataUrlJpeg } from "./zip";
 import { PlanEditor, planImage } from "./plan-editor";
 import { proReportFile } from "./pro-report-file";
 import { PdfPreview } from "./pdf-preview";
@@ -39,13 +44,15 @@ async function reduirePhoto(photo, max) {
 function TotalPans({ v, busy, ajouter }) {
   const totaux = totauxSurfaces(v.marks, v.reference);
   if (!totaux) return null;
+  const parts = [];
+  if (totaux.projetes) parts.push(fr(totaux.projetes) + " m² projetés");
+  if (totaux.developpes) parts.push(fr(totaux.developpes) + " m² développés");
+  if (totaux.longueur) parts.push(fr(totaux.longueur) + " ml");
+  if (totaux.points)
+    parts.push(totaux.points + " repère" + (totaux.points > 1 ? "s" : ""));
   return (
     <p className="plan-total">
-      Total :{" "}
-      <b>
-        {fr(totaux.projetes)} m² projetés · {fr(totaux.developpes)} m²
-        développés
-      </b>{" "}
+      Total : <b>{parts.join(" · ")}</b>{" "}
       <Button type="button" disabled={busy} onClick={() => ajouter(totaux)}>
         Chiffrer le total
       </Button>
@@ -85,6 +92,7 @@ function EditVisit({ initial, data, save, job, close }) {
     [photoBusy, setPhotoBusy] = useState(false),
     [stockage, setStockage] = useState(null),
     [devisMsg, setDevisMsg] = useState(""),
+    [vueActive, setVueActive] = useState(0),
     [error, setError] = useState("");
   // Le quota du navigateur peut être atteint sans prévenir : on prévient avant.
   useEffect(() => {
@@ -110,9 +118,20 @@ function EditVisit({ initial, data, save, job, close }) {
       designation: propose?.designation || designation,
       unite,
       quantite,
-      prixUnitaireHT: propose?.prixUnitaireHT || "",
+      // Catalogue d'abord, puis le dernier prix saisi pour ce libellé : une
+      // reprise déjà chiffrée arrive chiffrée la fois suivante.
+      prixUnitaireHT:
+        propose?.prixUnitaireHT || data.prix?.[designation] || "",
     };
   }
+  // Mémoire de prix : le tarif retenu pour un libellé est conservé au dossier.
+  const memoirePrix = (ligne) =>
+    ligne.prixUnitaireHT
+      ? {
+          ...(data.prix || {}),
+          [ligne.designation]: ligne.prixUnitaireHT,
+        }
+      : data.prix;
   // Pont avec le devis : la reprise d'un ouvrage repéré devient une ligne
   // chiffrable, avec la quantité mesurée sur le plan (surface développée si la
   // pente est renseignée).
@@ -139,7 +158,7 @@ function EditVisit({ initial, data, save, job, close }) {
       const doc = brouillon
         ? { ...brouillon, lignes: [...brouillon.lignes, ligne] }
         : { ...quoteBlank(job), lignes: [ligne] };
-      await save({ ...data, docs: put(docs, doc) });
+      await save({ ...data, docs: put(docs, doc), prix: memoirePrix(ligne) });
       setDevisMsg(
         "Reprise « " +
           marque.label +
@@ -184,7 +203,7 @@ function EditVisit({ initial, data, save, job, close }) {
       const doc = brouillon
         ? { ...brouillon, lignes: [...brouillon.lignes, ligne] }
         : { ...quoteBlank(job), lignes: [ligne] };
-      await save({ ...data, docs: put(docs, doc) });
+      await save({ ...data, docs: put(docs, doc), prix: memoirePrix(ligne) });
       setDevisMsg(
         "Total de " +
           fr(quantite) +
@@ -221,20 +240,87 @@ function EditVisit({ initial, data, save, job, close }) {
       setPhotoBusy(false);
     }
   }
-  // Export du suivi complet (repères, légendes et images) en un fichier JSON.
-  function exporter(v) {
-    const nom =
-      "suivi-" +
-      (v.building || "chantier")
-        .normalize("NFD")
-        .replace(/[^a-z0-9]+/gi, "-")
-        .replace(/^-+|-+$/g, "")
-        .toLowerCase();
-    const blob = new Blob(
-      [JSON.stringify({ version: 1, visite: v }, null, 2)],
-      { type: "application/json" },
-    );
-    download(blob, nom + ".json", "application/json");
+  const nomFichier = (v) =>
+    "suivi-" +
+    (v.building || "chantier")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  // Export en dossier ZIP : un suivi.json lisible et les images à côté, pas
+  // un JSON alourdi de base64. Le même fichier se réimporte.
+  async function exporter(v) {
+    setBusy(true);
+    setError("");
+    try {
+      const fichiers = [],
+        photos = [];
+      for (const [i, p] of (v.photos || []).entries()) {
+        const nom =
+          "photos/" + String(i + 1).padStart(2, "0") + "-" + p.id + ".jpg";
+        fichiers.push({ nom, octets: octetsDataUrl(p.image) });
+        photos.push({ ...p, image: nom });
+      }
+      const visite = { ...v, photos };
+      if (v.image) {
+        fichiers.push({ nom: "plan.jpg", octets: octetsDataUrl(v.image) });
+        visite.image = "plan.jpg";
+      }
+      fichiers.unshift({
+        nom: "suivi.json",
+        octets: new TextEncoder().encode(
+          JSON.stringify({ version: 2, visite }, null, 2),
+        ),
+      });
+      download(zipStore(fichiers), nomFichier(v) + ".zip", "application/zip");
+      setDevisMsg(
+        "Suivi exporté : " +
+          photos.length +
+          " photo(s), le plan et suivi.json.",
+      );
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  // Ré-import d'un export : la vue reprend ses repères, son plan et ses photos.
+  async function importer(v, file) {
+    setBusy(true);
+    setPhotoBusy(true);
+    setError("");
+    try {
+      const entrees = unzipStore(new Uint8Array(await file.arrayBuffer()));
+      if (!entrees["suivi.json"])
+        throw Error("Archive sans suivi.json : ce n’est pas un export Olimp.");
+      const { visite } = JSON.parse(
+        new TextDecoder().decode(entrees["suivi.json"]),
+      );
+      const lire = (nom) => (nom && entrees[nom] ? dataUrlJpeg(entrees[nom]) : "");
+      const photos = (visite.photos || [])
+        .map((p) => ({ ...p, image: lire(p.image) }))
+        .filter((p) => p.image);
+      setView(v.id, () => ({
+        ...newView(),
+        ...visite,
+        id: v.id,
+        image: lire(visite.image),
+        photos,
+      }));
+      setDevisMsg(
+        "Suivi importé : " +
+          (visite.marks?.length || 0) +
+          " repère(s) et " +
+          photos.length +
+          " photo(s).",
+      );
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+      setPhotoBusy(false);
+    }
   }
   function purger(v) {
     if (!v.photos?.length) return;
@@ -254,14 +340,26 @@ function EditVisit({ initial, data, save, job, close }) {
     setPhotoBusy(true);
     setError("");
     try {
-      const items = await Promise.all(
-        files.map(async (file) => ({
-          ...(await planImage(file, v.photoEconomique ? 960 : 1280)),
-          id: uid(),
-          title: legendePrise(),
-        })),
-      );
-      setView(v.id, (view) => ({ ...view, photos: [...view.photos, ...items] }));
+      const faites = files.map(async (file) => ({
+        ...(await planImage(file, v.photoEconomique ? 960 : 1280)),
+        id: uid(),
+        title: legendePrise(),
+      }));
+      const items = await Promise.all(faites);
+      // Dédoublonnage : la même prise importée deux fois n'occupe qu'une fois
+      // le quota de l'appareil.
+      const deja = new Set((v.photos || []).map((p) => p.image));
+      const nouveaux = items.filter((p) => !deja.has(p.image));
+      if (nouveaux.length < items.length)
+        setDevisMsg(
+          items.length - nouveaux.length +
+            " photo(s) déjà présente(s) ignorée(s).",
+        );
+      if (nouveaux.length)
+        setView(v.id, (view) => ({
+          ...view,
+          photos: [...view.photos, ...nouveaux],
+        }));
     } catch (e) {
       setError(e.message);
     } finally {
@@ -291,6 +389,8 @@ function EditVisit({ initial, data, save, job, close }) {
   const octetsPhotos = poidsPhotos(
     draft.views.flatMap((v) => v.photos || []),
   );
+  // Une seule vue à l'écran : les onglets remplacent la pile de formulaires.
+  const actif = Math.min(vueActive, Math.max(0, draft.views.length - 1));
   return (
     <Modal
       title="Suivi de chantier professionnel"
@@ -415,9 +515,32 @@ function EditVisit({ initial, data, save, job, close }) {
             </>
           )}
         </section>
-        {draft.views.map((v, i) => (
+        <div className="pro-tabs" role="tablist" aria-label="Vues du suivi">
+          {draft.views.map((v, i) => (
+            <button
+              key={v.id}
+              type="button"
+              role="tab"
+              aria-selected={actif === i}
+              className={"tab" + (actif === i ? " actif" : "")}
+              onClick={() => setVueActive(i)}
+            >
+              {v.nom || "Vue " + (i + 1)}
+            </button>
+          ))}
+        </div>
+        {draft.views.map((v, i) =>
+          i !== actif ? null : (
           <fieldset className="pro-view" key={v.id}>
-            <legend>Vue {i + 1}</legend>
+            <legend>{v.nom || "Vue " + (i + 1)}</legend>
+            <Field
+              label="Nom de la vue"
+              placeholder={"Vue " + (i + 1)}
+              value={v.nom || ""}
+              onChange={(nom) =>
+                setView(v.id, (view) => ({ ...view, nom }))
+              }
+            />
             <PlanEditor
               plan={v}
               adresse={draft.address}
@@ -428,6 +551,19 @@ function EditVisit({ initial, data, save, job, close }) {
               busy={busy}
               ajouter={(totaux) => ajouterTotalDevis(v, totaux)}
             />
+            {i > 0 && draft.views[i - 1]?.marks?.length > 0 && (
+              <Button
+                type="button"
+                onClick={() =>
+                  setView(v.id, (view) => ({
+                    ...view,
+                    marks: reprendreReperes(draft.views[i - 1], view),
+                  }))
+                }
+              >
+                Reprendre les repères de la vue {i}
+              </Button>
+            )}
             {v.photos.map((p) => (
               <div key={p.id} className="pro-photo">
                 <img src={p.image} alt={p.title || "Photo de chantier"} />
@@ -495,6 +631,10 @@ function EditVisit({ initial, data, save, job, close }) {
               accept="image/jpeg,image/png,image/webp"
               onFiles={(files) => addPhotos(v, files)}
             />
+            <small>
+              {v.photos.length} photo(s) · {enMo(poidsPhotos(v.photos))} pour
+              cette vue
+            </small>
             <label className="case">
               <input
                 type="checkbox"
@@ -527,6 +667,12 @@ function EditVisit({ initial, data, save, job, close }) {
                 Retirer les photos de l’appareil
               </Button>
             </div>
+            <Files
+              label="Restaurer un export (.zip)"
+              accept=".zip,application/zip"
+              disabled={busy}
+              onFiles={(files) => files[0] && importer(v, files[0])}
+            />
             {devisMsg && (
               <p role="status" className="notice">
                 {devisMsg}

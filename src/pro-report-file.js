@@ -3,6 +3,9 @@ import {
   measureText,
   metresPerPixel,
   markColors,
+  penteFacteur,
+  penteValide,
+  shapeAmount,
   totauxSurfaces,
 } from "./roof-measure";
 import {
@@ -73,6 +76,33 @@ export function proReportFile(report, example = false) {
     text(name, 10, true);
     text(body);
     y += 3;
+  }
+  // Encadré : une mention qui doit sauter aux yeux (points d'attention du
+  // dossier, réserves du client) plutôt qu'un paragraphe au fil du texte.
+  function encadre(name, body) {
+    if (!body) return;
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(10.5);
+    const lignes = pdf.splitTextToSize(
+      String(body).replace(/[\u202f\u00a0]/g, " "),
+      164,
+    );
+    const hauteur = lignes.length * 5 + 14;
+    room(hauteur + 6);
+    const haut = y - 5;
+    pdf.setFillColor("#fdf3ea");
+    pdf.setDrawColor("#c98b5f");
+    pdf.setLineWidth(0.4);
+    pdf.roundedRect(17, haut, 176, hauteur, 3, 3, "FD");
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(10);
+    pdf.setTextColor("#8e431d");
+    pdf.text(name, 23, haut + 8);
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(10.5);
+    pdf.setTextColor("#373536");
+    lignes.forEach((ligne, i) => pdf.text(ligne, 23, haut + 15 + i * 5));
+    y = haut + hauteur + 6;
   }
   // Photos d'un même ouvrage : quatre vignettes par ligne au plus, comme le
   // bandeau des vues d'en-tête, chacune avec sa légende courte.
@@ -272,7 +302,7 @@ export function proReportFile(report, example = false) {
   }
   block("Nature des travaux", report.works);
   block("Accès et contraintes", report.access);
-  block("Points d’attention", report.warning);
+  encadre("Points d’attention", report.warning);
   for (const [i, v] of report.views.entries()) {
     next();
     text(v.building, 19, true);
@@ -325,21 +355,63 @@ export function proReportFile(report, example = false) {
           (v.photos || []).filter((x) => x.markId === m.id),
         );
       });
+      // Récapitulatif par ouvrage : les repères qui portent le même libellé
+      // sont comptés ensemble, pour commander sans additionner à la main.
+      const echelle = metresPerPixel(v.reference);
+      const groupes = new Map();
+      for (const m of v.marks) {
+        const cle = m.label.trim().toLowerCase();
+        const g = groupes.get(cle) || {
+          label: m.label.trim(),
+          nombre: 0,
+          projetes: 0,
+          developpes: 0,
+          longueur: 0,
+        };
+        g.nombre += 1;
+        if (echelle && m.kind === "area") {
+          const aire = shapeAmount("area", m.points) * echelle ** 2;
+          g.projetes += aire;
+          g.developpes +=
+            aire * (penteValide(m.pente) ? penteFacteur(m.pente) : 1);
+        }
+        if (echelle && m.kind === "line")
+          g.longueur += shapeAmount("line", m.points) * echelle;
+        groupes.set(cle, g);
+      }
+      const groupesMultiples = [...groupes.values()].filter(
+        (g) => g.nombre > 1,
+      );
+      if (groupesMultiples.length) {
+        text("Récapitulatif par ouvrage", 11, true);
+        for (const g of groupesMultiples) {
+          let ligne = g.nombre + " × " + g.label;
+          if (g.projetes)
+            ligne +=
+              " · " + fr(g.projetes) + " m² projetés au total";
+          if (g.developpes && g.developpes !== g.projetes)
+            ligne +=
+              " · " + fr(g.developpes) + " m² développés au total";
+          if (g.longueur) ligne += " · " + fr(g.longueur) + " m au total";
+          text(ligne, 10);
+        }
+      }
       const totaux = totauxSurfaces(v.marks, v.reference);
-      if (totaux)
-        text(
-          "Total : " +
-            fr(totaux.projetes) +
-            " m² projetés · " +
-            fr(totaux.developpes) +
-            " m² développés (" +
-            totaux.pans +
-            " pan" +
-            (totaux.pans > 1 ? "s" : "") +
-            ")",
-          10,
-          true,
-        );
+      if (totaux) {
+        const parts = [];
+        if (totaux.projetes) parts.push(fr(totaux.projetes) + " m² projetés");
+        if (totaux.developpes)
+          parts.push(fr(totaux.developpes) + " m² développés");
+        if (totaux.pans)
+          parts.push(totaux.pans + " pan" + (totaux.pans > 1 ? "s" : ""));
+        if (totaux.longueur)
+          parts.push(fr(totaux.longueur) + " ml");
+        if (totaux.points)
+          parts.push(
+            totaux.points + " repère" + (totaux.points > 1 ? "s" : ""),
+          );
+        text("Total : " + parts.join(" · "), 10, true);
+      }
       text(
         "Pré-métré en projection horizontale. Vérifier les cotes et la pente sur site.",
         9,

@@ -8,11 +8,19 @@ import {
   measureText,
   metresPerPixel,
   penteValide,
+  horsCadre,
   shapeAmount,
 } from "./roof-measure";
 import { uid } from "./model";
 import { geocoder } from "./geo";
 import { orthophoto } from "./orthophoto";
+
+const ANGLES = [
+  { nom: "Vue initiale", dx: 0, dy: 0 },
+  { nom: "Nord", dx: 0, dy: 40 },
+  { nom: "Est", dx: 40, dy: 0 },
+  { nom: "Sud", dx: 0, dy: -40 },
+];
 import { ZOOM_MAX, deplacerVue, fenetre, pointImage, zoomerVue } from "./plan-zoom";
 
 // Les plans gardent 1800 px pour rester lisibles à l'étalonnage ; les photos
@@ -318,6 +326,8 @@ export function PlanEditor({ plan, onChange, adresse }) {
         echelleAuto: true,
         orientation: undefined,
         centre: { lon: point.lon, lat: point.lat },
+        origine: { lon: point.lon, lat: point.lat },
+        decalage: { dx: 0, dy: 0 },
         marks: remplace ? [] : plan.marks,
       });
       setFondOpen(false);
@@ -352,14 +362,7 @@ export function PlanEditor({ plan, onChange, adresse }) {
         plan.reference?.metres && plan.width
           ? plan.reference.metres / plan.width
           : photo.metresParPixel;
-      const marks = decalerReperes(
-        plan.marks,
-        dx,
-        dy,
-        mpp,
-        photo.width,
-        photo.height,
-      );
+      const marks = decalerReperes(plan.marks, dx, dy, mpp);
       onChange({
         ...plan,
         image: photo.image,
@@ -381,6 +384,10 @@ export function PlanEditor({ plan, onChange, adresse }) {
           metres: Number(metres.toFixed(1)),
         },
         echelleAuto: true,
+        decalage: {
+          dx: (plan.decalage?.dx || 0) + dx,
+          dy: (plan.decalage?.dy || 0) + dy,
+        },
         marks,
       });
       setView({ x: 0, y: 0, z: 1 });
@@ -394,6 +401,14 @@ export function PlanEditor({ plan, onChange, adresse }) {
     } finally {
       setOrtho(false);
     }
+  }
+  // Trois cadrages nommés autour du point géocodé : la même toiture vue sous
+  // trois angles, sans perdre les repères déjà posés.
+  function cadrerAngle(angle) {
+    const dx = angle.dx - (plan.decalage?.dx || 0),
+      dy = angle.dy - (plan.decalage?.dy || 0);
+    if (!dx && !dy) return;
+    decalerOrtho(dx, dy);
   }
   const radius = Math.max(plan.width || 0, plan.height || 0) / 55;
   const coords = (pts) => pts.map((p) => `${p.x},${p.y}`).join(" ");
@@ -483,43 +498,28 @@ export function PlanEditor({ plan, onChange, adresse }) {
             </div>
             {plan.centre && (
               <div
-                className="plan-shift"
+                className="plan-angles"
                 role="group"
-                aria-label="Décaler la vue"
+                aria-label="Angle de la vue"
               >
-                <small>Changer d’angle : les repères suivent la toiture</small>
-                <Button
-                  type="button"
-                  aria-label="Décaler la vue vers l’ouest"
-                  disabled={ortho}
-                  onClick={() => decalerOrtho(-20, 0)}
-                >
-                  ←
-                </Button>
-                <Button
-                  type="button"
-                  aria-label="Décaler la vue vers le nord"
-                  disabled={ortho}
-                  onClick={() => decalerOrtho(0, 20)}
-                >
-                  ↑
-                </Button>
-                <Button
-                  type="button"
-                  aria-label="Décaler la vue vers le sud"
-                  disabled={ortho}
-                  onClick={() => decalerOrtho(0, -20)}
-                >
-                  ↓
-                </Button>
-                <Button
-                  type="button"
-                  aria-label="Décaler la vue vers l’est"
-                  disabled={ortho}
-                  onClick={() => decalerOrtho(20, 0)}
-                >
-                  →
-                </Button>
+                <small>
+                  Angle de la vue : les repères suivent la toiture et restent
+                  au dossier même hors cadre.
+                </small>
+                {ANGLES.map((a) => (
+                  <Button
+                    key={a.nom}
+                    type="button"
+                    aria-pressed={
+                      (plan.decalage?.dx || 0) === a.dx &&
+                      (plan.decalage?.dy || 0) === a.dy
+                    }
+                    disabled={ortho}
+                    onClick={() => cadrerAngle(a)}
+                  >
+                    {a.nom}
+                  </Button>
+                ))}
               </div>
             )}
           </div>
@@ -925,6 +925,9 @@ export function PlanEditor({ plan, onChange, adresse }) {
                 <b>
                   {m.number} · {m.label}
                 </b>{" "}
+                {horsCadre(m, plan.width, plan.height) && (
+                  <em className="plan-hors">hors cadre, conservé</em>
+                )}{" "}
                 {measureKinds[m.kind]} · {measureText(m, plan.reference)}{" "}
                 {m.kind === "area" && (
                   <label className="plan-slope">

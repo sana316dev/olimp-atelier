@@ -406,10 +406,46 @@ export function demo() {
     ],
     saved: true,
   };
+  /* Le chantier AGRIPOLYANE, monté comme nouvel exemple : la visite et ses
+     constats vivent dans leur propre dossier, prêts à recevoir l'orthophoto. */
+  const agriClient = {
+    ...clientBlank(),
+    nom: "AGRIPOLYANE (exemple fictif)",
+    ville: "Saint-Chamond",
+    telephone: "04 77 00 00 00",
+    email: "contact@exemple.invalid",
+  };
+  const agriJob = {
+    ...jobBlank(agriClient.id),
+    title: "AGRIPOLYANE",
+    address: "ZI Clos Marquet, 42400 Saint-Chamond",
+    kind: kinds[2],
+    status: "En travaux",
+    segment: "pro",
+    notes:
+      "Toiture haute et toiture basse : cinq translucides, caniveaux, étanchéité bitume.",
+  };
+  const agriReport = {
+    id: uid(),
+    jobId: agriJob.id,
+    date: todayISO(),
+    site: agriJob.title,
+    address: agriJob.address,
+    company: agriClient.nom,
+    contact: "Service technique (exemple)",
+    contactInfo: "04 77 00 00 00",
+    works:
+      "Nettoyage des caniveaux ciblés sur vue aérienne. Réparation de cinq translucides détériorés, avec pose d’un patelage pour l’accès à la toiture haute. Réparation à titre conservatoire sur l’étanchéité bitume. Remise en place d’un tuyau de descente.",
+    access: "Accès par la cour, activité maintenue pendant l’intervention.",
+    warning:
+      "Le devis sera modifié, même de façon substantielle, selon les éventuelles demandes de modification des modes opératoires par l’Inspection du Travail de la Loire.",
+    views: [],
+    saved: true,
+  };
   Object.assign(data, {
-    clients: [c, proClient],
-    jobs: [j, second, proJob],
-    proReports: [proReport],
+    clients: [c, proClient, agriClient],
+    jobs: [j, second, proJob, agriJob],
+    proReports: [proReport, agriReport],
     docs: [q, sent, billed],
     photos: r.zones[0].photos.map((p) => ({
       ...p,

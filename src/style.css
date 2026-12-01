@@ -2271,9 +2271,14 @@ dialog::backdrop {
 .plan-zoom small { flex-basis:100%; }
 .case { display:flex; align-items:flex-start; gap:.5rem; font-size:.9rem; color:#4d4740; margin-block:.2rem .6rem; }
 .case input { margin-top:.15rem; accent-color:#8e431d; }
-.plan-shift { display:flex; align-items:center; gap:.25rem; flex-wrap:wrap; margin-block:.35rem; }
-.plan-shift small { flex-basis:100%; }
-.plan-shift .btn { min-width:38px; padding-inline:8px; }
+.plan-angles { display:flex; align-items:center; gap:.35rem; flex-wrap:wrap; margin-block:.35rem; }
+.plan-angles small { flex-basis:100%; }
+.plan-angles .btn { padding-inline:10px; }
+.plan-angles .btn[aria-pressed="true"] { background:#fae3cf; outline:2px solid #8e431d; outline-offset:-2px; }
+.plan-hors { font-style:normal; font-size:.82em; color:#8e431d; border:1px solid #d2b7a2; border-radius:.4rem; padding:0 .3rem; }
+.pro-tabs { display:flex; flex-wrap:wrap; gap:.4rem; margin-block:.8rem 0; }
+.pro-tabs .tab { border:1px solid #c8b9a7; background:#fff9; color:#292521; border-radius:.55rem .55rem 0 0; padding:.45rem .8rem; cursor:pointer; }
+.pro-tabs .tab.actif { background:#fdf3ea; border-bottom-color:#fdf3ea; font-weight:600; outline:2px solid #8e431d; outline-offset:-2px; }
 .plan-total { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-block:.4rem; }
 .plan-cursor { display:none; }
 .roof-plan:focus-visible .plan-cursor { display:block; }

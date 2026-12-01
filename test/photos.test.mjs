@@ -18,6 +18,8 @@ const {
   repriseQuantite,
   totauxSurfaces,
   decalerReperes,
+  horsCadre,
+  reprendreReperes,
 } = await import(
   "data:text/javascript;base64," +
     Buffer.from(code.outputFiles[0].contents).toString("base64")
@@ -100,10 +102,19 @@ test("Le total additionne les pans et leur surface développée", () => {
     projetes: 200,
     developpes: 203.08,
     pans: 2,
+    points: 0,
+    longueur: 0,
   });
-  assert.equal(
-    totauxSurfaces([{ kind: "point", points: [{ x: 1, y: 1 }] }], reference),
-    null,
+  // Un repère ponctuel compte aussi : le total n'est jamais vide.
+  assert.deepEqual(
+    totauxSurfaces(
+      [
+        { kind: "point", points: [{ x: 1, y: 1 }] },
+        { kind: "line", points: [{ x: 0, y: 0 }, { x: 10, y: 0 }] },
+      ],
+      reference,
+    ),
+    { projetes: 0, developpes: 0, pans: 0, points: 1, longueur: 10 },
   );
   assert.equal(totauxSurfaces(marks, null), null);
 });
@@ -122,12 +133,32 @@ test("Changer d'angle emmène les repères avec la toiture", () => {
     { id: "a", points: [{ x: 256, y: 256 }] },
     { id: "b", points: [{ x: 400, y: 8 }] },
   ];
-  const apres = decalerReperes(marks, 20, 0, 0.2, 512, 512);
+  const apres = decalerReperes(marks, 20, 0, 0.2);
   assert.deepEqual(apres[0].points, [{ x: 156, y: 256 }]);
   assert.equal(apres.length, 2);
-  // Sorti du cadre vers l'ouest, le repère reste au dossier mais quitte la vue.
-  assert.deepEqual(decalerReperes(marks, 120, 0, 0.2, 512, 512), []);
-  assert.equal(decalerReperes(marks, 20, 0, 0, 512, 512).length, 2);
+  // Aucun repère n'est supprimé, même entièrement sorti du cadre.
+  assert.deepEqual(decalerReperes(marks, 120, 0, 0.2), [
+    { id: "a", points: [{ x: -344, y: 256 }] },
+    { id: "b", points: [{ x: -200, y: 8 }] },
+  ]);
+  assert.equal(horsCadre(apres[0], 512, 512), false);
+  assert.equal(horsCadre(apres[1], 512, 512), false);
+  assert.equal(horsCadre({ points: [{ x: 600, y: 8 }] }, 512, 512), true);
+  assert.equal(decalerReperes(marks, 20, 0, 0).length, 2);
+});
+
+test("Une vue reprise garde les repères de l'autre angle", () => {
+  const source = {
+    decalage: { dx: 0, dy: 0 },
+    marks: [{ id: "a", number: 1, points: [{ x: 256, y: 256 }] }],
+  };
+  const cible = {
+    decalage: { dx: -40, dy: 0 },
+    reference: { metres: 102.4, points: [{ x: 0, y: 0 }, { x: 512, y: 0 }] },
+  };
+  const repris = reprendreReperes(source, cible);
+  assert.deepEqual(repris[0].points, [{ x: 56, y: 256 }]);
+  assert.equal(reprendreReperes(source, { reference: null }).length, 0);
 });
 
 test("Un plan non étalonné ne produit aucune quantité", () => {

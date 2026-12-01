@@ -88,20 +88,35 @@ export function penteValide(pente) {
 /**
  * Repères d'une vue après un décalage du cadrage (dx vers l'est, dy vers le
  * nord, en mètres) : ils restent posés sur la même toiture d'une vue à l'autre.
- * Un repère entièrement sorti du cadre est abandonné.
+ * Aucun repère n'est perdu : ceux qui sortent du cadre restent au dossier.
  */
-export function decalerReperes(marks, dx, dy, mpp, largeur, hauteur) {
+export function decalerReperes(marks, dx, dy, mpp) {
   if (!mpp) return marks || [];
   const px = -dx / mpp,
     py = dy / mpp;
-  const dedans = (p) =>
-    p.x >= 0 && p.y >= 0 && p.x <= largeur && p.y <= hauteur;
-  return (marks || [])
-    .map((m) => ({
-      ...m,
-      points: m.points.map((p) => ({ x: p.x + px, y: p.y + py })),
-    }))
-    .filter((m) => m.points.some(dedans));
+  return (marks || []).map((m) => ({
+    ...m,
+    points: m.points.map((p) => ({ x: p.x + px, y: p.y + py })),
+  }));
+}
+
+/** Vrai quand tous les points du repère sont sortis du cadre affiché. */
+export function horsCadre(mark, largeur, hauteur) {
+  if (!largeur || !hauteur) return false;
+  return mark.points.every(
+    (p) => p.x < 0 || p.y < 0 || p.x > largeur || p.y > hauteur,
+  );
+}
+
+/** Repères d'une vue reportés sur une autre vue du même site, à partir des
+ * décalages en mètres de chaque cadrage. */
+export function reprendreReperes(source, cible) {
+  if (!source?.marks?.length || !cible?.reference) return [];
+  const mpp = metresPerPixel(cible.reference);
+  if (!mpp) return [];
+  const dx = (source.decalage?.dx || 0) - (cible.decalage?.dx || 0);
+  const dy = (source.decalage?.dy || 0) - (cible.decalage?.dy || 0);
+  return decalerReperes(source.marks, dx, dy, mpp);
 }
 
 const arrondi = (value) => Math.round(value * 100) / 100;
@@ -112,8 +127,18 @@ export function totauxSurfaces(marks, reference) {
   if (!scale) return null;
   let projetes = 0,
     developpes = 0,
-    pans = 0;
+    pans = 0,
+    points = 0,
+    longueur = 0;
   for (const mark of marks || []) {
+    if (mark.kind === "point") {
+      points += 1;
+      continue;
+    }
+    if (mark.kind === "line") {
+      longueur += shapeAmount("line", mark.points) * scale;
+      continue;
+    }
     if (mark.kind !== "area") continue;
     const aire = shapeAmount("area", mark.points) * scale ** 2;
     if (!aire) continue;
@@ -122,11 +147,13 @@ export function totauxSurfaces(marks, reference) {
     developpes +=
       aire * (penteValide(mark.pente) ? penteFacteur(mark.pente) : 1);
   }
-  if (!pans) return null;
+  if (!pans && !points && !longueur) return null;
   return {
     projetes: arrondi(projetes),
     developpes: arrondi(developpes),
     pans,
+    points,
+    longueur: arrondi(longueur),
   };
 }
 /** Quantité à reporter au devis pour la reprise d'un ouvrage repéré. */
@@ -148,7 +175,7 @@ export function repriseQuantite(mark, reference) {
   };
 }
 export function measureText(mark, reference) {
-  if (mark.kind === "point") return "Repère";
+  if (mark.kind === "point") return "1 unité";
   const scale = metresPerPixel(reference);
   if (!scale) return "À étalonner";
   const area = mark.kind === "area";
