@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Button, Field, Files, readAttachment } from "./ui";
 import {
   PENTE_MAX,
@@ -12,6 +12,7 @@ import {
 import { uid } from "./model";
 import { geocoder } from "./geo";
 import { orthophoto } from "./orthophoto";
+import { ZOOM_MAX, deplacerVue, fenetre, pointImage, zoomerVue } from "./plan-zoom";
 
 export async function planImage(file) {
   if (!["image/jpeg", "image/webp", "image/png"].includes(file.type))
@@ -49,12 +50,40 @@ export function PlanEditor({ plan, onChange, adresse }) {
     [pente, setPente] = useState(""),
     [error, setError] = useState(""),
     [cursor, setCursor] = useState(null),
-    [loading, setLoading] = useState(false);
+    [loading, setLoading] = useState(false),
+    [view, setView] = useState({ x: 0, y: 0, z: 1 });
+  const planRef = useRef(null);
+  const geste = useRef({
+    points: new Map(),
+    distance: 0,
+    depart: null,
+    bouge: false,
+  });
   const change = (key, value) => onChange({ ...plan, [key]: value });
+  // La vue ne change que le cadrage : les points restent en pixels image, donc
+  // les mètres, les surfaces et l'étalonnage ne bougent pas en zoomant.
+  const f = fenetre(view, plan.width || 1, plan.height || 1);
+  // Le curseur clavier part du centre de la vue : après un zoom, le centre de
+  // l'image peut être hors écran et Entrée poserait un point invisible.
   const center = cursor || {
-    x: Math.round(plan.width / 2),
-    y: Math.round(plan.height / 2),
+    x: Math.round(f.x + f.width / 2),
+    y: Math.round(f.y + f.height / 2),
   };
+  useEffect(() => {
+    const svg = planRef.current;
+    if (!svg) return;
+    function roue(e) {
+      e.preventDefault();
+      const box = svg.getBoundingClientRect();
+      zoomer(
+        Math.exp(-e.deltaY * 0.0015),
+        (e.clientX - box.left) / box.width,
+        (e.clientY - box.top) / box.height,
+      );
+    }
+    svg.addEventListener("wheel", roue, { passive: false });
+    return () => svg.removeEventListener("wheel", roue);
+  }, [plan.width, plan.height]);
   function pick(p) {
     setError("");
     setPoints((prev) =>
@@ -107,6 +136,87 @@ export function PlanEditor({ plan, onChange, adresse }) {
     setPoints([]);
     setError("");
   }
+  function zoomer(facteur, fx, fy) {
+    setView((v) => zoomerVue(v, facteur, fx, fy, plan.width, plan.height));
+  }
+  const ecart = (pts) =>
+    Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  // Un doigt pose un point, deux doigts zooment, un glissement déplace la vue
+  // dès qu'on est zoomé (le seuil de 4 px distingue un appui d'un geste).
+  function commencerGeste(e) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const g = geste.current;
+    g.points.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (g.points.size === 1) {
+      g.depart = { x: e.clientX, y: e.clientY };
+      g.bouge = false;
+    } else {
+      g.depart = null;
+      g.bouge = true;
+      g.distance = ecart([...g.points.values()]);
+    }
+  }
+  function suivreGeste(e) {
+    const g = geste.current,
+      avant = g.points.get(e.pointerId);
+    if (!avant) return;
+    g.points.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const doigts = [...g.points.values()],
+      box = e.currentTarget.getBoundingClientRect();
+    if (doigts.length === 2) {
+      const d = ecart(doigts);
+      if (g.distance > 0 && d > 0)
+        zoomer(
+          d / g.distance,
+          ((doigts[0].x + doigts[1].x) / 2 - box.left) / box.width,
+          ((doigts[0].y + doigts[1].y) / 2 - box.top) / box.height,
+        );
+      g.distance = d;
+      return;
+    }
+    if (
+      g.depart &&
+      Math.hypot(e.clientX - g.depart.x, e.clientY - g.depart.y) > 4
+    )
+      g.bouge = true;
+    if (!g.bouge || f.z <= 1) return;
+    setView((v) =>
+      deplacerVue(
+        v,
+        (-(e.clientX - avant.x) * f.width) / box.width,
+        (-(e.clientY - avant.y) * f.height) / box.height,
+        plan.width,
+        plan.height,
+      ),
+    );
+  }
+  function finirGeste(e) {
+    const g = geste.current,
+      appui = g.points.size === 1 && !g.bouge;
+    g.points.delete(e.pointerId);
+    if (appui)
+      pick(
+        pointImage(
+          { x: e.clientX, y: e.clientY },
+          e.currentTarget.getBoundingClientRect(),
+          view,
+          plan.width,
+          plan.height,
+        ),
+      );
+    g.depart = null;
+    g.distance = 0;
+    g.bouge = g.points.size > 0;
+  }
+  function annulerGeste(e) {
+    const g = geste.current;
+    g.points.delete(e.pointerId);
+    if (!g.points.size) {
+      g.depart = null;
+      g.distance = 0;
+      g.bouge = false;
+    }
+  }
   // Les repères sont des coordonnées pixel : changer ou retirer le fond les
   // rend faux. On efface donc le tracé, après confirmation s'il existe.
   function viderTrace() {
@@ -138,6 +248,7 @@ export function PlanEditor({ plan, onChange, adresse }) {
     });
     setAddress(plan.adresse || adresse || "");
     setFondOpen(false);
+    setView({ x: 0, y: 0, z: 1 });
     viderTrace();
   }
   // Repérage sur l'orthophoto IGN : l'échelle est connue, donc le tracé se
@@ -177,6 +288,7 @@ export function PlanEditor({ plan, onChange, adresse }) {
         marks: remplace ? [] : plan.marks,
       });
       setFondOpen(false);
+      setView({ x: 0, y: 0, z: 1 });
       viderTrace();
     } catch (e) {
       setError(
@@ -245,6 +357,7 @@ export function PlanEditor({ plan, onChange, adresse }) {
             try {
               const image = await planImage(file);
               onChange({ ...plan, ...image });
+              setView({ x: 0, y: 0, z: 1 });
               setError("");
             } catch (e) {
               setError(e.message);
@@ -298,12 +411,44 @@ export function PlanEditor({ plan, onChange, adresse }) {
             Touche le plan pour placer les points. Au clavier, utilise les
             flèches puis Entrée. Les cotes sont à vérifier sur place.
           </p>
+          <div className="plan-zoom" role="group" aria-label="Zoom du plan">
+            <Button
+              type="button"
+              aria-label="Dézoomer le plan"
+              disabled={f.z <= 1}
+              onClick={() => zoomer(1 / 1.5, 0.5, 0.5)}
+            >
+              −
+            </Button>
+            <span aria-live="polite">{Math.round(f.z * 100)} %</span>
+            <Button
+              type="button"
+              aria-label="Zoomer le plan"
+              disabled={f.z >= ZOOM_MAX}
+              onClick={() => zoomer(1.5, 0.5, 0.5)}
+            >
+              +
+            </Button>
+            <Button
+              type="button"
+              disabled={f.z === 1 && f.x === 0 && f.y === 0}
+              onClick={() => setView({ x: 0, y: 0, z: 1 })}
+            >
+              Ajuster
+            </Button>
+            <small>Pince ou molette pour zoomer, glisse pour déplacer.</small>
+          </div>
           <svg
+            ref={planRef}
             className="roof-plan"
-            viewBox={`0 0 ${plan.width} ${plan.height}`}
+            viewBox={`${f.x} ${f.y} ${f.width} ${f.height}`}
             role="group"
             aria-label="Plan interactif du bâtiment"
             tabIndex={0}
+            onPointerDown={commencerGeste}
+            onPointerMove={suivreGeste}
+            onPointerUp={finirGeste}
+            onPointerCancel={annulerGeste}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
@@ -320,8 +465,8 @@ export function PlanEditor({ plan, onChange, adresse }) {
                 e.preventDefault();
                 const step = e.shiftKey
                   ? 1
-                  : Math.max(1, Math.round(plan.width / 50));
-                setCursor({
+                  : Math.max(1, Math.round(plan.width / f.z / 50));
+                const suivant = {
                   x: Math.max(
                     0,
                     Math.min(plan.width, center.x + dir[0] * step),
@@ -330,19 +475,25 @@ export function PlanEditor({ plan, onChange, adresse }) {
                     0,
                     Math.min(plan.height, center.y + dir[1] * step),
                   ),
-                });
+                };
+                setCursor(suivant);
+                // Si le curseur sort de la vue zoomée, on recentre dessus.
+                if (
+                  suivant.x < f.x ||
+                  suivant.x > f.x + f.width ||
+                  suivant.y < f.y ||
+                  suivant.y > f.y + f.height
+                )
+                  setView((v) =>
+                    deplacerVue(
+                      v,
+                      suivant.x - (f.x + f.width / 2),
+                      suivant.y - (f.y + f.height / 2),
+                      plan.width,
+                      plan.height,
+                    ),
+                  );
               }
-            }}
-            onClick={(e) => {
-              const box = e.currentTarget.getBoundingClientRect();
-              pick({
-                x: Math.round(
-                  ((e.clientX - box.left) / box.width) * plan.width,
-                ),
-                y: Math.round(
-                  ((e.clientY - box.top) / box.height) * plan.height,
-                ),
-              });
             }}
           >
             <image href={plan.image} width={plan.width} height={plan.height} />
