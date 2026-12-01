@@ -53,7 +53,7 @@ export async function planImage(file, max = 1800) {
 export function PlanEditor({ plan, onChange, adresse }) {
   const [address, setAddress] = useState(plan.adresse || adresse || ""),
     [ortho, setOrtho] = useState(false),
-    [fondOpen, setFondOpen] = useState(false);
+    [fondOpen, setFondOpen] = useState(true);
   const [kind, setKind] = useState("point"),
     [points, setPoints] = useState([]),
     [enchainer, setEnchainer] = useState(false),
@@ -483,15 +483,8 @@ export function PlanEditor({ plan, onChange, adresse }) {
       ) : (
         <>
           <div className="plan-basemap">
-            <b>Fond du plan</b>
+            <b>Fond du plan : carte IGN ou plan importé</b>
             <div className="actions">
-              <Button
-                type="button"
-                aria-expanded={fondOpen}
-                onClick={() => setFondOpen((v) => !v)}
-              >
-                {fondOpen ? "Fermer" : "Changer de fond"}
-              </Button>
               <Button type="button" onClick={retirerFond}>
                 Retirer le fond
               </Button>
@@ -523,7 +516,7 @@ export function PlanEditor({ plan, onChange, adresse }) {
               </div>
             )}
           </div>
-          {fondOpen && orthoBox}
+          {orthoBox}
           <Field
             required
             label="Source du plan et attribution"

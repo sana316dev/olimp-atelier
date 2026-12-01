@@ -2276,6 +2276,9 @@ dialog::backdrop {
 .plan-angles .btn { padding-inline:10px; }
 .plan-angles .btn[aria-pressed="true"] { background:#fae3cf; outline:2px solid #8e431d; outline-offset:-2px; }
 .plan-hors { font-style:normal; font-size:.82em; color:#8e431d; border:1px solid #d2b7a2; border-radius:.4rem; padding:0 .3rem; }
+.pro-parcours { display:flex; flex-wrap:wrap; gap:.4rem; list-style:none; padding:0; margin:0 0 .8rem; }
+.pro-parcours li { display:flex; align-items:center; gap:.4rem; border:1px solid var(--border); border-radius:999px; padding:.3rem .7rem; font-size:.82rem; color:var(--muted); }
+.pro-parcours b { display:grid; place-items:center; width:1.35rem; height:1.35rem; border-radius:50%; background:#fae3cf; color:#8e431d; font-size:.75rem; }
 .pro-tabs { display:flex; flex-wrap:wrap; gap:.4rem; margin-block:.8rem 0; }
 .pro-tabs .tab { border:1px solid #c8b9a7; background:#fff9; color:#292521; border-radius:.55rem .55rem 0 0; padding:.45rem .8rem; cursor:pointer; }
 .pro-tabs .tab.actif { background:#fdf3ea; border-bottom-color:#fdf3ea; font-weight:600; outline:2px solid #8e431d; outline-offset:-2px; }

@@ -409,6 +409,20 @@ function EditVisit({ initial, data, save, job, close }) {
             ajouter.
           </p>
         )}
+        <ol className="pro-parcours" aria-label="Parcours de la visite">
+          <li>
+            <b>1</b> Site et adresse
+          </li>
+          <li>
+            <b>2</b> Charger la carte IGN
+          </li>
+          <li>
+            <b>3</b> Repères et photos
+          </li>
+          <li>
+            <b>4</b> Aperçu du rapport
+          </li>
+        </ol>
         <div className="pair">
           <Field
             required

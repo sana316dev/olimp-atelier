@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Olimp’Toiture · Atelier — présentation</title>
+    <style>
+      :root {
+        --ink: #14171b;
+        --ink-soft: #1e2227;
+        --paper: #f3eee6;
+        --paper-2: #eae3d8;
+        --text: #1b1d20;
+        --muted: #5c5f63;
+        --accent: #a34c24;
+        --accent-2: #c0653a;
+        --border: #d8d1c6;
+        --sans: "Helvetica Neue", Inter, -apple-system, "Segoe UI", Arial, sans-serif;
+        --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: #0b0d10;
+        font-family: var(--sans);
+        color: var(--text);
+        -webkit-font-smoothing: antialiased;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 28px 0 60px;
+        gap: 26px;
+      }
+      .slide {
+        position: relative;
+        width: 1280px;
+        height: 720px;
+        background: var(--paper);
+        overflow: hidden;
+        border-radius: 20px;
+        padding: 62px 74px 70px;
+        box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45);
+      }
+      .slide.dark { background: var(--ink); color: var(--paper); }
+      .slide.dark .kicker { color: #e0a483; }
+      .slide.dark .lead { color: #c9c3ba; }
+      .kicker {
+        font-size: 12px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--accent);
+        font-weight: 700;
+        margin-bottom: 18px;
+      }
+      h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -0.02em; }
+      h1 { font-size: 66px; line-height: 0.98; }
+      h2 { font-size: 44px; line-height: 1.04; max-width: 900px; }
+      h3 { font-size: 19px; letter-spacing: -0.01em; }
+      .lead {
+        font-size: 19px;
+        line-height: 1.5;
+        color: var(--muted);
+        max-width: 720px;
+        margin: 16px 0 0;
+      }
+      .rule { height: 1px; background: var(--border); margin: 26px 0; }
+      .dark .rule { background: #31363c; }
+      .grid { display: grid; gap: 26px; }
+      .g2 { grid-template-columns: 1fr 1fr; }
+      .g3 { grid-template-columns: repeat(3, 1fr); }
+      .g4 { grid-template-columns: repeat(4, 1fr); }
+      .card {
+        background: #fbf7f0;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 20px 22px;
+      }
+      .dark .card { background: var(--ink-soft); border-color: #2d3238; }
+      .card p { margin: 8px 0 0; font-size: 14.5px; line-height: 1.45; color: var(--muted); }
+      .dark .card p { color: #b8b3ab; }
+      .num {
+        font-family: var(--serif);
+        font-size: 40px;
+        color: var(--accent);
+        line-height: 1;
+      }
+      figure { margin: 0; }
+      .shot {
+        width: 100%;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        display: block;
+        box-shadow: 0 12px 30px rgba(20, 23, 27, 0.12);
+      }
+      .dark .shot { border-color: #333940; }
+      figcaption {
+        font-size: 12.5px;
+        color: var(--muted);
+        margin-top: 10px;
+        letter-spacing: 0.01em;
+      }
+      .dark figcaption { color: #9aa0a7; }
+      .phone {
+        width: auto;
+        max-height: 428px;
+        border-radius: 26px;
+        border: 8px solid #1b1e22;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+        display: block;
+        background: #000;
+      }
+      .photos { display: flex; gap: 46px; align-items: flex-start; margin-top: 18px; }
+      .photos ul.clean li { font-size: 14.5px; margin-bottom: 8px; }
+      .cover-title { margin-top: 52px; }
+      .cover-title h1 { font-size: 62px; }
+      ul.clean { list-style: none; padding: 0; margin: 0; }
+      ul.clean li {
+        position: relative;
+        padding-left: 18px;
+        margin-bottom: 10px;
+        font-size: 15.5px;
+        line-height: 1.45;
+        color: var(--muted);
+      }
+      ul.clean li::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 8px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      .dark ul.clean li { color: #bdb8b0; }
+      footer {
+        position: absolute;
+        left: 74px;
+        right: 74px;
+        bottom: 26px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 11.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8b8f95;
+      }
+      .brandmark { display: flex; align-items: center; gap: 14px; }
+      .brandmark .glyph {
+        width: 46px;
+        height: 46px;
+        border-radius: 11px;
+        background: linear-gradient(135deg, #c0653a, #7a3419);
+        display: grid;
+        place-items: center;
+        color: #fff;
+        font-weight: 800;
+        font-size: 18px;
+        letter-spacing: -0.03em;
+      }
+      .brandmark b { font-size: 17px; letter-spacing: 0.02em; }
+      .brandmark span { display: block; font-size: 11.5px; color: #9aa0a7; margin-top: 2px; letter-spacing: 0.06em; }
+      .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+      .sw { border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+      .sw i { display: block; height: 74px; }
+      .sw div { padding: 10px 12px; font-size: 12px; background: #fbf7f0; }
+      .sw b { display: block; font-size: 12.5px; }
+      .tag {
+        display: inline-block;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 5px 11px;
+        color: var(--muted);
+      }
+      .dark .tag { border-color: #3a4047; color: #b9b3aa; }
+      .meta { display: flex; gap: 34px; margin-top: 30px; }
+      .meta div b { display: block; font-size: 26px; font-family: var(--serif); }
+      .meta div span { font-size: 12px; color: #9aa0a7; letter-spacing: 0.1em; text-transform: uppercase; }
+      .flow { display: flex; align-items: center; gap: 12px; margin-top: 26px; flex-wrap: wrap; }
+      .flow span {
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 8px 15px;
+        font-size: 13.5px;
+      }
+      .flow i { color: var(--accent); font-style: normal; }
+      .quote {
+        font-family: var(--serif);
+        font-size: 27px;
+        line-height: 1.32;
+        max-width: 800px;
+        color: var(--paper);
+      }
+      .cols { display: grid; grid-template-columns: 1.05fr 1fr; gap: 44px; align-items: start; }
+      .cols.wide { grid-template-columns: 1.35fr 1fr; }
+      @page { size: 1280px 720px; margin: 0; }
+      @media print {
+        body { padding: 0; gap: 0; background: #fff; }
+        .slide { border-radius: 0; box-shadow: none; page-break-after: always; break-after: page; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 01 — Couverture -->
+    <section class="slide dark">
+      <div class="brandmark">
+        <div class="glyph">OT</div>
+        <div><b>OLIMP’TOITURE</b><span>Atelier de couverture · Montbrison</span></div>
+      </div>
+      <div class="cover-title">
+        <div class="kicker">Étude de cas · application de terrain</div>
+        <h1>Le chantier,<br />du toit au devis.</h1>
+        <p class="lead" style="max-width: 760px">
+          L’atelier numérique du couvreur : les dossiers, les relevés sur
+          orthophoto, les photos horodatées, les devis chiffrés et les documents
+          client — dans une seule application, sur le toit comme au bureau.
+        </p>
+      </div>
+      <div class="meta">
+        <div><b>1</b><span>application</span></div>
+        <div><b>5</b><span>modules métier</span></div>
+        <div><b>100 %</b><span>hors ligne</span></div>
+        <div><b>2026</b><span>version démo</span></div>
+      </div>
+      <footer><span>Présentation client — données fictives</span><span>01</span></footer>
+    </section>
+
+    <!-- 02 — Le constat -->
+    <section class="slide">
+      <div class="kicker">01 · Le constat</div>
+      <h2>Le métier tient dans un carnet,<br />les preuves se perdent.</h2>
+      <div class="grid g3" style="margin-top: 40px">
+        <div class="card">
+          <div class="num">01</div>
+          <h3 style="margin-top: 12px">Le relevé se prend mal</h3>
+          <p>
+            Sur le toit, le mètre et le carnet. Les cotes se recopient le soir,
+            avec les erreurs de report et les surfaces approximatives.
+          </p>
+        </div>
+        <div class="card">
+          <div class="num">02</div>
+          <h3 style="margin-top: 12px">Les photos s’éparpillent</h3>
+          <p>
+            Chantier, rue, téléphone, WhatsApp. Impossible de retrouver la photo
+            du lanterneau dont parle le devis, ni de savoir quand elle a été prise.
+          </p>
+        </div>
+        <div class="card">
+          <div class="num">03</div>
+          <h3 style="margin-top: 12px">Le devis se refait</h3>
+          <p>
+            Le client demande la reprise d’un ouvrage : le chiffrage repart de
+            zéro, sans le plan, sans la quantité, sans le prix déjà négocié.
+          </p>
+        </div>
+      </div>
+      <div class="rule"></div>
+      <p class="lead" style="margin-top: 0">
+        L’application ne remplace pas le métier : elle garde la preuve de ce qui
+        a été vu sur le toit, et la rend chiffrable.
+      </p>
+      <footer><span>Olimp’Toiture · Atelier</span><span>02</span></footer>
+    </section>
+
+    <!-- 03 — Les quatre gestes -->
+    <section class="slide dark">
+      <div class="kicker">02 · La réponse</div>
+      <h2>Quatre gestes, du relevé au document.</h2>
+      <div class="grid g4" style="margin-top: 46px">
+        <div class="card">
+          <div class="num">1</div>
+          <h3 style="margin-top: 10px">Repérer</h3>
+          <p>L’adresse pointe le toit sur l’orthophoto IGN. On cadre, on pose les repères.</p>
+        </div>
+        <div class="card">
+          <div class="num">2</div>
+          <h3 style="margin-top: 10px">Métrer</h3>
+          <p>Échelle réelle, longueurs, surfaces, pente : les quantités sortent du plan.</p>
+        </div>
+        <div class="card">
+          <div class="num">3</div>
+          <h3 style="margin-top: 10px">Photographier</h3>
+          <p>La photo se prend sur place, se légende à l’heure et se rattache à l’ouvrage.</p>
+        </div>
+        <div class="card">
+          <div class="num">4</div>
+          <h3 style="margin-top: 10px">Chiffrer</h3>
+          <p>La reprise part au devis avec sa quantité et le prix du catalogue.</p>
+        </div>
+      </div>
+      <div class="flow">
+        <span>Chantier</span><i>→</i><span>Visite</span><i>→</i><span>Plan annoté</span
+        ><i>→</i><span>Devis</span><i>→</i><span>Rapport PDF</span>
+      </div>
+      <footer><span>Du terrain au bureau, sans ressaisie</span><span>03</span></footer>
+    </section>
+
+    <!-- 04 — L'atelier -->
+    <section class="slide">
+      <div class="kicker">03 · L’atelier</div>
+      <h2>Tout le chantier sur un écran.</h2>
+      <div class="cols wide" style="margin-top: 26px">
+        <figure>
+          <img class="shot" src="assets/accueil-1440.jpg" alt="Tableau de bord de l’atelier" />
+          <figcaption>Tableau de bord — chantiers ouverts, encaissements, relances, documents récents.</figcaption>
+        </figure>
+        <div>
+          <ul class="clean">
+            <li><b>Un compteur qui décide</b> : chantiers ouverts, somme à encaisser, relances à faire.</li>
+            <li><b>Documents récents</b> : devis, factures et fins de travaux à portée de clic.</li>
+            <li><b>Commande vocale</b> et ajout de photos depuis l’accueil, gants aux mains.</li>
+            <li><b>Un seul vocabulaire</b> : chantier, client, document, relance — jamais de jargon technique.</li>
+          </ul>
+        </div>
+      </div>
+      <footer><span>Olimp’Toiture · Atelier</span><span>04</span></footer>
+    </section>
+
+    <!-- 05 — Les dossiers -->
+    <section class="slide dark">
+      <div class="kicker">04 · Les dossiers</div>
+      <h2>Un dossier par chantier,<br />du premier appel à la facture.</h2>
+      <div class="cols" style="margin-top: 24px">
+        <figure>
+          <img class="shot" src="assets/chantiers-1440.jpg" alt="Liste des chantiers" />
+          <figcaption>Recherche, filtres par étape, derniers documents.</figcaption>
+        </figure>
+        <figure>
+          <img class="shot" src="assets/fiche-1440.jpg" alt="Fiche chantier" />
+          <figcaption>La fiche : aperçu, photos, devis, rapports, suivi professionnel.</figcaption>
+        </figure>
+      </div>
+      <footer><span>Le dossier contient tout ce qui prouve le travail</span><span>05</span></footer>
+    </section>
+
+    <!-- 06 — Suivi -->
+    <section class="slide">
+      <div class="kicker">05 · Le suivi de chantier</div>
+      <h2>Le toit, cadré et annoté.</h2>
+      <div class="cols wide" style="margin-top: 24px">
+        <figure>
+          <img class="shot" src="assets/suivi-1440.jpg" alt="Formulaire de suivi professionnel" />
+          <figcaption>Une visite, des vues en onglets, un cadrage par angle nommé.</figcaption>
+        </figure>
+        <div>
+          <ul class="clean">
+            <li><b>Orthophoto IGN</b> à 20 cm de résolution, chargée depuis l’adresse du site.</li>
+            <li><b>Trois angles nommés</b> (Nord, Est, Sud) : on change de cadrage, les repères suivent la toiture.</li>
+            <li><b>Aucun repère perdu</b> : ceux qui sortent du cadre restent au dossier et sont signalés.</li>
+            <li><b>Vues en onglets</b>, renommables : « toiture haute », « verrière », « accès ».</li>
+          </ul>
+        </div>
+      </div>
+      <footer><span>Olimp’Toiture · Atelier</span><span>06</span></footer>
+    </section>
+
+    <!-- 07 — Métré -->
+    <section class="slide dark">
+      <div class="kicker">06 · Le métré</div>
+      <h2>Des quantités qui se défendent.</h2>
+      <div class="cols wide" style="margin-top: 24px">
+        <div>
+          <figure>
+            <img class="shot" src="assets/plan-1440.jpg" alt="Plan annoté avec repères" />
+            <figcaption>Repères numérotés, pastille du nombre de photos, surface et pente.</figcaption>
+          </figure>
+        </div>
+        <div>
+          <ul class="clean">
+            <li><b>Échelle réelle</b> depuis l’orthophoto, ou étalonnage sur une cote connue.</li>
+            <li><b>Surface projetée et développée</b> : la pente est prise en compte dans la quantité.</li>
+            <li><b>Total en pied de liste</b> : mètres carrés, mètres linéaires et nombre de repères.</li>
+            <li><b>Barre d’échelle et flèche du nord</b> sur le PDF, calculées depuis l’étalonnage.</li>
+          </ul>
+        </div>
+      </div>
+      <footer><span>Le chiffrage part d’une mesure, pas d’une estimation</span><span>07</span></footer>
+    </section>
+
+    <!-- 08 — Devis -->
+    <section class="slide">
+      <div class="kicker">07 · Le devis</div>
+      <h2>Du repère à la ligne chiffrée.</h2>
+      <div class="cols wide" style="margin-top: 24px">
+        <figure>
+          <img class="shot" src="assets/devis-1440.jpg" alt="Devis du chantier" />
+          <figcaption>Le devis se construit depuis les repères mesurés et le catalogue.</figcaption>
+        </figure>
+        <div>
+          <ul class="clean">
+            <li><b>Quantité par défaut</b> : la mesure du plan, surface développée comprise.</li>
+            <li><b>Prix catalogue</b> : la ligne arrive chiffrée, plus jamais à 0 €.</li>
+            <li><b>Mémoire de prix</b> : un tarif saisi pour un libellé revient la fois suivante.</li>
+            <li><b>Documents liés</b> : devis, factures, avoirs et soldes calculés.</li>
+          </ul>
+        </div>
+      </div>
+      <footer><span>Olimp’Toiture · Atelier</span><span>08</span></footer>
+    </section>
+
+    <!-- 09 — Photos -->
+    <section class="slide dark">
+      <div class="kicker">08 · Les photos</div>
+      <h2>La preuve, prise au bon moment.</h2>
+      <div class="photos">
+        <img class="phone" src="assets/accueil-390.jpg" alt="Application sur téléphone" />
+        <div style="max-width: 640px">
+          <ul class="clean">
+            <li><b>Appareil photo du téléphone</b>, réduction automatique à 1280 px (ou 960 px en mode économique).</li>
+            <li><b>Légende horodatée</b> : « Prise le 01/12/2026 à 08 h 48 », jamais un nom de fichier.</li>
+            <li><b>Rattachement à un ouvrage</b> : la photo apparaît sous son repère dans le rapport.</li>
+            <li><b>Pastille « +n »</b> sur le plan pour distinguer un ouvrage documenté trois fois.</li>
+            <li><b>Quota maîtrisé</b> : poids par vue, compaction à 960 px, export ZIP, retrait des images de l’appareil.</li>
+          </ul>
+        </div>
+      </div>
+      <footer><span>Les photos restent dans l’appareil, jamais sur un serveur tiers</span><span>09</span></footer>
+    </section>
+
+    <!-- 10 — Document client -->
+    <section class="slide">
+      <div class="kicker">09 · Le document client</div>
+      <h2>Un PDF qu’on peut signer.</h2>
+      <div class="cols wide" style="margin-top: 24px">
+        <figure>
+          <img class="shot" src="assets/pdf-page.png" alt="Page de rapport de chantier" />
+          <figcaption>Plan, échelle graphique, boussole, ouvrages mesurés, photos légendées.</figcaption>
+        </figure>
+        <div>
+          <ul class="clean">
+            <li><b>Mise en page A4</b> : en-tête, météo de la visite, accès, points d’attention encadrés.</li>
+            <li><b>Une page par vue</b>, avec le même jeu de repères d’un angle à l’autre.</li>
+            <li><b>Photos sous l’ouvrage</b>, quatre par ligne, légendées.</li>
+            <li><b>Récapitulatif par ouvrage</b> et total des surfaces imprimés.</li>
+          </ul>
+        </div>
+      </div>
+      <footer><span>Olimp’Toiture · Atelier</span><span>10</span></footer>
+    </section>
+
+    <!-- 11 — Charte -->
+    <section class="slide">
+      <div class="kicker">10 · La charte</div>
+      <h2>Une identité de chantier, sobre et lisible.</h2>
+      <div class="swatches" style="margin-top: 30px">
+        <div class="sw"><i style="background:#16191d"></i><div><b>Encre</b>#16191D</div></div>
+        <div class="sw"><i style="background:#86401f"></i><div><b>Terre cuite</b>#86401F</div></div>
+        <div class="sw"><i style="background:#c0653a"></i><div><b>Brique claire</b>#C0653A</div></div>
+        <div class="sw"><i style="background:#efebe3"></i><div><b>Papier</b>#EFEBE3</div></div>
+      </div>
+      <div class="grid g3" style="margin-top: 30px">
+        <div class="card">
+          <h3>Typographie</h3>
+          <p>Une sans-serif système (lisibilité au soleil, aucune police à télécharger) et une serif pour les chiffres clés.</p>
+        </div>
+        <div class="card">
+          <h3>Formes</h3>
+          <p>Cartes à 14 px de rayon, filets fins beige, ombres douces. Aucun dégradé criard, aucune icône décorative.</p>
+        </div>
+        <div class="card">
+          <h3>Ton</h3>
+          <p>Phrases courtes, verbes d’action, chiffres en français (« 1 240 m² »). Jamais de jargon d’assurance.</p>
+        </div>
+      </div>
+      <div class="rule"></div>
+      <p class="lead" style="margin-top: 0">
+        Contraste AA, cibles tactiles de 44 px, focus visibles : la charte est
+        aussi une contrainte d’accessibilité.
+      </p>
+      <footer><span>Système de design</span><span>11</span></footer>
+    </section>
+
+    <!-- 12 — Confiance -->
+    <section class="slide dark">
+      <div class="kicker">11 · Confiance</div>
+      <h2>Les données restent chez le couvreur.</h2>
+      <div class="grid g3" style="margin-top: 36px">
+        <div class="card">
+          <h3>Stockage local</h3>
+          <p>Chantiers, photos et documents vivent dans l’appareil (IndexedDB). Aucun envoi par défaut.</p>
+        </div>
+        <div class="card">
+          <h3>Export maîtrisé</h3>
+          <p>Sauvegarde ZIP (JSON + images), réimportable. Les images identiques ne sont jamais dupliquées.</p>
+        </div>
+        <div class="card">
+          <h3>Accès protégés</h3>
+          <p>Les routes de synchronisation exigent un jeton comparé à temps constant, jamais journalisé.</p>
+        </div>
+        <div class="card">
+          <h3>Hors ligne d’abord</h3>
+          <p>Service worker : l’application s’ouvre sans réseau ; les photos partagées passent par un point d’entrée filtré (50 Mo max).</p>
+        </div>
+        <div class="card">
+          <h3>Mobile réel</h3>
+          <p>390 px testés : barre de navigation repliée, formulaires pleine largeur, boutons de 44 px.</p>
+        </div>
+        <div class="card">
+          <h3>Sobriété</h3>
+          <p>Animations coupées si <i>prefers-reduced-motion</i>, aucune dépendance lourde côté client.</p>
+        </div>
+      </div>
+      <footer><span>Sécurité et vie privée</span><span>12</span></footer>
+    </section>
+
+    <!-- 13 — Suite -->
+    <section class="slide">
+      <div class="kicker">12 · La suite</div>
+      <h2>Ce qui vient ensuite.</h2>
+      <div class="grid g2" style="margin-top: 34px">
+        <div>
+          <ul class="clean">
+            <li><b>Prix fourniture / main-d’œuvre</b> séparés sur la ligne de devis, avec marge calculée.</li>
+            <li><b>Retour plan ↔ devis</b> : cliquer une ligne met en surbrillance son repère.</li>
+            <li><b>File d’attente hors-ligne</b> des photos, avec reprise à la reconnexion.</li>
+          </ul>
+        </div>
+        <div>
+          <ul class="clean">
+            <li><b>Trois angles créés d’un coup</b>, repères déjà repris sur chaque vue.</li>
+            <li><b>Photos WebP</b> à l’import pour alléger encore le stockage.</li>
+            <li><b>Signature client</b> sur le PDF de réception, déjà amorcée dans l’application.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="rule"></div>
+      <div style="display: flex; justify-content: space-between; align-items: flex-end">
+        <div>
+          <h2 style="font-size: 34px">Prêt pour le terrain.</h2>
+          <p class="lead" style="margin-top: 8px">
+            Démonstration : données fictives, aucune information client réelle.
+          </p>
+        </div>
+        <div style="text-align: right">
+          <span class="tag">Étude de cas · portfolio</span>
+          <p style="font-size: 12px; color: #8b8f95; margin-top: 10px">Olimp’Toiture · Atelier — 2026</p>
+        </div>
+      </div>
+      <footer><span>Olimp’Toiture · Atelier</span><span>13</span></footer>
+    </section>
+  </body>
+</html>
