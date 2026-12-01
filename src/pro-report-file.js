@@ -64,6 +64,25 @@ export function proReportFile(report, example = false) {
     text(body);
     y += 3;
   }
+  // Photo liée à un repère : 40 mm de haut au plus, légende en 8 pt, juste
+  // sous l'ouvrage concerné plutôt qu'en fin de vue.
+  function photoOuvrage(p) {
+    room(48);
+    const ratio = Math.min(86 / p.width, 40 / p.height);
+    pdf.addImage(
+      p.image,
+      "JPEG",
+      17,
+      y,
+      p.width * ratio,
+      p.height * ratio,
+      undefined,
+      "FAST",
+    );
+    y += p.height * ratio + 2;
+    text(p.title, 8);
+    y += 2;
+  }
   function drawPlan(plan, x, top, maxW, maxH, small = false) {
     const scale = Math.min(maxW / plan.width, maxH / plan.height),
       w = plan.width * scale,
@@ -264,11 +283,13 @@ export function proReportFile(report, example = false) {
       );
     if (v.marks.length) {
       text("Ouvrages repérés", 13, true);
-      v.marks.forEach((m) =>
+      v.marks.forEach((m) => {
         text(
           m.number + " · " + m.label + "  /  " + measureText(m, v.reference),
-        ),
-      );
+        );
+        for (const p of (v.photos || []).filter((x) => x.markId === m.id))
+          photoOuvrage(p);
+      });
       text(
         "Pré-métré en projection horizontale. Vérifier les cotes et la pente sur site.",
         9,
@@ -276,6 +297,8 @@ export function proReportFile(report, example = false) {
     }
     block("Constats et travaux", v.notes);
     for (const p of v.photos || []) {
+      // Les photos liées à un ouvrage sont déjà imprimées sous son repère.
+      if (p.markId && v.marks.some((m) => m.id === p.markId)) continue;
       room(20);
       text(p.title || "Photo de chantier", 10, true);
       room(76);

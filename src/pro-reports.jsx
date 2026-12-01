@@ -43,6 +43,26 @@ function EditVisit({ initial, data, save, close }) {
       ...prev,
       views: prev.views.map((v) => (v.id === id ? fn(v) : v)),
     }));
+  // Une photo prise à l'appareil arrive comme un fichier : même réduction et
+  // même stockage que celles de la galerie, quel que soit le format du téléphone.
+  async function addPhotos(v, files) {
+    setBusy(true);
+    setError("");
+    try {
+      const items = await Promise.all(
+        files.map(async (file) => ({
+          ...(await planImage(file)),
+          id: uid(),
+          title: file.name,
+        })),
+      );
+      setView(v.id, (view) => ({ ...view, photos: [...view.photos, ...items] }));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
   async function submit(e) {
     e.preventDefault();
     setError("");
@@ -199,6 +219,24 @@ function EditVisit({ initial, data, save, close }) {
                     }))
                   }
                 />
+                <Field
+                  label="Ouvrage lié à la photo"
+                  options={[
+                    ["", "Vue entière"],
+                    ...v.marks.map((m) => [m.id, m.number + " · " + m.label]),
+                  ]}
+                  value={v.marks.some((m) => m.id === p.markId) ? p.markId : ""}
+                  onChange={(value) =>
+                    setView(v.id, (view) => ({
+                      ...view,
+                      photos: view.photos.map((item) =>
+                        item.id === p.id
+                          ? { ...item, markId: value || undefined }
+                          : item,
+                      ),
+                    }))
+                  }
+                />
                 <Button
                   type="button"
                   onClick={() =>
@@ -213,25 +251,15 @@ function EditVisit({ initial, data, save, close }) {
               </div>
             ))}
             <Files
+              label="Prendre une photo"
+              accept="image/*"
+              capture="environment"
+              onFiles={(files) => addPhotos(v, files)}
+            />
+            <Files
               label="Joindre une photo à cette vue"
               accept="image/jpeg,image/png,image/webp"
-              onFiles={async ([file]) => {
-                setBusy(true);
-                try {
-                  const image = await planImage(file);
-                  setView(v.id, (view) => ({
-                    ...view,
-                    photos: [
-                      ...view.photos,
-                      { ...image, id: uid(), title: file.name },
-                    ],
-                  }));
-                } catch (e) {
-                  setError(e.message);
-                } finally {
-                  setBusy(false);
-                }
-              }}
+              onFiles={(files) => addPhotos(v, files)}
             />
             {draft.views.length > 1 && (
               <Button

@@ -253,7 +253,7 @@ export function Section({ title, action, children }) {
     </section>
   );
 }
-export function Files({ label, onFiles, accept, multiple = false }) {
+export function Files({ label, onFiles, accept, multiple = false, capture }) {
   return (
     <label className="btn upload">
       {accept?.startsWith("image") ? <Camera size={17} /> : <Plus size={17} />}{" "}
@@ -263,6 +263,7 @@ export function Files({ label, onFiles, accept, multiple = false }) {
         type="file"
         multiple={multiple}
         accept={accept}
+        capture={capture}
         onChange={async (e) => {
           const files = [...e.target.files];
           e.target.value = "";

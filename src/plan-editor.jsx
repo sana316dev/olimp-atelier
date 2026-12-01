@@ -53,6 +53,13 @@ export function PlanEditor({ plan, onChange, adresse }) {
     [loading, setLoading] = useState(false),
     [view, setView] = useState({ x: 0, y: 0, z: 1 });
   const planRef = useRef(null);
+  // L'adresse du site est souvent saisie après l'ouverture de la vue : tant
+  // que le champ d'orthophoto n'a pas été modifié à la main, il la suit. Un
+  // plan déjà étalonné garde son adresse propre.
+  const addressManuel = useRef(Boolean(plan.adresse));
+  useEffect(() => {
+    if (!addressManuel.current) setAddress(adresse || "");
+  }, [adresse]);
   const geste = useRef({
     points: new Map(),
     distance: 0,
@@ -311,7 +318,10 @@ export function PlanEditor({ plan, onChange, adresse }) {
         label="Repérer le toit d'une adresse (orthophoto IGN)"
         placeholder="21 rue des Meuniers, Montbrison"
         value={address}
-        onChange={setAddress}
+        onChange={(v) => {
+          addressManuel.current = true;
+          setAddress(v);
+        }}
       />
       <Button
         type="button"
