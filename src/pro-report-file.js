@@ -1,5 +1,12 @@
 import { jsPDF } from "jspdf";
-import { measureText, markColors } from "./roof-measure";
+import { measureText, metresPerPixel, markColors } from "./roof-measure";
+import {
+  barreEchelle,
+  formatMetres,
+  libelleNord,
+  orientationNord,
+  pointeNord,
+} from "./plan-echelle";
 import { TEMPS, cardinal, mesure } from "./weather";
 import mark from "../assets/sceau.png";
 
@@ -82,7 +89,76 @@ export function proReportFile(report, example = false) {
         align: "center",
       });
     }
-    return h;
+    // Une barre d'échelle et une flèche du nord se lisent sans règle : elles
+    // restent justes même si le plan est réduit ou photocopié.
+    return h + (small ? 0 : drawReperes(plan, left, top + h + 4, w, scale));
+  }
+  function drawReperes(plan, left, top, width, mmParPixel) {
+    const bar = barreEchelle(metresPerPixel(plan.reference), mmParPixel);
+    // L'orthophoto IGN est orientée au nord par construction ; un plan importé
+    // ne reçoit de flèche que si son orientation a été indiquée.
+    const nord = plan.echelleAuto ? 0 : orientationNord(plan.orientation);
+    if (!bar && nord === null) return 0;
+    pdf.setDrawColor("#352824");
+    pdf.setLineWidth(0.25);
+    pdf.setFont("helvetica", "normal");
+    pdf.setTextColor("#625654");
+    if (bar) {
+      const demi = bar.mm / 2;
+      pdf.setFillColor("#352824");
+      pdf.rect(left, top, demi, 2, "F");
+      pdf.setFillColor("#ffffff");
+      pdf.rect(left + demi, top, demi, 2, "F");
+      pdf.rect(left, top, bar.mm, 2, "S");
+      pdf.setFontSize(6.5);
+      pdf.text(formatMetres(0), left, top + 5.2, { align: "left" });
+      pdf.text(formatMetres(bar.demi), left + demi, top + 5.2, {
+        align: "center",
+      });
+      pdf.text(formatMetres(bar.metres), left + bar.mm, top + 5.2, {
+        align: "right",
+      });
+    }
+    if (nord !== null) {
+      const cx = left + width - 9,
+        cy = top + 4.8,
+        pointe = pointeNord(nord, 4),
+        tx = cx + pointe.x,
+        ty = cy + pointe.y,
+        rad = ((nord - 90) * Math.PI) / 180,
+        ux = Math.cos(rad),
+        uy = Math.sin(rad),
+        base = 3,
+        demi = 1.35;
+      // Cercle fin : la flèche se lit comme un nord de carte, même réduite.
+      pdf.setLineWidth(0.2);
+      pdf.circle(cx, cy, 4.6, "S");
+      pdf.setFillColor("#352824");
+      pdf.triangle(
+        tx,
+        ty,
+        tx - ux * base - uy * demi,
+        ty - uy * base + ux * demi,
+        tx - ux * base + uy * demi,
+        ty - uy * base - ux * demi,
+        "F",
+      );
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(6.5);
+      pdf.text("N", tx + ux * 2.3, ty + uy * 2.3, {
+        align: "center",
+        baseline: "middle",
+      });
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(6);
+      pdf.setTextColor("#625654");
+      // À gauche de la boussole, sur la ligne des cotes : la légende reste
+      // au-dessus du texte de source qui suit le plan.
+      pdf.text(libelleNord(nord), left + width - 15.6, top + 9.6, {
+        align: "right",
+      });
+    }
+    return 12;
   }
   header();
   text(report.site, 23, true);
@@ -149,7 +225,8 @@ export function proReportFile(report, example = false) {
     text(v.building, 19, true);
     text("Vue " + (i + 1) + " · " + v.title, 13, true);
     if (v.image) {
-      room(106);
+      // 88 mm d'image + 4 mm de marge + 14 mm d'échelle et de nord.
+      room(112);
       y += drawPlan(v, 17, y, 176, 88) + 5;
       // Attribution juste sous l'image : la mention brûlée dans l'orthophoto
       // devient trop petite une fois la vue réduite à la largeur de la page.
@@ -176,6 +253,13 @@ export function proReportFile(report, example = false) {
         "Échelle établie sur une distance horizontale de " +
           String(v.reference.metres).replace(".", ",") +
           " m.",
+        9,
+      );
+    if (!v.echelleAuto && orientationNord(v.orientation) !== null)
+      text(
+        "Orientation du plan : " +
+          libelleNord(v.orientation) +
+          " (degrés dans le sens horaire depuis le haut de l’image).",
         9,
       );
     if (v.marks.length) {

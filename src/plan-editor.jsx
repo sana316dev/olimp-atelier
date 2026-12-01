@@ -245,6 +245,7 @@ export function PlanEditor({ plan, onChange, adresse }) {
       source: "",
       reference: null,
       echelleAuto: undefined,
+      orientation: undefined,
       marks: [],
     });
     setAddress(plan.adresse || adresse || "");
@@ -286,6 +287,7 @@ export function PlanEditor({ plan, onChange, adresse }) {
           metres: Number(metres.toFixed(1)),
         },
         echelleAuto: true,
+        orientation: undefined,
         marks: remplace ? [] : plan.marks,
       });
       setFondOpen(false);
@@ -393,6 +395,33 @@ export function PlanEditor({ plan, onChange, adresse }) {
             value={plan.source}
             onChange={(v) => change("source", v)}
           />
+          {!plan.echelleAuto && (
+            <>
+              <Field
+                label="Orientation du nord (° dans le sens horaire depuis le haut)"
+                type="number"
+                min="0"
+                max="359"
+                step="1"
+                value={plan.orientation ?? ""}
+                onChange={(v) => {
+                  const texte = String(v).trim().replace(",", "."),
+                    n = Number(texte);
+                  change(
+                    "orientation",
+                    texte === "" || !Number.isFinite(n)
+                      ? undefined
+                      : ((Math.round(n) % 360) + 360) % 360,
+                  );
+                }}
+              />
+              <small>
+                À indiquer si le nord figure sur le plan importé : la flèche
+                suit cet angle dans le PDF. Laisse vide si l’orientation est
+                inconnue, la flèche est alors omise plutôt qu’inventée.
+              </small>
+            </>
+          )}
           <Field
             label="Outil de tracé"
             options={[
