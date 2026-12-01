@@ -65,10 +65,11 @@ export function PlanEditor({ plan, onChange, adresse }) {
   const f = fenetre(view, plan.width || 1, plan.height || 1);
   // Le curseur clavier part du centre de la vue : après un zoom, le centre de
   // l'image peut être hors écran et Entrée poserait un point invisible.
-  const center = cursor || {
+  const viseur = {
     x: Math.round(f.x + f.width / 2),
     y: Math.round(f.y + f.height / 2),
   };
+  const center = cursor || viseur;
   useEffect(() => {
     const svg = planRef.current;
     if (!svg) return;
@@ -436,11 +437,20 @@ export function PlanEditor({ plan, onChange, adresse }) {
             >
               Ajuster
             </Button>
-            <small>Pince ou molette pour zoomer, glisse pour déplacer.</small>
+            {f.z > 1 && (
+              <Button type="button" onClick={() => pick(viseur)}>
+                Repère ici
+              </Button>
+            )}
+            <small>
+              Zoome pour viser au réticule (pince une fois agrandi, ou molette),
+              puis glisse pour déplacer. À 100 %, le doigt fait défiler la page.
+            </small>
           </div>
           <svg
             ref={planRef}
             className="roof-plan"
+            style={{ touchAction: f.z > 1 ? "none" : "pan-y" }}
             viewBox={`${f.x} ${f.y} ${f.width} ${f.height}`}
             role="group"
             aria-label="Plan interactif du bâtiment"
@@ -560,6 +570,37 @@ export function PlanEditor({ plan, onChange, adresse }) {
                 strokeWidth={radius / 9}
               />
             ))}
+            {f.z > 1 && (
+              <g
+                aria-hidden="true"
+                pointerEvents="none"
+                stroke="#fff"
+                strokeWidth="1.4"
+                style={{ filter: "drop-shadow(0 0 1px rgba(0,0,0,.85))" }}
+              >
+                <line
+                  x1={viseur.x - f.width / 10}
+                  y1={viseur.y}
+                  x2={viseur.x + f.width / 10}
+                  y2={viseur.y}
+                  vectorEffect="non-scaling-stroke"
+                />
+                <line
+                  x1={viseur.x}
+                  y1={viseur.y - f.width / 10}
+                  x2={viseur.x}
+                  y2={viseur.y + f.width / 10}
+                  vectorEffect="non-scaling-stroke"
+                />
+                <circle
+                  cx={viseur.x}
+                  cy={viseur.y}
+                  r={f.width / 45}
+                  fill="none"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </g>
+            )}
             <circle
               className="plan-cursor"
               cx={center.x}
