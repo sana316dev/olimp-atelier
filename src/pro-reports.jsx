@@ -36,6 +36,7 @@ function newVisit(job, client) {
 function EditVisit({ initial, data, save, close }) {
   const [draft, setDraft] = useState(initial),
     [busy, setBusy] = useState(false),
+    [photoBusy, setPhotoBusy] = useState(false),
     [error, setError] = useState("");
   const update = (k, v) => setDraft((prev) => ({ ...prev, [k]: v }));
   const setView = (id, fn) =>
@@ -47,6 +48,7 @@ function EditVisit({ initial, data, save, close }) {
   // même stockage que celles de la galerie, quel que soit le format du téléphone.
   async function addPhotos(v, files) {
     setBusy(true);
+    setPhotoBusy(true);
     setError("");
     try {
       const items = await Promise.all(
@@ -61,6 +63,7 @@ function EditVisit({ initial, data, save, close }) {
       setError(e.message);
     } finally {
       setBusy(false);
+      setPhotoBusy(false);
     }
   }
   async function submit(e) {
@@ -251,9 +254,10 @@ function EditVisit({ initial, data, save, close }) {
               </div>
             ))}
             <Files
-              label="Prendre une photo"
+              label={photoBusy ? "Réduction de la photo…" : "Prendre une photo"}
               accept="image/*"
               capture="environment"
+              disabled={photoBusy}
               onFiles={(files) => addPhotos(v, files)}
             />
             <Files

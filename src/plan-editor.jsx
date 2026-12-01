@@ -554,44 +554,89 @@ export function PlanEditor({ plan, onChange, adresse }) {
                 strokeWidth={radius / 3}
               />
             )}
-            {plan.marks.map((m) => (
-              <g key={m.id}>
-                {m.kind === "area" ? (
-                  <polygon
-                    points={coords(m.points)}
-                    fill={markColors.area}
-                    fillOpacity=".23"
-                    stroke={markColors.area}
-                    strokeWidth={radius / 3}
+            {plan.marks.map((m) => {
+              // La photo liée s'affiche au pied du repère : la pastille photo
+              // reste sous le numéro pour ne pas masquer l'ouvrage.
+              const photo = (plan.photos || []).find(
+                (p) => p.markId === m.id,
+              );
+              const cx = m.points[0].x,
+                cy = m.points[0].y,
+                disque = radius * 3.2;
+              return (
+                <g key={m.id}>
+                  {m.kind === "area" ? (
+                    <polygon
+                      points={coords(m.points)}
+                      fill={markColors.area}
+                      fillOpacity=".23"
+                      stroke={markColors.area}
+                      strokeWidth={radius / 3}
+                    />
+                  ) : (
+                    <polyline
+                      fill="none"
+                      points={coords(m.points)}
+                      stroke={markColors[m.kind]}
+                      strokeWidth={radius / 3}
+                    />
+                  )}
+                  {photo && (
+                    <g pointerEvents="none">
+                      <defs>
+                        <clipPath id={"plan-photo-" + m.id}>
+                          <circle cx={cx} cy={cy} r={disque} />
+                        </clipPath>
+                      </defs>
+                      <image
+                        href={photo.image}
+                        x={cx - disque}
+                        y={cy - disque}
+                        width={disque * 2}
+                        height={disque * 2}
+                        preserveAspectRatio="xMidYMid slice"
+                        clipPath={"url(#plan-photo-" + m.id + ")"}
+                      />
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r={disque}
+                        fill="none"
+                        stroke="white"
+                        strokeWidth={radius / 3}
+                      />
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r={disque}
+                        fill="none"
+                        stroke="#282425"
+                        strokeOpacity=".5"
+                        strokeWidth={radius / 9}
+                      />
+                    </g>
+                  )}
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={radius}
+                    fill={markColors[m.kind]}
+                    stroke="white"
+                    strokeWidth={radius / 8}
                   />
-                ) : (
-                  <polyline
-                    fill="none"
-                    points={coords(m.points)}
-                    stroke={markColors[m.kind]}
-                    strokeWidth={radius / 3}
-                  />
-                )}
-                <circle
-                  cx={m.points[0].x}
-                  cy={m.points[0].y}
-                  r={radius}
-                  fill={markColors[m.kind]}
-                  stroke="white"
-                  strokeWidth={radius / 8}
-                />
-                <text
-                  x={m.points[0].x}
-                  y={m.points[0].y}
-                  dy=".35em"
-                  textAnchor="middle"
-                  fill="white"
-                  fontSize={radius * 1.35}
-                >
-                  {m.number}
-                </text>
-              </g>
-            ))}
+                  <text
+                    x={cx}
+                    y={cy}
+                    dy=".35em"
+                    textAnchor="middle"
+                    fill="white"
+                    fontSize={radius * 1.35}
+                  >
+                    {m.number}
+                  </text>
+                </g>
+              );
+            })}
             <polyline
               fill="none"
               points={coords(points)}
