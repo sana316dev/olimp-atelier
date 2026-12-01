@@ -2259,6 +2259,11 @@ dialog::backdrop {
 .pro-plan { display:grid; gap:.75rem; margin-bottom:.75rem; }
 .ortho-box { display:grid; gap:.5rem; justify-items:start; padding:.85rem; border:1px dashed var(--line); border-radius:.65rem; background:rgba(255,255,255,.45); }
 .ortho-box small { color:var(--muted); line-height:1.45; max-width:52ch; }
+.plan-basemap { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; }
+.plan-basemap>b { font-size:.9rem; }
+.plan-credit { display:block; margin-top:.2rem; font-size:.72rem; line-height:1.4; color:#4d4740; overflow-wrap:anywhere; }
+.plan-slope { display:inline-flex; align-items:center; gap:.25rem; margin-inline:.35rem; font-size:.78rem; color:#4d4740; }
+.plan-slope input { width:4.2rem; padding:.15rem .35rem; border:1px solid #c8c0b5; border-radius:.4rem; background:#fffdf9; font-size:.8rem; }
 .roof-plan { width:100%; height:auto; display:block; background:#282425; border-radius:.6rem; cursor:crosshair; }
 .plan-cursor { display:none; }
 .roof-plan:focus-visible .plan-cursor { display:block; }

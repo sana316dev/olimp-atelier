@@ -67,14 +67,40 @@ export function shapeAmount(kind, points) {
   }
   return Math.abs(doubleArea) / 2;
 }
+const nombre = (value) =>
+  new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 })
+    .format(value)
+    .replace(/[\u202f\u00a0]/g, " ");
+/* Un pan incliné à p % développe sa surface projetée de 1 / cos(arctan(p/100)).
+   C'est une pente de toiture, pas une pente de terrain ; on plafonne la saisie
+   pour qu'une valeur aberrante ne fausse pas le métré. */
+export const PENTE_MAX = 300;
+export function penteFacteur(pente) {
+  const p = Math.min(Number(pente), PENTE_MAX);
+  if (!Number.isFinite(p) || p <= 0) return 1;
+  return 1 / Math.cos(Math.atan(p / 100));
+}
+/** Un champ « pente % » vide ou hors bornes n'ouvre aucun calcul développé. */
+export function penteValide(pente) {
+  const p = Number(pente);
+  return Number.isFinite(p) && p > 0 && p <= PENTE_MAX;
+}
 export function measureText(mark, reference) {
   if (mark.kind === "point") return "Repère";
   const scale = metresPerPixel(reference);
   if (!scale) return "À étalonner";
   const area = mark.kind === "area";
+  const value = shapeAmount(mark.kind, mark.points) * scale ** (area ? 2 : 1);
+  if (!area) return nombre(value) + " m";
   return (
-    new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 })
-      .format(shapeAmount(mark.kind, mark.points) * scale ** (area ? 2 : 1))
-      .replace(/[\u202f\u00a0]/g, " ") + (area ? " m² projetés" : " m")
+    nombre(value) +
+    " m² projetés" +
+    (penteValide(mark.pente)
+      ? " · " +
+        nombre(value * penteFacteur(mark.pente)) +
+        " m² développés (pente " +
+        nombre(Number(mark.pente)) +
+        " %)"
+      : "")
   );
 }

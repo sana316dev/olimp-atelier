@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import { Button, Field, Files, readAttachment } from "./ui";
 import {
+  PENTE_MAX,
   measureKinds,
   markColors,
   measureText,
   metresPerPixel,
+  penteValide,
   shapeAmount,
 } from "./roof-measure";
 import { uid } from "./model";
@@ -37,12 +39,14 @@ export async function planImage(file) {
 }
 
 export function PlanEditor({ plan, onChange, adresse }) {
-  const [address, setAddress] = useState(adresse || plan.adresse || ""),
-    [ortho, setOrtho] = useState(false);
+  const [address, setAddress] = useState(plan.adresse || adresse || ""),
+    [ortho, setOrtho] = useState(false),
+    [fondOpen, setFondOpen] = useState(false);
   const [kind, setKind] = useState("point"),
     [points, setPoints] = useState([]),
     [label, setLabel] = useState(""),
     [length, setLength] = useState(""),
+    [pente, setPente] = useState(""),
     [error, setError] = useState(""),
     [cursor, setCursor] = useState(null),
     [loading, setLoading] = useState(false);
@@ -74,20 +78,74 @@ export function PlanEditor({ plan, onChange, adresse }) {
         return setError(
           "Nomme l’ouvrage et vérifie le tracé. Une surface demande au moins trois sommets et un contour sans croisement.",
         );
+      if (
+        kind === "area" &&
+        pente.trim() &&
+        !penteValide(pente.replace(",", "."))
+      )
+        return setError(
+          "Indique une pente entre 0 et " +
+            PENTE_MAX +
+            " %, ou laisse le champ vide.",
+        );
       const n = Math.max(0, ...plan.marks.map((m) => m.number)) + 1;
       change("marks", [
         ...plan.marks,
-        { id: uid(), number: n, kind, label: label.trim(), points },
+        {
+          id: uid(),
+          number: n,
+          kind,
+          label: label.trim(),
+          points,
+          ...(kind === "area" && pente.trim()
+            ? { pente: Number(pente.replace(",", ".")) }
+            : {}),
+        },
       ]);
       setLabel("");
     }
     setPoints([]);
     setError("");
   }
+  // Les repères sont des coordonnées pixel : changer ou retirer le fond les
+  // rend faux. On efface donc le tracé, après confirmation s'il existe.
+  function viderTrace() {
+    setPoints([]);
+    setCursor(null);
+    setLabel("");
+    setError("");
+  }
+  function confirmerEffacement(action) {
+    if (!plan.marks.length) return true;
+    return confirm(
+      action +
+        " efface le tracé et les " +
+        plan.marks.length +
+        " repère(s) de cette vue : leurs coordonnées pixel n’ont plus de sens. Continuer ?",
+    );
+  }
+  function retirerFond() {
+    if (!confirmerEffacement("Retirer le fond")) return;
+    onChange({
+      ...plan,
+      image: "",
+      width: 0,
+      height: 0,
+      source: "",
+      reference: null,
+      echelleAuto: undefined,
+      marks: [],
+    });
+    setAddress(plan.adresse || adresse || "");
+    setFondOpen(false);
+    viderTrace();
+  }
   // Repérage sur l'orthophoto IGN : l'échelle est connue, donc le tracé se
   // mesure directement en mètres, sans étalonnage manuel.
   async function chargerOrtho() {
     if (ortho || !address.trim()) return;
+    const remplace = Boolean(plan.image);
+    if (remplace && !confirmerEffacement("Remplacer le fond")) return;
     setOrtho(true);
     setError("");
     try {
@@ -116,7 +174,10 @@ export function PlanEditor({ plan, onChange, adresse }) {
           metres: Number(metres.toFixed(1)),
         },
         echelleAuto: true,
+        marks: remplace ? [] : plan.marks,
       });
+      setFondOpen(false);
+      viderTrace();
     } catch (e) {
       setError(
         e.message === "Tuile IGN indisponible"
@@ -129,6 +190,33 @@ export function PlanEditor({ plan, onChange, adresse }) {
   }
   const radius = Math.max(plan.width || 0, plan.height || 0) / 55;
   const coords = (pts) => pts.map((p) => `${p.x},${p.y}`).join(" ");
+  const orthoBox = (
+    <div className="ortho-box">
+      <Field
+        label="Repérer le toit d'une adresse (orthophoto IGN)"
+        placeholder="21 rue des Meuniers, Montbrison"
+        value={address}
+        onChange={setAddress}
+      />
+      <Button
+        type="button"
+        disabled={ortho || loading || !address.trim()}
+        onClick={chargerOrtho}
+      >
+        {ortho
+          ? "Chargement de l’orthophoto…"
+          : plan.image
+            ? "Charger cette orthophoto"
+            : "Charger l’orthophoto"}
+      </Button>
+      <small>
+        Fond BD ORTHO 20 cm de l’IGN, gratuit et sans clé, Licence Ouverte
+        2.0. L’échelle est connue : trace l’emprise, la surface projetée se
+        calcule seule. Vérifie la date de prise de vue avant de t’appuyer
+        dessus.
+      </small>
+    </div>
+  );
   return (
     <div className="pro-plan">
       <div className="pair">
@@ -147,27 +235,7 @@ export function PlanEditor({ plan, onChange, adresse }) {
       </div>
       {!plan.image ? (
         <>
-        <div className="ortho-box">
-          <Field
-            label="Repérer le toit d'une adresse (orthophoto IGN)"
-            placeholder="21 rue des Meuniers, Montbrison"
-            value={address}
-            onChange={setAddress}
-          />
-          <Button
-            type="button"
-            disabled={ortho || loading || !address.trim()}
-            onClick={chargerOrtho}
-          >
-            {ortho ? "Chargement de l’orthophoto…" : "Charger l’orthophoto"}
-          </Button>
-          <small>
-            Fond BD ORTHO 20 cm de l’IGN, gratuit et sans clé, Licence
-            Ouverte 2.0. L’échelle est connue : trace l’emprise, la surface
-            projetée se calcule seule. Vérifie la date de prise de vue avant
-            de t’appuyer dessus.
-          </small>
-        </div>
+        {orthoBox}
         <Files
           label={loading ? "Lecture du plan…" : "Ou importer un plan autorisé"}
           accept="image/jpeg,image/png,image/webp"
@@ -188,6 +256,22 @@ export function PlanEditor({ plan, onChange, adresse }) {
         </>
       ) : (
         <>
+          <div className="plan-basemap">
+            <b>Fond du plan</b>
+            <div className="actions">
+              <Button
+                type="button"
+                aria-expanded={fondOpen}
+                onClick={() => setFondOpen((v) => !v)}
+              >
+                {fondOpen ? "Fermer" : "Changer de fond"}
+              </Button>
+              <Button type="button" onClick={retirerFond}>
+                Retirer le fond
+              </Button>
+            </div>
+          </div>
+          {fondOpen && orthoBox}
           <Field
             required
             label="Source du plan et attribution"
@@ -335,6 +419,7 @@ export function PlanEditor({ plan, onChange, adresse }) {
               strokeWidth={radius / 3}
             />
           </svg>
+          {plan.source && <small className="plan-credit">{plan.source}</small>}
           {kind === "scale" ? (
             <Field
               label="Distance horizontale connue (m)"
@@ -352,6 +437,23 @@ export function PlanEditor({ plan, onChange, adresse }) {
               onChange={setLabel}
             />
           )}
+          {kind === "area" && (
+            <>
+              <Field
+                label="Pente du pan (%)"
+                type="number"
+                min="0"
+                max={PENTE_MAX}
+                step="1"
+                value={pente}
+                onChange={setPente}
+              />
+              <small>
+                Relève la pente sur place. Vide ou 0 % pour une toiture plate :
+                la surface développée du pan se déduit de cette pente.
+              </small>
+            </>
+          )}
           <div className="actions">
             <Button
               type="button"
@@ -368,10 +470,10 @@ export function PlanEditor({ plan, onChange, adresse }) {
             <small>
               {plan.echelleAuto
                 ? "Échelle de l’orthophoto · " +
-                  plan.reference.metres +
+                  String(plan.reference.metres).replace(".", ",") +
                   " m sur la largeur de l’image"
                 : "Étalonnage · " +
-                  plan.reference.metres +
+                  String(plan.reference.metres).replace(".", ",") +
                   " m entre les points de référence"}
             </small>
           )}
@@ -382,6 +484,37 @@ export function PlanEditor({ plan, onChange, adresse }) {
                   {m.number} · {m.label}
                 </b>{" "}
                 {measureKinds[m.kind]} · {measureText(m, plan.reference)}{" "}
+                {m.kind === "area" && (
+                  <label className="plan-slope">
+                    Pente
+                    <input
+                      type="number"
+                      min="0"
+                      max={PENTE_MAX}
+                      step="1"
+                      inputMode="decimal"
+                      value={m.pente ?? ""}
+                      aria-label={"Pente du pan " + m.label + " en pour cent"}
+                      onChange={(e) => {
+                        const brut = e.target.value,
+                          valeur =
+                            brut === ""
+                              ? undefined
+                              : Math.min(
+                                  PENTE_MAX,
+                                  Math.max(0, Number(brut)),
+                                );
+                        change(
+                          "marks",
+                          plan.marks.map((x) =>
+                            x.id === m.id ? { ...x, pente: valeur } : x,
+                          ),
+                        );
+                      }}
+                    />
+                    %
+                  </label>
+                )}{" "}
                 <button
                   type="button"
                   aria-label={"Retirer " + m.label}

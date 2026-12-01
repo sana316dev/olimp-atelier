@@ -149,14 +149,32 @@ export function proReportFile(report, example = false) {
     text(v.building, 19, true);
     text("Vue " + (i + 1) + " · " + v.title, 13, true);
     if (v.image) {
-      room(97);
-      y += drawPlan(v, 17, y, 176, 88) + 6;
-      block("Source du plan", v.source);
+      room(106);
+      y += drawPlan(v, 17, y, 176, 88) + 5;
+      // Attribution juste sous l'image : la mention brûlée dans l'orthophoto
+      // devient trop petite une fois la vue réduite à la largeur de la page.
+      if (v.source) {
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(8);
+        pdf.setTextColor("#625654");
+        for (const ligne of pdf.splitTextToSize(
+          ("Source du plan · " + v.source).replace(/[\u202f\u00a0]/g, " "),
+          176,
+        )) {
+          room(5);
+          pdf.setFont("helvetica", "normal");
+          pdf.setFontSize(8);
+          pdf.setTextColor("#625654");
+          pdf.text(ligne, 17, y);
+          y += 3.4;
+        }
+        y += 4;
+      }
     }
     if (v.reference)
       text(
         "Échelle établie sur une distance horizontale de " +
-          v.reference.metres +
+          String(v.reference.metres).replace(".", ",") +
           " m.",
         9,
       );
