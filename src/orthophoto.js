@@ -33,7 +33,9 @@ export const urlTuile = (z, x, y) =>
   BASE + "&TILEMATRIX=" + z + "&TILEROW=" + y + "&TILECOL=" + x;
 
 /** Décrit la mosaïque carrée de tuiles autour d'un point. */
-export function mosaique(lon, lat, { z = ZOOM, cote = 3 } = {}) {
+// Deux tuiles de côté (102 m) : une toiture occupe la vue, au lieu d'un
+// quartier entier où le bâtiment se perd.
+export function mosaique(lon, lat, { z = ZOOM, cote = 2 } = {}) {
   const t = tuileDe(lon, lat, z);
   const cx = Math.floor(t.x),
     cy = Math.floor(t.y),
@@ -71,7 +73,7 @@ function chargerImage(url) {
 }
 
 /** Compose la mosaïque et renvoie une image étalonnée, prête pour l'éditeur. */
-export async function orthophoto({ lon, lat, z = ZOOM, cote = 3 } = {}) {
+export async function orthophoto({ lon, lat, z = ZOOM, cote = 2 } = {}) {
   const plan = mosaique(lon, lat, { z, cote });
   const images = await Promise.all(plan.tuiles.map((t) => chargerImage(t.url)));
   const canvas = document.createElement("canvas");

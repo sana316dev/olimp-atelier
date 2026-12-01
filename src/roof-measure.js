@@ -85,6 +85,50 @@ export function penteValide(pente) {
   const p = Number(pente);
   return Number.isFinite(p) && p > 0 && p <= PENTE_MAX;
 }
+/**
+ * Repères d'une vue après un décalage du cadrage (dx vers l'est, dy vers le
+ * nord, en mètres) : ils restent posés sur la même toiture d'une vue à l'autre.
+ * Un repère entièrement sorti du cadre est abandonné.
+ */
+export function decalerReperes(marks, dx, dy, mpp, largeur, hauteur) {
+  if (!mpp) return marks || [];
+  const px = -dx / mpp,
+    py = dy / mpp;
+  const dedans = (p) =>
+    p.x >= 0 && p.y >= 0 && p.x <= largeur && p.y <= hauteur;
+  return (marks || [])
+    .map((m) => ({
+      ...m,
+      points: m.points.map((p) => ({ x: p.x + px, y: p.y + py })),
+    }))
+    .filter((m) => m.points.some(dedans));
+}
+
+const arrondi = (value) => Math.round(value * 100) / 100;
+
+/** Somme des pans d'une vue : projeté et développé, pour la commande. */
+export function totauxSurfaces(marks, reference) {
+  const scale = metresPerPixel(reference);
+  if (!scale) return null;
+  let projetes = 0,
+    developpes = 0,
+    pans = 0;
+  for (const mark of marks || []) {
+    if (mark.kind !== "area") continue;
+    const aire = shapeAmount("area", mark.points) * scale ** 2;
+    if (!aire) continue;
+    pans += 1;
+    projetes += aire;
+    developpes +=
+      aire * (penteValide(mark.pente) ? penteFacteur(mark.pente) : 1);
+  }
+  if (!pans) return null;
+  return {
+    projetes: arrondi(projetes),
+    developpes: arrondi(developpes),
+    pans,
+  };
+}
 /** Quantité à reporter au devis pour la reprise d'un ouvrage repéré. */
 export function repriseQuantite(mark, reference) {
   if (mark.kind === "point") return { unite: "u", quantite: 1 };

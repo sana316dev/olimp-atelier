@@ -1,5 +1,10 @@
 import { jsPDF } from "jspdf";
-import { measureText, metresPerPixel, markColors } from "./roof-measure";
+import {
+  measureText,
+  metresPerPixel,
+  markColors,
+  totauxSurfaces,
+} from "./roof-measure";
 import {
   barreEchelle,
   formatMetres,
@@ -9,6 +14,11 @@ import {
 } from "./plan-echelle";
 import { TEMPS, cardinal, mesure } from "./weather";
 import mark from "../assets/sceau.png";
+
+const fr = (value) =>
+  new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 })
+    .format(value)
+    .replace(/[\u202f\u00a0]/g, " ");
 
 // A4 site report, separate from the signed reception. Coordinates stay attached to their source view.
 export function proReportFile(report, example = false) {
@@ -262,7 +272,7 @@ export function proReportFile(report, example = false) {
   }
   block("Nature des travaux", report.works);
   block("Accès et contraintes", report.access);
-  block("Observations particulières", report.warning);
+  block("Points d’attention", report.warning);
   for (const [i, v] of report.views.entries()) {
     next();
     text(v.building, 19, true);
@@ -315,6 +325,21 @@ export function proReportFile(report, example = false) {
           (v.photos || []).filter((x) => x.markId === m.id),
         );
       });
+      const totaux = totauxSurfaces(v.marks, v.reference);
+      if (totaux)
+        text(
+          "Total : " +
+            fr(totaux.projetes) +
+            " m² projetés · " +
+            fr(totaux.developpes) +
+            " m² développés (" +
+            totaux.pans +
+            " pan" +
+            (totaux.pans > 1 ? "s" : "") +
+            ")",
+          10,
+          true,
+        );
       text(
         "Pré-métré en projection horizontale. Vérifier les cotes et la pente sur site.",
         9,

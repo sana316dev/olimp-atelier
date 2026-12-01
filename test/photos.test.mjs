@@ -11,7 +11,14 @@ const code = await build({
   write: false,
   format: "esm",
 });
-const { legendePrise, alerteStockage, repriseQuantite } = await import(
+const {
+  legendePrise,
+  alerteStockage,
+  poidsPhotos,
+  repriseQuantite,
+  totauxSurfaces,
+  decalerReperes,
+} = await import(
   "data:text/javascript;base64," +
     Buffer.from(code.outputFiles[0].contents).toString("base64")
 );
@@ -85,6 +92,42 @@ test("La reprise reprend la quantité mesurée du repère", () => {
     unite: "u",
     quantite: 1,
   });
+});
+
+test("Le total additionne les pans et leur surface développée", () => {
+  const marks = [{ ...carre, pente: 25 }, { ...carre, pente: 0 }];
+  assert.deepEqual(totauxSurfaces(marks, reference), {
+    projetes: 200,
+    developpes: 203.08,
+    pans: 2,
+  });
+  assert.equal(
+    totauxSurfaces([{ kind: "point", points: [{ x: 1, y: 1 }] }], reference),
+    null,
+  );
+  assert.equal(totauxSurfaces(marks, null), null);
+});
+
+test("Le poids des photos se déduit de la taille des data URL", () => {
+  assert.equal(
+    poidsPhotos([{ image: "data:image/jpeg;base64," + "A".repeat(4000) }]),
+    3000,
+  );
+  assert.equal(poidsPhotos([]), 0);
+  assert.equal(poidsPhotos([{ image: null }]), 0);
+});
+
+test("Changer d'angle emmène les repères avec la toiture", () => {
+  const marks = [
+    { id: "a", points: [{ x: 256, y: 256 }] },
+    { id: "b", points: [{ x: 400, y: 8 }] },
+  ];
+  const apres = decalerReperes(marks, 20, 0, 0.2, 512, 512);
+  assert.deepEqual(apres[0].points, [{ x: 156, y: 256 }]);
+  assert.equal(apres.length, 2);
+  // Sorti du cadre vers l'ouest, le repère reste au dossier mais quitte la vue.
+  assert.deepEqual(decalerReperes(marks, 120, 0, 0.2, 512, 512), []);
+  assert.equal(decalerReperes(marks, 20, 0, 0, 512, 512).length, 2);
 });
 
 test("Un plan non étalonné ne produit aucune quantité", () => {

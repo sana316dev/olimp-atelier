@@ -2269,6 +2269,12 @@ dialog::backdrop {
 .plan-zoom .btn { min-width:42px; padding-inline:10px; font-size:1rem; }
 .plan-zoom > span { min-width:3.2rem; text-align:center; font-size:.82rem; font-variant-numeric:tabular-nums; color:#4d4740; }
 .plan-zoom small { flex-basis:100%; }
+.case { display:flex; align-items:flex-start; gap:.5rem; font-size:.9rem; color:#4d4740; margin-block:.2rem .6rem; }
+.case input { margin-top:.15rem; accent-color:#8e431d; }
+.plan-shift { display:flex; align-items:center; gap:.25rem; flex-wrap:wrap; margin-block:.35rem; }
+.plan-shift small { flex-basis:100%; }
+.plan-shift .btn { min-width:38px; padding-inline:8px; }
+.plan-total { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-block:.4rem; }
 .plan-cursor { display:none; }
 .roof-plan:focus-visible .plan-cursor { display:block; }
 .plan-legend { padding:0; list-style:none; }.plan-legend li { margin-block:.3rem; }

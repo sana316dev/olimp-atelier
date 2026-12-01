@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Button, Field, Files, readAttachment } from "./ui";
 import {
   PENTE_MAX,
+  decalerReperes,
   measureKinds,
   markColors,
   measureText,
@@ -47,6 +48,7 @@ export function PlanEditor({ plan, onChange, adresse }) {
     [fondOpen, setFondOpen] = useState(false);
   const [kind, setKind] = useState("point"),
     [points, setPoints] = useState([]),
+    [enchainer, setEnchainer] = useState(false),
     [label, setLabel] = useState(""),
     [length, setLength] = useState(""),
     [pente, setPente] = useState(""),
@@ -141,10 +143,28 @@ export function PlanEditor({ plan, onChange, adresse }) {
             : {}),
         },
       ]);
-      setLabel("");
+      // Enchaîner garde le nom pour le repère suivant : cinq translucides
+      // identiques se posent sans retaper l'étiquette à chaque fois.
+      if (!enchainer) setLabel("");
     }
     setPoints([]);
     setError("");
+  }
+  function renumeroter() {
+    if (
+      !confirm(
+        "Renuméroter les " +
+          plan.marks.length +
+          " repères de 1 à " +
+          plan.marks.length +
+          " ? Les numéros déjà cités dans les constats ne suivront pas.",
+      )
+    )
+      return;
+    change(
+      "marks",
+      plan.marks.map((m, i) => ({ ...m, number: i + 1 })),
+    );
   }
   function zoomer(facteur, fx, fy) {
     setView((v) => zoomerVue(v, facteur, fx, fy, plan.width, plan.height));
@@ -297,9 +317,72 @@ export function PlanEditor({ plan, onChange, adresse }) {
         },
         echelleAuto: true,
         orientation: undefined,
+        centre: { lon: point.lon, lat: point.lat },
         marks: remplace ? [] : plan.marks,
       });
       setFondOpen(false);
+      setView({ x: 0, y: 0, z: 1 });
+      viderTrace();
+    } catch (e) {
+      setError(
+        e.message === "Tuile IGN indisponible"
+          ? "Orthophoto IGN indisponible. Réessaie ou importe un plan."
+          : e.message,
+      );
+    } finally {
+      setOrtho(false);
+    }
+  }
+  // L'adresse géocodée désigne souvent la rue, pas le bâtiment : quatre pas de
+  // 20 m permettent de cadrer la toiture sans quitter l'orthophoto.
+  // Changer d'angle : l'orthophoto glisse et les repères glissent avec elle,
+  // pour désigner la même toiture d'un cadrage à l'autre.
+  async function decalerOrtho(dx, dy) {
+    if (!plan.centre || ortho) return;
+    setOrtho(true);
+    setError("");
+    try {
+      const lat = plan.centre.lat + dy / 111320,
+        lon =
+          plan.centre.lon +
+          dx / (111320 * Math.cos((plan.centre.lat * Math.PI) / 180)),
+        photo = await orthophoto({ lon, lat }),
+        metres = photo.width * photo.metresParPixel;
+      const mpp =
+        plan.reference?.metres && plan.width
+          ? plan.reference.metres / plan.width
+          : photo.metresParPixel;
+      const marks = decalerReperes(
+        plan.marks,
+        dx,
+        dy,
+        mpp,
+        photo.width,
+        photo.height,
+      );
+      onChange({
+        ...plan,
+        image: photo.image,
+        width: photo.width,
+        height: photo.height,
+        centre: { lon, lat },
+        source:
+          photo.attribution +
+          " · " +
+          (plan.adresse || address.trim()) +
+          " · " +
+          metres.toFixed(0) +
+          " m de large",
+        reference: {
+          points: [
+            { x: 0, y: Math.round(photo.height / 2) },
+            { x: photo.width, y: Math.round(photo.height / 2) },
+          ],
+          metres: Number(metres.toFixed(1)),
+        },
+        echelleAuto: true,
+        marks,
+      });
       setView({ x: 0, y: 0, z: 1 });
       viderTrace();
     } catch (e) {
@@ -398,6 +481,47 @@ export function PlanEditor({ plan, onChange, adresse }) {
                 Retirer le fond
               </Button>
             </div>
+            {plan.centre && (
+              <div
+                className="plan-shift"
+                role="group"
+                aria-label="Décaler la vue"
+              >
+                <small>Changer d’angle : les repères suivent la toiture</small>
+                <Button
+                  type="button"
+                  aria-label="Décaler la vue vers l’ouest"
+                  disabled={ortho}
+                  onClick={() => decalerOrtho(-20, 0)}
+                >
+                  ←
+                </Button>
+                <Button
+                  type="button"
+                  aria-label="Décaler la vue vers le nord"
+                  disabled={ortho}
+                  onClick={() => decalerOrtho(0, 20)}
+                >
+                  ↑
+                </Button>
+                <Button
+                  type="button"
+                  aria-label="Décaler la vue vers le sud"
+                  disabled={ortho}
+                  onClick={() => decalerOrtho(0, -20)}
+                >
+                  ↓
+                </Button>
+                <Button
+                  type="button"
+                  aria-label="Décaler la vue vers l’est"
+                  disabled={ortho}
+                  onClick={() => decalerOrtho(20, 0)}
+                >
+                  →
+                </Button>
+              </div>
+            )}
           </div>
           {fondOpen && orthoBox}
           <Field
@@ -559,12 +683,15 @@ export function PlanEditor({ plan, onChange, adresse }) {
             {plan.marks.map((m) => {
               // La photo liée s'affiche au pied du repère : la pastille photo
               // reste sous le numéro pour ne pas masquer l'ouvrage.
-              const photo = (plan.photos || []).find(
-                (p) => p.markId === m.id,
-              );
+              const photos = (plan.photos || []).filter(
+                  (p) => p.markId === m.id,
+                ),
+                photo = photos[0];
               const cx = m.points[0].x,
                 cy = m.points[0].y,
-                disque = radius * 3.2;
+                // Jamais moins de ~28 px à l'écran, même à 100 % sur téléphone :
+                // la vue fait f.width pixels image sur ~284 px de large.
+                disque = Math.max(radius * 3.2, f.width / 20);
               return (
                 <g key={m.id}>
                   {m.kind === "area" ? (
@@ -636,6 +763,28 @@ export function PlanEditor({ plan, onChange, adresse }) {
                   >
                     {m.number}
                   </text>
+                  {photos.length > 1 && (
+                    <g pointerEvents="none">
+                      <circle
+                        cx={cx + disque * 0.72}
+                        cy={cy - disque * 0.72}
+                        r={radius * 0.95}
+                        fill="#282425"
+                        stroke="white"
+                        strokeWidth={radius / 7}
+                      />
+                      <text
+                        x={cx + disque * 0.72}
+                        y={cy - disque * 0.72}
+                        dy=".35em"
+                        textAnchor="middle"
+                        fill="white"
+                        fontSize={radius * 1.05}
+                      >
+                        {photos.length}
+                      </text>
+                    </g>
+                  )}
                 </g>
               );
             })}
@@ -744,6 +893,16 @@ export function PlanEditor({ plan, onChange, adresse }) {
               {kind === "scale" ? "Appliquer l’échelle" : "Ajouter le repère"}
             </Button>
           </div>
+          {kind !== "scale" && (
+            <label className="case">
+              <input
+                type="checkbox"
+                checked={enchainer}
+                onChange={(e) => setEnchainer(e.target.checked)}
+              />{" "}
+              Enchaîner : garder le nom pour le repère suivant
+            </label>
+          )}
           {plan.reference && (
             <small>
               {plan.echelleAuto
@@ -754,6 +913,11 @@ export function PlanEditor({ plan, onChange, adresse }) {
                   String(plan.reference.metres).replace(".", ",") +
                   " m entre les points de référence"}
             </small>
+          )}
+          {plan.marks.length > 1 && (
+            <Button type="button" onClick={renumeroter}>
+              Renuméroter les repères
+            </Button>
           )}
           <ol className="plan-legend">
             {plan.marks.map((m) => (

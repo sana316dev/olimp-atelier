@@ -14,6 +14,19 @@ export function legendePrise(date = new Date()) {
   );
 }
 
+/** Poids approximatif des photos d'une vue, en octets (data URL base64). */
+export function poidsPhotos(photos) {
+  let octets = 0;
+  for (const photo of photos || []) {
+    const data = photo?.image;
+    if (typeof data !== "string") continue;
+    const virgule = data.indexOf(",");
+    if (virgule < 0) continue;
+    octets += Math.round(((data.length - virgule - 1) * 3) / 4);
+  }
+  return octets;
+}
+
 /** usage et quota en octets, tels que fournis par navigator.storage.estimate(). */
 export function alerteStockage(usage, quota, seuil = 0.8) {
   if (!(quota > 0) || !Number.isFinite(usage) || usage < 0) return null;

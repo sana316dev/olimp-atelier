@@ -1,13 +1,57 @@
 import React, { useEffect, useState } from "react";
 import { ClipboardList, Eye, Plus } from "lucide-react";
 import { Button, Field, Files, Modal, Section } from "./ui";
-import { uid, today, dateFr, line, put, quoteBlank } from "./model";
-import { legendePrise, alerteStockage } from "./photo-legende";
-import { repriseQuantite } from "./roof-measure";
+import { uid, today, dateFr, line, parseLines, put, quoteBlank } from "./model";
+import { legendePrise, alerteStockage, poidsPhotos } from "./photo-legende";
+import { repriseQuantite, totauxSurfaces } from "./roof-measure";
+import { download } from "./vault";
 import { PlanEditor, planImage } from "./plan-editor";
 import { proReportFile } from "./pro-report-file";
 import { PdfPreview } from "./pdf-preview";
 import { TEMPS, cardinal, lireMeteo, mesure } from "./weather";
+
+const fr = (value) =>
+  new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 })
+    .format(value)
+    .replace(/[\u202f\u00a0]/g, " ");
+const enMo = (octets) => (octets / 1048576).toFixed(1).replace(".", ",") + " Mo";
+
+// Ré-encode une photo déjà stockée : même cadrage, moins de pixels.
+async function reduirePhoto(photo, max) {
+  const img = new Image();
+  img.src = photo.image;
+  await img.decode();
+  if (Math.max(img.naturalWidth, img.naturalHeight) <= max) return photo;
+  const ratio = max / Math.max(img.naturalWidth, img.naturalHeight);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(img.naturalWidth * ratio));
+  canvas.height = Math.max(1, Math.round(img.naturalHeight * ratio));
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  return {
+    ...photo,
+    image: canvas.toDataURL("image/jpeg", 0.8),
+    width: canvas.width,
+    height: canvas.height,
+  };
+}
+
+// Total des pans d'une vue, avec le bouton qui le chiffre au devis.
+function TotalPans({ v, busy, ajouter }) {
+  const totaux = totauxSurfaces(v.marks, v.reference);
+  if (!totaux) return null;
+  return (
+    <p className="plan-total">
+      Total :{" "}
+      <b>
+        {fr(totaux.projetes)} m² projetés · {fr(totaux.developpes)} m²
+        développés
+      </b>{" "}
+      <Button type="button" disabled={busy} onClick={() => ajouter(totaux)}>
+        Chiffrer le total
+      </Button>
+    </p>
+  );
+}
 
 const newView = () => ({
   id: uid(),
@@ -57,6 +101,18 @@ function EditVisit({ initial, data, save, job, close }) {
     }));
   // Une photo prise à l'appareil arrive comme un fichier : même réduction et
   // même stockage que celles de la galerie, quel que soit le format du téléphone.
+  // Le catalogue fournit la désignation, l'unité et le prix quand il connaît
+  // l'ouvrage ; sinon la ligne garde le libellé du repère, prix à saisir.
+  function ligneReprise(designation, unite, quantite) {
+    const [propose] = parseLines(designation, data.catalog || []);
+    return {
+      ...line(propose),
+      designation: propose?.designation || designation,
+      unite,
+      quantite,
+      prixUnitaireHT: propose?.prixUnitaireHT || "",
+    };
+  }
   // Pont avec le devis : la reprise d'un ouvrage repéré devient une ligne
   // chiffrable, avec la quantité mesurée sur le plan (surface développée si la
   // pente est renseignée).
@@ -75,10 +131,11 @@ function EditVisit({ initial, data, save, job, close }) {
       const brouillon = docs.find(
         (d) => d.kind === "devis" && d.jobId === job.id && d.statut === "brouillon",
       );
-      const ligne = {
-        ...line({ designation: marque.label, unite: quantite.unite }),
-        quantite: quantite.quantite,
-      };
+      const ligne = ligneReprise(
+        marque.label,
+        quantite.unite,
+        quantite.quantite,
+      );
       const doc = brouillon
         ? { ...brouillon, lignes: [...brouillon.lignes, ligne] }
         : { ...quoteBlank(job), lignes: [ligne] };
@@ -93,13 +150,104 @@ function EditVisit({ initial, data, save, job, close }) {
           String(quantite.quantite).replace(".", ",") +
           " " +
           quantite.unite +
-          ".",
+          (ligne.prixUnitaireHT
+            ? " à " +
+              String(ligne.prixUnitaireHT).replace(".", ",") +
+              " €/" +
+              ligne.unite +
+              "."
+            : " (prix à renseigner)."),
       );
     } catch (e) {
       setError(e.message);
     } finally {
       setBusy(false);
     }
+  }
+  // Le total des pans part au devis comme une seule ligne, quantité par
+  // défaut : c'est ce qui sert à commander les matériaux.
+  async function ajouterTotalDevis(v, totaux) {
+    const quantite = totaux.developpes || totaux.projetes;
+    if (!quantite) return;
+    setBusy(true);
+    setError("");
+    try {
+      const docs = data.docs || [];
+      const brouillon = docs.find(
+        (d) => d.kind === "devis" && d.jobId === job.id && d.statut === "brouillon",
+      );
+      const ligne = ligneReprise(
+        "Reprise de couverture — total des pans",
+        "m²",
+        quantite,
+      );
+      const doc = brouillon
+        ? { ...brouillon, lignes: [...brouillon.lignes, ligne] }
+        : { ...quoteBlank(job), lignes: [ligne] };
+      await save({ ...data, docs: put(docs, doc) });
+      setDevisMsg(
+        "Total de " +
+          fr(quantite) +
+          " m² ajouté au " +
+          (brouillon ? "brouillon " : "devis ") +
+          doc.numero +
+          (ligne.prixUnitaireHT
+            ? " à " +
+              String(ligne.prixUnitaireHT).replace(".", ",") +
+              " €/m²."
+            : " (prix à renseigner)."),
+      );
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  // Ré-encode les photos existantes à 960 px pour rendre du quota.
+  async function compacter(v) {
+    if (!v.photos?.length) return;
+    setBusy(true);
+    setPhotoBusy(true);
+    try {
+      const photos = await Promise.all(
+        v.photos.map((p) => reduirePhoto(p, 960)),
+      );
+      setView(v.id, (view) => ({ ...view, photos }));
+      setDevisMsg("Photos compactées à 960 px.");
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+      setPhotoBusy(false);
+    }
+  }
+  // Export du suivi complet (repères, légendes et images) en un fichier JSON.
+  function exporter(v) {
+    const nom =
+      "suivi-" +
+      (v.building || "chantier")
+        .normalize("NFD")
+        .replace(/[^a-z0-9]+/gi, "-")
+        .replace(/^-+|-+$/g, "")
+        .toLowerCase();
+    const blob = new Blob(
+      [JSON.stringify({ version: 1, visite: v }, null, 2)],
+      { type: "application/json" },
+    );
+    download(blob, nom + ".json", "application/json");
+  }
+  function purger(v) {
+    if (!v.photos?.length) return;
+    if (
+      !confirm(
+        "Retirer les " +
+          v.photos.length +
+          " photo(s) de cet appareil ? Les repères restent, mais les photos liées seront perdues. Exporte le suivi avant si tu veux les garder.",
+      )
+    )
+      return;
+    setView(v.id, (view) => ({ ...view, photos: [] }));
+    setDevisMsg("Photos retirées de cet appareil.");
   }
   async function addPhotos(v, files) {
     setBusy(true);
@@ -108,7 +256,7 @@ function EditVisit({ initial, data, save, job, close }) {
     try {
       const items = await Promise.all(
         files.map(async (file) => ({
-          ...(await planImage(file, 1280)),
+          ...(await planImage(file, v.photoEconomique ? 960 : 1280)),
           id: uid(),
           title: legendePrise(),
         })),
@@ -140,6 +288,9 @@ function EditVisit({ initial, data, save, job, close }) {
       setBusy(false);
     }
   }
+  const octetsPhotos = poidsPhotos(
+    draft.views.flatMap((v) => v.photos || []),
+  );
   return (
     <Modal
       title="Suivi de chantier professionnel"
@@ -150,8 +301,12 @@ function EditVisit({ initial, data, save, job, close }) {
       <form className="form-body" onSubmit={submit}>
         {stockage?.alerte && (
           <p role="alert" className="notice">
-            Stockage de l’appareil à {stockage.pourcentage} % : allège les
-            photos ou exporte une sauvegarde avant d’en ajouter.
+            Stockage de l’appareil à {stockage.pourcentage} %
+            {octetsPhotos
+              ? " (photos du suivi : " + enMo(octetsPhotos) + ")"
+              : ""}
+            {" : "}allège les photos ou exporte une sauvegarde avant d’en
+            ajouter.
           </p>
         )}
         <div className="pair">
@@ -268,6 +423,11 @@ function EditVisit({ initial, data, save, job, close }) {
               adresse={draft.address}
               onChange={(plan) => setView(v.id, () => plan)}
             />
+            <TotalPans
+              v={v}
+              busy={busy}
+              ajouter={(totaux) => ajouterTotalDevis(v, totaux)}
+            />
             {v.photos.map((p) => (
               <div key={p.id} className="pro-photo">
                 <img src={p.image} alt={p.title || "Photo de chantier"} />
@@ -335,6 +495,38 @@ function EditVisit({ initial, data, save, job, close }) {
               accept="image/jpeg,image/png,image/webp"
               onFiles={(files) => addPhotos(v, files)}
             />
+            <label className="case">
+              <input
+                type="checkbox"
+                checked={Boolean(v.photoEconomique)}
+                onChange={(e) =>
+                  setView(v.id, (view) => ({
+                    ...view,
+                    photoEconomique: e.target.checked,
+                  }))
+                }
+              />{" "}
+              Photos économiques (960 px, plus légères à stocker)
+            </label>
+            <div className="actions">
+              <Button
+                type="button"
+                disabled={busy || !v.photos.length}
+                onClick={() => compacter(v)}
+              >
+                Compacter les photos
+              </Button>
+              <Button type="button" onClick={() => exporter(v)}>
+                Exporter le suivi
+              </Button>
+              <Button
+                type="button"
+                disabled={!v.photos.length}
+                onClick={() => purger(v)}
+              >
+                Retirer les photos de l’appareil
+              </Button>
+            </div>
             {devisMsg && (
               <p role="status" className="notice">
                 {devisMsg}
@@ -367,7 +559,7 @@ function EditVisit({ initial, data, save, job, close }) {
         </Button>
         <Field
           area
-          label="Observations particulières du dossier"
+          label="Points d’attention du dossier"
           value={draft.warning}
           onChange={(v) => update("warning", v)}
         />
