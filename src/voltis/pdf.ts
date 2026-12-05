@@ -29,6 +29,10 @@ function formatImageDepuisDataUrl(dataUrl: string): string {
 // lignes (logo présent/absent, SIRET/RM renseignés ou non...).
 const HAUTEUR_LIGNE_ENTETE = 4.2;
 
+// En-tête en bandeau sombre, le même que les rapports de chantier : logo,
+// raison sociale et coordonnées à gauche, nature et numéro du document à droite.
+const BANDEAU: [number, number, number] = [40, 36, 37];
+const ORANGE: [number, number, number] = [192, 98, 47];
 function enTete(
   doc: jsPDF,
   titre: string,
@@ -37,86 +41,83 @@ function enTete(
   settings: Settings,
 ): number {
   const { entreprise } = settings;
+  const lignesEntreprise = [
+    [entreprise.adresse, `${entreprise.codePostal} ${entreprise.ville}`.trim()].filter(Boolean).join(", "),
+    [entreprise.siret ? `SIRET ${entreprise.siret}` : "", entreprise.rcsRm].filter(Boolean).join(" · "),
+    [entreprise.telephone, entreprise.email].filter(Boolean).join(" · "),
+  ].filter(Boolean);
+  const hauteur = Math.max(38, 22 + lignesEntreprise.length * 4.2 + 4);
+  doc.setFillColor(...BANDEAU);
+  doc.rect(0, 0, 210, hauteur, "F");
 
   let xTexte = MARGE;
-  let basLogo = 0;
   if (entreprise.logoDataUrl) {
-    const ratio =
-      entreprise.logoRatio && entreprise.logoRatio > 0
-        ? entreprise.logoRatio
-        : 1;
-    const hauteurMax = 24;
-    const largeurMax = 52;
-    let largeur = hauteurMax * ratio;
-    let hauteur = hauteurMax;
-    if (largeur > largeurMax) {
-      largeur = largeurMax;
-      hauteur = largeurMax / ratio;
+    const ratio = entreprise.logoRatio && entreprise.logoRatio > 0 ? entreprise.logoRatio : 1;
+    let h = 22,
+      l = h * ratio;
+    if (l > 46) {
+      l = 46;
+      h = l / ratio;
     }
     try {
-      doc.addImage(
-        entreprise.logoDataUrl,
-        formatImageDepuisDataUrl(entreprise.logoDataUrl),
-        MARGE,
-        8,
-        largeur,
-        hauteur,
-      );
-      xTexte = MARGE + largeur + 5;
-      basLogo = 8 + hauteur;
+      doc.addImage(entreprise.logoDataUrl, formatImageDepuisDataUrl(entreprise.logoDataUrl), MARGE, (hauteur - h) / 2, l, h);
+      xTexte = MARGE + l + 5;
     } catch {
       // Logo illisible : on continue sans bloquer la génération du document.
     }
   }
-
-  doc.setFontSize(16);
   doc.setFont("helvetica", "bold");
-  doc.setTextColor(0);
-  doc.text(entreprise.nom || "Olimp’Toiture", xTexte, 18);
-
-  doc.setFontSize(8.5);
+  doc.setFontSize(14);
+  doc.setTextColor(255);
+  const nom = doc.splitTextToSize(entreprise.nom || "Olimp’Toiture", 196 - 62 - xTexte) as string[];
+  doc.text(nom[0], xTexte, 16);
   doc.setFont("helvetica", "normal");
-  doc.setTextColor(...GRIS_TEXTE);
-  const lignesEntreprise = [
-    entreprise.adresse,
-    `${entreprise.codePostal} ${entreprise.ville}`.trim(),
-    entreprise.siret ? `SIRET : ${entreprise.siret}` : "",
-    entreprise.rcsRm,
-    entreprise.telephone,
-    entreprise.email,
-  ].filter(Boolean);
-  const yEntrepriseDebut = 25;
-  doc.text(lignesEntreprise, xTexte, yEntrepriseDebut);
-  doc.setTextColor(0);
-  const basEntreprise =
-    yEntrepriseDebut + (lignesEntreprise.length - 1) * HAUTEUR_LIGNE_ENTETE;
+  doc.setFontSize(8);
+  doc.setTextColor(214, 207, 198);
+  lignesEntreprise.forEach((l, i) => doc.text(l, xTexte, 22.5 + i * 4.2));
 
-  doc.setFontSize(titre.length > 14 ? 14 : 20);
   doc.setFont("helvetica", "bold");
-  doc.setTextColor(...ACCENT);
-  doc.text(titre, 196, 20, { align: "right" });
-
+  doc.setFontSize(titre.length > 14 ? 13 : 19);
+  doc.setTextColor(255);
+  doc.text(titre, 196, 16, { align: "right" });
   doc.setFontSize(9.5);
+  doc.setTextColor(...ORANGE);
+  doc.text(`N° ${numero}`, 196, 23, { align: "right" });
   doc.setFont("helvetica", "normal");
-  doc.setTextColor(0);
-  doc.text(`N° ${numero}`, 196, 27, { align: "right" });
-  doc.setTextColor(...GRIS_TEXTE);
+  doc.setFontSize(8);
+  doc.setTextColor(214, 207, 198);
   dates.forEach((d, i) => {
-    doc.text(`${d.label} : ${formatDate(d.value)}`, 196, 33 + i * 5, {
-      align: "right",
-    });
+    if (d.value) doc.text(`${d.label} : ${formatDate(d.value)}`, 196, 28.5 + i * 4.2, { align: "right" });
   });
   doc.setTextColor(0);
-  const basDroite = 33 + Math.max(0, dates.length - 1) * 5;
+  return hauteur + 10;
+}
 
-  const yRegle = Math.max(basEntreprise, basLogo, basDroite) + 4;
-  doc.setDrawColor(...ACCENT);
-  doc.setLineWidth(0.6);
-  doc.line(MARGE, yRegle, 196, yRegle);
-  doc.setDrawColor(0);
-  doc.setLineWidth(0.2);
-
-  return yRegle + 8;
+// Trois repères lus d'un coup d'œil avant le détail : montant, date clé, objet.
+function recapitulatif(doc: jsPDF, tuiles: [string, string, string?][], y: number): number {
+  const e = 3,
+    w = (LARGEUR_UTILE - e * (tuiles.length - 1)) / tuiles.length,
+    h = 19;
+  tuiles.forEach(([label, valeur, detail], i) => {
+    const x = MARGE + i * (w + e);
+    doc.setFillColor(...(i === 0 ? BANDEAU : ACCENT_TRES_CLAIR));
+    doc.roundedRect(x, y, w, h, 2, 2, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(6.5);
+    doc.setTextColor(...(i === 0 ? ([214, 207, 198] as [number, number, number]) : GRIS_TEXTE));
+    doc.text(label.toUpperCase(), x + 4, y + 6, { charSpace: 0.3 });
+    doc.setFontSize(12);
+    doc.setTextColor(...(i === 0 ? ([255, 255, 255] as [number, number, number]) : ([25, 36, 52] as [number, number, number])));
+    doc.text((doc.splitTextToSize(valeur, w - 8) as string[])[0], x + 4, y + 12.5);
+    if (detail) {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7);
+      doc.setTextColor(...(i === 0 ? ([214, 207, 198] as [number, number, number]) : GRIS_TEXTE));
+      doc.text((doc.splitTextToSize(detail, w - 8) as string[])[0], x + 4, y + 16.5);
+    }
+  });
+  doc.setTextColor(0);
+  return y + h + 7;
 }
 
 function blocDestinataires(
@@ -457,23 +458,53 @@ function blocPaiementEtTotaux(
   return yDepart + hauteurBox;
 }
 
-function blocSignature(doc: jsPDF, y: number): number {
-  const hauteur = 16;
+function blocSignature(doc: jsPDF, y: number, entreprise = ""): number {
+  const hauteur = 30;
   if (y + hauteur > 277) {
     doc.addPage();
     y = 20;
   }
-  doc.setDrawColor(...BORDURE);
-  doc.setLineWidth(0.3);
-  doc.rect(MARGE, y, LARGEUR_UTILE, hauteur);
+  const l = (LARGEUR_UTILE - 6) / 2;
+  [
+    ["L’ENTREPRISE", entreprise],
+    ["LE CLIENT", "Mention « Bon pour accord », date et signature"],
+  ].forEach(([titre, sous], i) => {
+    const x = MARGE + i * (l + 6);
+    doc.setDrawColor(...BORDURE);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(x, y, l, hauteur, 2, 2, "S");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.5);
+    doc.setTextColor(...ACCENT_FONCE);
+    doc.text(titre, x + 4, y + 6);
+    doc.setFont("helvetica", "italic");
+    doc.setFontSize(8);
+    doc.setTextColor(...GRIS_TEXTE);
+    doc.text((doc.splitTextToSize(sous, l - 8) as string[])[0] || "", x + 4, y + 11);
+  });
   doc.setDrawColor(0);
   doc.setLineWidth(0.2);
-  doc.setFontSize(8.5);
-  doc.setFont("helvetica", "italic");
-  doc.setTextColor(...GRIS_TEXTE);
-  doc.text("Bon pour accord — date et signature du client :", MARGE + 4, y + 7);
   doc.setTextColor(0);
   return y + hauteur;
+}
+
+// Identité de l'entreprise en pied de chaque page, à côté de la pagination.
+function piedIdentite(doc: jsPDF, settings: Settings) {
+  const e = settings.entreprise;
+  const texte = [e.nom, e.siret && "SIRET " + e.siret, [e.adresse, e.codePostal, e.ville].filter(Boolean).join(" ")]
+    .filter(Boolean)
+    .join(" · ");
+  for (let i = 1; i <= doc.getNumberOfPages(); i++) {
+    doc.setPage(i);
+    doc.setDrawColor(...BORDURE);
+    doc.setLineWidth(0.2);
+    doc.line(MARGE, 287, 196, 287);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7);
+    doc.setTextColor(...GRIS_TEXTE);
+    doc.text((doc.splitTextToSize(texte, 150) as string[])[0], MARGE, 292);
+  }
+  doc.setTextColor(0);
 }
 
 function mentionsObligatoires(settings: Settings): string {
@@ -507,7 +538,7 @@ function piedDePage(doc: jsPDF, blocs: string[], yContenu: number) {
   doc.setFont("helvetica", "normal");
   const lignes = doc.splitTextToSize(texte, LARGEUR_UTILE) as string[];
   const hauteur = lignes.length * 3.5;
-  let y = 290 - hauteur;
+  let y = 283 - hauteur;
   if (y < yContenu + 6) {
     doc.addPage();
     y = 20;
@@ -550,7 +581,17 @@ export function genererPdfDevis(
     settings,
   );
   let y = blocDestinataires(doc, client, devis.chantier, yApresEntete);
-  y = tableauLignesGroupees(doc, devis.lignes, y + 4);
+  const totauxDevis = totauxDocument(devis.lignes, devis.tvaApplicable, devis.tauxTVA);
+  y = recapitulatif(
+    doc,
+    [
+      ["Montant TTC", formatEUR(totauxDevis.totalTTC), devis.tvaApplicable ? `dont TVA ${devis.tauxTVA} %` : "TVA non applicable"],
+      ["Valable jusqu’au", formatDate(devis.dateValidite) || "-", "durée de validité de l’offre"],
+      ["Prestations", String(devis.lignes.length), devis.chantier?.nom || ""],
+    ],
+    y + 4,
+  );
+  y = tableauLignesGroupees(doc, devis.lignes, y);
   y = blocPaiementEtTotaux(doc, {
     lignes: devis.lignes,
     tvaApplicable: devis.tvaApplicable,
@@ -561,7 +602,7 @@ export function genererPdfDevis(
     iban: settings.entreprise.iban,
     bic: settings.entreprise.bic,
   });
-  y = blocSignature(doc, y + 4);
+  y = blocSignature(doc, y + 5, settings.entreprise.nom);
   y = notesDocument(doc, devis.notes, y);
   piedDePage(
     doc,
@@ -572,6 +613,7 @@ export function genererPdfDevis(
     ],
     y,
   );
+  piedIdentite(doc, settings);
   paginer(doc);
   return doc;
 }
@@ -601,7 +643,20 @@ export function genererPdfFacture(
     settings,
   );
   let y = blocDestinataires(doc, client, facture.chantier, yApresEntete);
-  y = tableauLignesGroupees(doc, facture.lignes, y + 4);
+  const totauxFacture = totauxDocument(facture.lignes, facture.tvaApplicable, facture.tauxTVA);
+  const net = totauxFacture.totalTTC - (facture.acompteVerse || 0);
+  y = recapitulatif(
+    doc,
+    [
+      [facture.subtype === "avoir" ? "Montant de l’avoir" : "Net à payer", formatEUR(net), facture.tvaApplicable ? `dont TVA ${facture.tauxTVA} %` : "TVA non applicable"],
+      facture.subtype === "avoir"
+        ? ["Émis le", formatDate(facture.dateEmission) || "-", ""]
+        : ["Échéance", formatDate(facture.dateEcheance) || "-", LABELS_MODE_PAIEMENT[facture.modePaiement] || ""],
+      ["Chantier", facture.chantier?.nom || "-", facture.chantier?.adresse || ""],
+    ],
+    y + 4,
+  );
+  y = tableauLignesGroupees(doc, facture.lignes, y);
   y = blocPaiementEtTotaux(doc, {
     lignes: facture.lignes,
     tvaApplicable: facture.tvaApplicable,
@@ -635,6 +690,7 @@ export function genererPdfFacture(
     ],
     y,
   );
+  piedIdentite(doc, settings);
   paginer(doc);
   return doc;
 }

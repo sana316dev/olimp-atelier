@@ -95,6 +95,23 @@ export function commercialFile(doc, data, job, example, xml = false) {
     settings,
   ).output("blob");
 }
+function prestationsDuChantier(data, job) {
+  const devis = (data.docs || [])
+    .filter((d) => d.kind === "devis" && d.jobId === job?.id && d.statut === "accepte")
+    .sort((a, b) => String(b.dateCreation || "").localeCompare(String(a.dateCreation || "")))[0];
+  if (!devis) return {};
+  const nombre = (v) =>
+    new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(Number(v) || 0).replace(/[\u202f\u00a0]/g, " ");
+  return {
+    devisNumero: devis.numero,
+    prestations: devis.lignes
+      .filter((l) => l.designation && Number(l.quantite) > 0)
+      .map((l) => ({
+        designation: l.designation,
+        quantite: nombre(l.quantite) + " " + (l.unite === "forfait" ? "forfait" : l.unite || ""),
+      })),
+  };
+}
 export async function reportFile(report, data, job, example, photoChoices) {
   if (report.signature) return signatureBlob(report.signature);
   const info = report.delivery || commercialSnapshot(data, job);
@@ -126,6 +143,10 @@ export async function reportFile(report, data, job, example, photoChoices) {
       },
       fictif: example,
       photoChoices,
+      // Les prestations du devis accepté du chantier, en quantités seulement :
+      // les prix appartiennent à la facture.
+      ...prestationsDuChantier(data, job),
+      assurance: (info.settings || data.settings)?.assuranceDecennale,
     },
     "dossier",
   );

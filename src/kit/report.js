@@ -69,7 +69,7 @@ export async function creerPdfRemise(dossier, type) {
   function propre(texte) {
     return Array.from(
       String(texte ?? "")
-        .normalize("NFKC")
+        .normalize("NFC")
         .replace(/\s/g, " "),
       (caractere) => {
         try {
@@ -454,35 +454,305 @@ export async function creerPdfRemise(dossier, type) {
     y -= 10;
   }
 
-  nouvellePage();
-  await ouverture();
-  if (type === "dossier") {
+  // ---------- Dossier de fin de travaux : couverture, essentiel, relevé, entretien ----------
+  const toutesPhotos = (p.zones || []).flatMap((z) => z.photos).filter((ph) => image(ph.data));
+  const surtitre = (texte, x = marge) => {
+    poser(propre(texte.toLocaleUpperCase("fr-FR")), x, y, 8, gras, marque);
+    y -= 16;
+  };
+  function titreSection(texte, rubrique) {
+    place(70);
+    if (rubrique) {
+      surtitre(rubrique);
+      y -= 10;
+    }
+    for (const l of lignes(texte, serif, 24, largeur)) {
+      poser(l, marge, y, 24, serif, encre);
+      y -= 27;
+    }
+    y -= 6;
+  }
+  // Photo recadrée pour remplir son cadre, comme une photo de magazine.
+  async function photoPleine(source, x, bas, l, h) {
+    const visuel = await chantierImage(source);
+    const { pushGraphicsState, moveTo, lineTo, closePath, clip, endPath, popGraphicsState } = PDFLib;
+    page.pushOperators(
+      pushGraphicsState(),
+      moveTo(x, bas),
+      lineTo(x + l, bas),
+      lineTo(x + l, bas + h),
+      lineTo(x, bas + h),
+      closePath(),
+      clip(),
+      endPath(),
+    );
+    const k = Math.max(l / visuel.width, h / visuel.height);
+    page.drawImage(visuel, {
+      x: x + (l - visuel.width * k) / 2,
+      y: bas + (h - visuel.height * k) / 2,
+      width: visuel.width * k,
+      height: visuel.height * k,
+    });
+    page.pushOperators(popGraphicsState());
+  }
+  function pastille(texte, x, bas, fond = marque) {
+    const t = propre(texte.toLocaleUpperCase("fr-FR"));
+    const l = gras.widthOfTextAtSize(t, 7.5) + 14;
+    page.drawRectangle({ x, y: bas, width: l, height: 17, color: fond });
+    poser(t, x + 7, bas + 5.5, 7.5, gras, blanc);
+  }
+  function tuiles(items) {
+    const n = items.length,
+      e = 9,
+      w = (largeur - e * (n - 1)) / n,
+      h = 62;
+    place(h + 12);
+    items.forEach(([label, valeur, detail], i) => {
+      const x = marge + i * (w + e);
+      page.drawRectangle({ x, y: y - h, width: w, height: h, color: fondPhoto });
+      page.drawRectangle({ x, y: y - h, width: 2.5, height: h, color: marque });
+      poser(propre(label.toLocaleUpperCase("fr-FR")), x + 12, y - 17, 7, gras, gris);
+      const v = lignes(valeur, serif, 20, w - 20)[0] || "";
+      poser(v, x + 12, y - 40, 20, serif, encre);
+      if (detail) poser(lignes(detail, normal, 8, w - 20)[0] || "", x + 12, y - 53, 8, normal, gris);
+    });
+    y -= h + 22;
+  }
+  async function couvertureDossier() {
+    const hero = toutesPhotos.find((ph) => ph.type === "apres") || toutesPhotos[0];
+    const hauteur = 300;
+    if (hero) {
+      await photoPleine(hero.data, marge, y - hauteur, largeur, hauteur);
+      pastille(hero.type === "apres" ? "Après travaux" : mesures[hero.type] || "Chantier", marge + 12, y - hauteur + 12);
+    } else {
+      page.drawRectangle({ x: marge, y: y - hauteur, width: largeur, height: hauteur, color: fondPhoto });
+      toiture(marge + largeur / 2 - 72, y - hauteur / 2 - 20);
+    }
+    y -= hauteur + 34;
+    surtitre(titre || "Dossier de chantier");
+    y -= 22;
+    const rangs = lignes(p.nom || "Votre chantier", serif, 38, largeur);
+    rangs.forEach((l, i) => {
+      const accent = rangs.length > 1 && i === rangs.length - 1;
+      poser(l, marge, y, 38, accent ? italique : serif, accent ? marque : encre);
+      y -= 40;
+    });
+    y -= 10;
+    const meta = [
+      ["Préparé pour", p.client],
+      ["Lieu d’intervention", p.ref],
+      ["Date", p.date ? afficherDate(p.date) : ""],
+    ].filter(([, v]) => String(v || "").trim());
+    const col = largeur / Math.max(1, meta.length);
+    meta.forEach(([tag, v], i) => {
+      const x = marge + col * i;
+      trait(x, y + 4, x + col - 12, y + 4, filet);
+      poser(propre(tag.toLocaleUpperCase("fr-FR")), x, y - 10, 7.5, gras, gris);
+      lignes(v, normal, 11, col - 16)
+        .slice(0, 3)
+        .forEach((l, j) => poser(l, x, y - 26 - j * 14, 11));
+    });
+    y -= 72;
+    // Sommaire : ce que le client va trouver dans le dossier.
+    const sommaire = [
+      "L’essentiel de l’intervention",
+      p.zones?.length && "Relevé photographique · " + p.zones.length + " zone" + (p.zones.length > 1 ? "s" : ""),
+      "Entretien de votre toiture",
+      "Vos interlocuteurs",
+    ].filter(Boolean);
+    surtitre("Dans ce dossier");
+    sommaire.forEach((t, i) => {
+      poser(String(i + 1).padStart(2, "0"), marge, y, 10, gras, marque);
+      poser(propre(t), marge + 24, y, 10.5, normal, encre);
+      y -= 15;
+    });
+    if (fictif) {
+      y -= 6;
+      poser("Exemple fictif de démonstration", marge, y, 8.5, italique, gris);
+    }
+  }
+  async function essentiel() {
+    nouvellePage();
+    titreSection("L’essentiel de l’intervention", "Synthèse");
+    const avant = toutesPhotos.filter((ph) => ph.type === "avant").length,
+      apres = toutesPhotos.filter((ph) => ph.type === "apres").length;
+    tuiles([
+      ["Intervention", p.date ? afficherDate(p.date) : "-", titre],
+      ["Zones traitées", String(p.zones?.length || 0), (p.zones || []).map((z) => z.name).filter(Boolean).join(", ")],
+      ["Photos", String(toutesPhotos.length), avant + " avant · " + apres + " après"],
+      [
+        "Réserves",
+        textes(p.reserves).length ? String(textes(p.reserves).length) : "Aucune",
+        textes(p.reserves).length ? "à lever, voir ci-dessous" : "réception sans réserve",
+      ],
+    ]);
     section("Constats", p.observations);
     section("Travaux réalisés", p.travaux, true);
-    section("Réserves", p.reserves);
-    section("Conseils d’entretien", p.entretien);
-    section("Pour la suite", p.suite);
-    section(
-      "Pièces et références",
-      [...new Set([...textes(p.pieces), ...p.annexes.map((a) => a.nom)])],
-      true,
-    );
-    for (const zone of p.zones) {
-      enteteZone(zone);
-      const details = zone.photos.filter((x) => x.type === "detail");
-      for (let i = 0; i < details.length; i += 2)
-        await photosGroupe(details.slice(i, i + 2));
-      const avant = zone.photos.filter((x) => x.type === "avant");
-      const apres = zone.photos.filter((x) => x.type === "apres");
-      for (let i = 0; i < Math.max(avant.length, apres.length); i++)
-        await photosGroupe([avant[i], apres[i]].filter(Boolean));
+    const presta = dossier.prestations || [];
+    if (presta.length) {
+      place(60);
+      trait(marge, y + 4, 595 - marge, y + 4);
+      y -= 13;
+      poser("Prestations", marge, y, 14, italique, encre);
+      const x0 = marge + 151,
+        l = largeur - 151;
+      poser("DÉSIGNATION", x0, y, 7, gras, gris);
+      droite("QUANTITÉ", 595 - marge, y, 7, gras, gris);
+      y -= 15;
+      for (const ligne of presta) {
+        const rows = lignes(ligne.designation, normal, 10.3, l - 90);
+        place(rows.length * 13 + 6);
+        rows.forEach((r, i) => poser(r, x0, y - i * 13, 10.3));
+        droite(ligne.quantite, 595 - marge, y, 10.3, gras, encre);
+        y -= rows.length * 13 + 3;
+        trait(x0, y + 5, 595 - marge, y + 5, rgb(0.9, 0.88, 0.84), 0.4);
+        y -= 4;
+      }
+      if (dossier.devisNumero)
+        poser(propre("Selon le devis n° " + dossier.devisNumero), x0, y - 2, 8.5, italique, gris);
+      y -= 24;
     }
-    if (dossier.photoChoices)
-      section("Publication des photos du chantier", [
-        photoPurpose,
-        ...photoDecisions(dossier.photoChoices),
-      ]);
+    section("Réserves", p.reserves);
+    section("Pièces et références", [...new Set([...textes(p.pieces), ...(p.annexes || []).map((a) => a.nom)])], true);
+    // Le mot de l'artisan, en bas de la synthèse quand la place le permet.
+    if (y > 260) {
+      const signataire = String(identite.entreprise || "").split("·").pop().trim();
+      y = Math.min(y, 250);
+      trait(marge, y + 18, marge + 85, y + 18, marque, 1.25);
+      poser("Merci pour", marge, y - 14, 30, serif, encre);
+      poser("votre confiance.", marge, y - 48, 30, italique, marque);
+      y -= 76;
+      ecrire(
+        "Ce dossier rassemble ce que nous avons constaté, ce que nous avons fait et ce qu’il faut surveiller. Gardez-le avec votre facture : il vous servira lors d’un prochain entretien, d’une vente ou d’une déclaration à l’assurance.",
+        10.5,
+        { couleur: gris, interligne: 15, max: largeur - 120 },
+      );
+      if (signataire) {
+        y -= 6;
+        poser(propre(signataire), marge, y, 15, italique, encre);
+      }
+    }
   }
+  async function paireAvantApres(av, ap) {
+    const gap = 10,
+      w = (largeur - gap) / 2,
+      h = 205;
+    place(h + 48);
+    for (const [i, ph] of [av, ap].entries()) {
+      const x = marge + i * (w + gap);
+      if (!ph) {
+        page.drawRectangle({ x, y: y - h, width: w, height: h, color: fondPhoto });
+        continue;
+      }
+      await photoPleine(ph.data, x, y - h, w, h);
+      pastille(mesures[ph.type] || "Détail", x + 9, y - h + 9, ph.type === "apres" ? marque : rgb(0.2, 0.2, 0.2));
+    }
+    y -= h + 15;
+    const legendes = [av, ap].map((ph) => (ph?.nom ? lignes(ph.nom, normal, 9.3, w - 4) : []));
+    for (let j = 0; j < Math.max(...legendes.map((l) => l.length)); j++) {
+      legendes.forEach((rows, i) => {
+        if (rows[j]) poser(rows[j], marge + i * (w + gap), y, 9.3, normal, gris);
+      });
+      y -= 12;
+    }
+    y -= 14;
+  }
+  // Une seule paire : les deux photos en pleine largeur, l'une sous l'autre.
+  async function empilees(av, ap) {
+    const h = Math.min(255, (y - 90 - 2 * 30) / 2);
+    for (const ph of [av, ap]) {
+      place(h + 30);
+      await photoPleine(ph.data, marge, y - h, largeur, h);
+      pastille(mesures[ph.type] || "Détail", marge + 12, y - h + 12, ph.type === "apres" ? marque : rgb(0.2, 0.2, 0.2));
+      y -= h + 13;
+      if (ph.nom) poser(lignes(ph.nom, normal, 9.3, largeur)[0], marge, y, 9.3, normal, gris);
+      y -= 17;
+    }
+  }
+  async function releve() {
+    nouvellePage();
+    titreSection("Relevé photographique", "Avant / après");
+    for (const zone of p.zones || []) {
+      place(260);
+      poser(propre((zone.name || "Zone du chantier").toLocaleUpperCase("fr-FR")), marge, y, 9, gras, marque);
+      y -= 18;
+      for (const t of textes(zone.note)) ecrire(t, 10.5, { couleur: gris, interligne: 14 });
+      y -= 6;
+      const avant = zone.photos.filter((x) => x.type === "avant" && image(x.data));
+      const apres = zone.photos.filter((x) => x.type === "apres" && image(x.data));
+      const paires = Math.max(avant.length, apres.length);
+      if (paires === 1 && avant[0] && apres[0]) await empilees(avant[0], apres[0]);
+      else for (let i = 0; i < paires; i++) await paireAvantApres(avant[i], apres[i]);
+      const details = zone.photos.filter((x) => x.type === "detail" && image(x.data));
+      for (let i = 0; i < details.length; i += 2) await photosGroupe(details.slice(i, i + 2));
+    }
+  }
+  function prochaineVisite() {
+    if (!p.date) return "";
+    const d = new Date(p.date + "T12:00:00");
+    d.setFullYear(d.getFullYear() + 1);
+    return d.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  }
+  async function entretien() {
+    nouvellePage();
+    titreSection("Entretien de votre toiture", "Pour que les travaux durent");
+    const conseils = textes(p.entretien).length
+      ? textes(p.entretien)
+      : [
+          "Faire vérifier et nettoyer les gouttières une à deux fois par an, surtout après la chute des feuilles.",
+          "Faire contrôler la couverture après un coup de vent violent ou un épisode de grêle.",
+          "Surveiller le retour des mousses, en premier sur les versants nord et ombragés.",
+          "Élaguer les branches qui touchent ou surplombent le toit.",
+          "Ne pas monter sur la toiture vous-même : une tuile se casse vite et le risque de chute est réel.",
+        ];
+    section("Nos conseils", conseils, true);
+    const visite = prochaineVisite();
+    if (visite) {
+      place(70);
+      page.drawRectangle({ x: marge, y: y - 58, width: largeur, height: 58, color: fondPhoto });
+      page.drawRectangle({ x: marge, y: y - 58, width: 2.5, height: 58, color: marque });
+      poser("PROCHAINE VISITE CONSEILLÉE", marge + 14, y - 18, 7.5, gras, gris);
+      poser(propre(visite.charAt(0).toUpperCase() + visite.slice(1)), marge + 14, y - 42, 20, serif, encre);
+      droite("Un contrôle par an prolonge la vie de la couverture.", 595 - marge - 14, y - 38, 9.5, italique, gris);
+      y -= 80;
+    }
+    section("Pour la suite", p.suite);
+    const a = dossier.assurance || {};
+    if (a.assureur)
+      section("Vos garanties", [
+        "Nos travaux sont couverts par une assurance de responsabilité civile décennale : " +
+          a.assureur +
+          (a.numeroPolice ? ", contrat n° " + a.numeroPolice : "") +
+          (a.couvertureGeographique ? ", " + a.couvertureGeographique : "") +
+          ".",
+        "Conservez ce dossier avec la facture : il fait foi de la date et de la nature des travaux.",
+      ]);
+    if (dossier.photoChoices)
+      section("Publication des photos du chantier", [photoPurpose, ...photoDecisions(dossier.photoChoices)]);
+    // Carte contact
+    place(110);
+    y -= 6;
+    const h = 92;
+    page.drawRectangle({ x: marge, y: y - h, width: largeur, height: h, color: rgb(0.16, 0.14, 0.145) });
+    if (logo) centrerImage(logo, marge + 18, y - h + 24, 44, 44);
+    const xc = marge + (logo ? 78 : 20);
+    poser("VOS INTERLOCUTEURS", xc, y - 24, 7.5, gras, rgb(0.85, 0.6, 0.45));
+    poser(propre(identite.entreprise || "Olimp’Toiture"), xc, y - 44, 15, gras, blanc);
+    const lignesContact = [identite.telephone, identite.email, identite.adresse].filter(Boolean).join(" · ");
+    lignes(lignesContact, normal, 9.5, largeur - (xc - marge) - 20)
+      .slice(0, 2)
+      .forEach((l, j) => poser(l, xc, y - 62 - j * 12, 9.5, normal, rgb(0.86, 0.84, 0.8)));
+    y -= h + 16;
+  }
+
+  nouvellePage();
+  if (type === "dossier") {
+    await couvertureDossier();
+    await essentiel();
+    if ((p.zones || []).some((z) => z.photos.some((ph) => image(ph.data)))) await releve();
+    else for (const zone of p.zones || []) enteteZone(zone);
+    await entretien();
+  } else await ouverture();
   if (type === "entretien") section("Conseils d’entretien", p.entretien);
   const coordonnees = [
     identite.telephone,

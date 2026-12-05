@@ -158,7 +158,8 @@ export function proReportFile(report, example = false) {
       .filter((m) => !pansSeuls || m.kind === "area")
       .flatMap((m) => m.points);
     const entier = { x: 0, y: 0, w: plan.width, h: plan.height };
-    if (!pts.length) return entier;
+    // Sans échelle, on ne sait pas ce que représente un pixel : la vue entière.
+    if (!pts.length || !metresPerPixel(plan.reference)) return entier;
     const x0 = Math.min(...pts.map((p) => p.x)),
       x1 = Math.max(...pts.map((p) => p.x)),
       y0 = Math.min(...pts.map((p) => p.y)),
@@ -427,6 +428,7 @@ export function proReportFile(report, example = false) {
     pdf.setTextColor("#c0622f");
     pdf.text("PRÉ-ÉTUDE PHOTOVOLTAÏQUE", 17, y, { charSpace: 0.5 });
     y += 7;
+    y += 19 * 0.3;
     text("Étude solaire · " + v.building, 19, true);
     text([v.title, v.adresse || report.address].filter(Boolean).join(" · "), 10);
     y += 2;
@@ -708,199 +710,249 @@ export function proReportFile(report, example = false) {
     }
     return 12;
   }
+  // ---------- Page de garde ----------
+  const dateLongue = (iso) =>
+    iso
+      ? new Date(iso + "T12:00:00").toLocaleDateString("fr-FR", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        })
+      : "";
+  function surtitre(t) {
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(8);
+    pdf.setTextColor("#c0622f");
+    pdf.text(t.toLocaleUpperCase("fr-FR"), 17, y, { charSpace: 0.5 });
+    y += 7;
+  }
+  function carteInfo(x, top, w, titre, lignesTexte) {
+    const lignes = lignesTexte.filter(Boolean).flatMap((l, i) => {
+      pdf.setFont("helvetica", i ? "normal" : "bold");
+      pdf.setFontSize(i ? 9 : 10.5);
+      return pdf.splitTextToSize(String(l).replace(/[\u202f\u00a0]/g, " "), w - 10).map((t) => [t, i]);
+    });
+    const h = 13 + lignes.length * 4.8;
+    pdf.setFillColor("#f6f2ec");
+    pdf.roundedRect(x, top, w, h, 2.5, 2.5, "F");
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(6.5);
+    pdf.setTextColor("#7a736a");
+    pdf.text(titre.toUpperCase(), x + 5, top + 6.5, { charSpace: 0.3 });
+    lignes.forEach(([t, i], k) => {
+      pdf.setFont("helvetica", i ? "normal" : "bold");
+      pdf.setFontSize(i ? 9 : 10.5);
+      pdf.setTextColor(i ? "#4d4740" : "#26415e");
+      pdf.text(t, x + 5, top + 12.5 + k * 4.8);
+    });
+    return h;
+  }
+  // Un grand titre descend de sa hauteur de capitale sous le surtitre.
+  const grandTitre = (t, taille) => {
+    y += taille * 0.3;
+    text(t, taille, true);
+  };
   header();
-  text(report.site, 23, true);
-  text(report.date.split("-").reverse().join("/"), 11);
-  y += 4;
-  block(
-    "Donneur d’ordre",
-    [
-      report.company,
-      report.contact && "À l’attention de " + report.contact,
-      report.contactInfo,
-    ]
-      .filter(Boolean)
-      .join("\n"),
-  );
-  block("Adresse du chantier", report.address);
+  surtitre(example ? "Suivi de chantier · exemple fictif" : "Suivi de chantier");
+  grandTitre(report.site, 24);
+  text([dateLongue(report.date), report.address].filter(Boolean).join(" · "), 10.5);
+  y += 2;
+  const avecImage = report.views.filter((v) => v.image);
+  if (avecImage.length) {
+    y += drawPlan(avecImage[0], 17, y, 176, 82, true) + 4;
+    if (avecImage.length > 1) {
+      const autres = avecImage.slice(1, 4),
+        w = (176 - (autres.length - 1) * 3) / autres.length;
+      autres.forEach((v, i) => drawPlan(v, 17 + i * (w + 3), y, w, 30, true));
+      y += 34;
+    }
+  }
+  const batiments = [...new Set(report.views.map((v) => v.building).filter(Boolean))];
+  const h1 = carteInfo(17, y, 86.5, "Donneur d’ordre", [
+    report.company,
+    report.contact && "À l’attention de " + report.contact,
+    report.contactInfo,
+  ]);
+  const h2 = carteInfo(106.5, y, 86.5, "Chantier", [
+    report.site,
+    report.address,
+    batiments.length + " bâtiment" + (batiments.length > 1 ? "s" : "") + " · " + report.views.length + " vue" + (report.views.length > 1 ? "s" : ""),
+  ]);
+  y += Math.max(h1, h2) + 6;
   if (report.weather) {
     const m = report.weather.mesures;
-    block(
-      "Météo de la visite",
-      [
-        TEMPS[m.code] || "Conditions relevées",
-        mesure(m.temp, "°C", 1) +
-          " (ressenti " +
-          mesure(m.ressenti, "°C", 1) +
-          ")",
-        "vent " +
-          mesure(m.vent, "km/h") +
-          " · rafales " +
-          mesure(m.rafales, "km/h") +
-          (cardinal(m.direction) ? " · " + cardinal(m.direction) : ""),
-        "pluie " +
-          mesure(m.pluie, "mm/h", 1) +
-          " · humidité " +
-          mesure(m.humidite, "%"),
-        "Relevé à " +
-          new Date(report.weather.at).toLocaleTimeString("fr-FR", {
-            hour: "2-digit",
-            minute: "2-digit",
-          }) +
-          " · " +
-          report.weather.lieu,
-      ]
-        .filter(Boolean)
-        .join("\n"),
+    surtitre(
+      "Météo de la visite · relevé à " +
+        new Date(report.weather.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) +
+        " · " +
+        report.weather.lieu,
     );
+    const tuiles = [
+      ["Ciel", TEMPS[m.code] || "Relevé"],
+      ["Température", mesure(m.temp, "°C", 1), "ressenti " + mesure(m.ressenti, "°C", 1)],
+      ["Vent", mesure(m.vent, "km/h"), "rafales " + mesure(m.rafales, "km/h") + (cardinal(m.direction) ? " · " + cardinal(m.direction) : "")],
+      ["Pluie", mesure(m.pluie, "mm/h", 1)],
+      ["Humidité", mesure(m.humidite, "%")],
+    ];
+    const w = (176 - 4 * 2.5) / 5;
+    tuiles.forEach(([t, v, d], i) => {
+      const x = 17 + i * (w + 2.5);
+      pdf.setFillColor("#f6f2ec");
+      pdf.roundedRect(x, y, w, 19, 2, 2, "F");
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(6);
+      pdf.setTextColor("#7a736a");
+      pdf.text(t.toUpperCase(), x + 3.5, y + 5.5, { charSpace: 0.3 });
+      pdf.setFontSize(10.5);
+      pdf.setTextColor("#26415e");
+      pdf.text(pdf.splitTextToSize(String(v).replace(/[\u202f\u00a0]/g, " "), w - 6)[0], x + 3.5, y + 12);
+      if (d) {
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(6);
+        pdf.setTextColor("#625654");
+        pdf.text(pdf.splitTextToSize(String(d).replace(/[\u202f\u00a0]/g, " "), w - 6)[0], x + 3.5, y + 16.5);
+      }
+    });
+    y += 25;
   }
-  block(
-    "Bâtiments concernés",
-    [...new Set(report.views.map((v) => v.building))].join(" · "),
-  );
-  const images = report.views.filter((v) => v.image).slice(0, 3);
-  if (images.length) {
-    room(54);
-    const w = (176 - (images.length - 1) * 3) / images.length;
-    images.forEach((v, i) => drawPlan(v, 17 + i * (w + 3), y, w, 47, true));
-    y += 52;
-  }
+  const attentionSurGarde = Boolean(report.warning && y < 230);
+  if (attentionSurGarde) encadre("Points d’attention", report.warning);
+
+  // ---------- L'intervention et la synthèse des ouvrages ----------
+  next();
+  surtitre("L’intervention");
   block("Nature des travaux", report.works);
   block("Accès et contraintes", report.access);
-  encadre("Points d’attention", report.warning);
+  if (report.warning && !attentionSurGarde) encadre("Points d’attention", report.warning);
+  const lignesVues = report.views.map((v, i) => {
+    const t = totauxSurfaces(v.marks, v.reference);
+    return [
+      String(i + 1),
+      v.building || "-",
+      v.title || "-",
+      String(v.marks.length),
+      t?.developpes ? fr(t.developpes) + " m²" : "-",
+      t?.longueur ? fr(t.longueur) + " m" : "-",
+      String((v.photos || []).length),
+    ];
+  });
+  if (lignesVues.length) {
+    y += 2;
+    text("Les vues du dossier", 12, true);
+    tableau(["Vue", "Bâtiment", "Cadrage", "Repères", "Surfaces", "Longueurs", "Photos"], lignesVues, {
+      columnStyles: { 0: { cellWidth: 11 }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" }, 6: { halign: "right" } },
+    });
+  }
+  // Tous les ouvrages du dossier, comptés ensemble : de quoi commander.
+  const ouvrages = new Map();
+  for (const v of report.views) {
+    const echelle = metresPerPixel(v.reference);
+    for (const m of v.marks) {
+      const cle = m.label.trim().toLowerCase();
+      const g = ouvrages.get(cle) || { label: m.label.trim(), nombre: 0, projetes: 0, developpes: 0, longueur: 0, batiments: new Set() };
+      g.nombre += 1;
+      g.batiments.add(v.building);
+      if (echelle && m.kind === "area") {
+        const aire = shapeAmount("area", m.points) * echelle ** 2;
+        g.projetes += aire;
+        g.developpes += aire * (penteValide(m.pente) ? penteFacteur(m.pente) : 1);
+      }
+      if (echelle && m.kind === "line") g.longueur += shapeAmount("line", m.points) * echelle;
+      ouvrages.set(cle, g);
+    }
+  }
+  if (ouvrages.size) {
+    text("Synthèse des ouvrages", 12, true);
+    tableau(
+      ["Ouvrage", "Nombre", "Surface développée", "Longueur", "Bâtiments"],
+      [...ouvrages.values()].map((g) => [
+        g.label,
+        String(g.nombre),
+        g.developpes ? fr(g.developpes) + " m²" : "-",
+        g.longueur ? fr(g.longueur) + " m" : "-",
+        [...g.batiments].filter(Boolean).join(", "),
+      ]),
+      { columnStyles: { 1: { halign: "right" }, 2: { halign: "right" }, 3: { halign: "right" } } },
+    );
+    text("Pré-métré sur vue, en projection horizontale corrigée de la pente quand elle est relevée. À confirmer sur site.", 8);
+  }
+
+  // ---------- Une section par vue ----------
   for (const [i, v] of report.views.entries()) {
     next();
-    text(v.building, 19, true);
-    text("Vue " + (i + 1) + " · " + v.title, 13, true);
+    surtitre("Vue " + (i + 1) + " sur " + report.views.length);
+    grandTitre(v.building, 19);
+    text(v.title, 12);
+    y += 1;
     if (v.image) {
-      // 88 mm d'image + 4 mm de marge + 14 mm d'échelle et de nord.
       room(112);
-      y += drawPlan(v, 17, y, 176, 88) + 5;
-      // Attribution juste sous l'image : la mention brûlée dans l'orthophoto
-      // devient trop petite une fois la vue réduite à la largeur de la page.
-      if (v.source) {
-        pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(8);
-        pdf.setTextColor("#625654");
-        for (const ligne of pdf.splitTextToSize(
-          ("Source du plan · " + v.source).replace(/[\u202f\u00a0]/g, " "),
-          176,
-        )) {
-          room(5);
-          pdf.setFont("helvetica", "normal");
-          pdf.setFontSize(8);
-          pdf.setTextColor("#625654");
-          pdf.text(ligne, 17, y);
-          y += 3.4;
-        }
-        y += 4;
-      }
+      y += drawPlan(v, 17, y, 176, 92) + 3;
+      const pied = [
+        v.source && "Source · " + v.source,
+        v.reference && "Échelle établie sur " + String(v.reference.metres).replace(".", ",") + " m",
+        !v.echelleAuto && orientationNord(v.orientation) !== null && "Orientation : " + libelleNord(v.orientation),
+      ].filter(Boolean);
+      if (pied.length) text(pied.join(" · "), 7.5);
     }
-    if (v.reference)
-      text(
-        "Échelle établie sur une distance horizontale de " +
-          String(v.reference.metres).replace(".", ",") +
-          " m.",
-        9,
-      );
-    if (!v.echelleAuto && orientationNord(v.orientation) !== null)
-      text(
-        "Orientation du plan : " +
-          libelleNord(v.orientation) +
-          " (degrés dans le sens horaire depuis le haut de l’image).",
-        9,
-      );
     if (v.marks.length) {
-      text("Ouvrages repérés", 13, true);
-      v.marks.forEach((m) => {
-        text(
-          m.number + " · " + m.label + "  /  " + measureText(m, v.reference),
-        );
-        photosOuvrage(
-          (v.photos || []).filter((x) => x.markId === m.id),
-        );
-      });
-      // Récapitulatif par ouvrage : les repères qui portent le même libellé
-      // sont comptés ensemble, pour commander sans additionner à la main.
-      const echelle = metresPerPixel(v.reference);
-      const groupes = new Map();
-      for (const m of v.marks) {
-        const cle = m.label.trim().toLowerCase();
-        const g = groupes.get(cle) || {
-          label: m.label.trim(),
-          nombre: 0,
-          projetes: 0,
-          developpes: 0,
-          longueur: 0,
-        };
-        g.nombre += 1;
-        if (echelle && m.kind === "area") {
-          const aire = shapeAmount("area", m.points) * echelle ** 2;
-          g.projetes += aire;
-          g.developpes +=
-            aire * (penteValide(m.pente) ? penteFacteur(m.pente) : 1);
-        }
-        if (echelle && m.kind === "line")
-          g.longueur += shapeAmount("line", m.points) * echelle;
-        groupes.set(cle, g);
-      }
-      const groupesMultiples = [...groupes.values()].filter(
-        (g) => g.nombre > 1,
+      y += 1;
+      text("Ouvrages repérés", 12, true);
+      const genre = { point: "Repère", line: "Longueur", area: "Surface" };
+      tableau(
+        ["N°", "Ouvrage", "Type", "Mesure", "Photos"],
+        v.marks.map((m) => [
+          String(m.number),
+          m.label,
+          genre[m.kind] || "-",
+          measureText(m, v.reference),
+          String((v.photos || []).filter((x) => x.markId === m.id).length || "-"),
+        ]),
+        { columnStyles: { 0: { cellWidth: 10, fontStyle: "bold", textColor: "#86401f" }, 4: { halign: "right", cellWidth: 14 } } },
       );
-      if (groupesMultiples.length) {
-        text("Récapitulatif par ouvrage", 11, true);
-        for (const g of groupesMultiples) {
-          let ligne = g.nombre + " × " + g.label;
-          if (g.projetes)
-            ligne +=
-              " · " + fr(g.projetes) + " m² projetés au total";
-          if (g.developpes && g.developpes !== g.projetes)
-            ligne +=
-              " · " + fr(g.developpes) + " m² développés au total";
-          if (g.longueur) ligne += " · " + fr(g.longueur) + " m au total";
-          text(ligne, 10);
-        }
-      }
       const totaux = totauxSurfaces(v.marks, v.reference);
       if (totaux) {
         const parts = [];
         if (totaux.projetes) parts.push(fr(totaux.projetes) + " m² projetés");
-        if (totaux.developpes)
-          parts.push(fr(totaux.developpes) + " m² développés");
-        if (totaux.pans)
-          parts.push(totaux.pans + " pan" + (totaux.pans > 1 ? "s" : ""));
-        if (totaux.longueur)
-          parts.push(fr(totaux.longueur) + " ml");
-        if (totaux.points)
-          parts.push(
-            totaux.points + " repère" + (totaux.points > 1 ? "s" : ""),
-          );
-        text("Total : " + parts.join(" · "), 10, true);
+        if (totaux.developpes) parts.push(fr(totaux.developpes) + " m² développés");
+        if (totaux.pans) parts.push(totaux.pans + " pan" + (totaux.pans > 1 ? "s" : ""));
+        if (totaux.longueur) parts.push(fr(totaux.longueur) + " ml");
+        if (totaux.points) parts.push(totaux.points + " repère" + (totaux.points > 1 ? "s" : ""));
+        text("Total de la vue : " + parts.join(" · "), 9.5, true);
       }
-      text(
-        "Pré-métré en projection horizontale. Vérifier les cotes et la pente sur site.",
-        9,
-      );
+      for (const m of v.marks) {
+        const liees = (v.photos || []).filter((x) => x.markId === m.id);
+        if (!liees.length) continue;
+        room(48);
+        text(m.number + " · " + m.label, 10, true);
+        photosOuvrage(liees);
+      }
     }
     block("Constats et travaux", v.notes);
-    for (const p of v.photos || []) {
-      // Les photos liées à un ouvrage sont déjà imprimées sous son repère.
-      if (p.markId && v.marks.some((m) => m.id === p.markId)) continue;
-      room(20);
-      text(p.title || "Photo de chantier", 10, true);
-      room(76);
-      const ratio = Math.min(176 / p.width, 70 / p.height);
-      pdf.addImage(
-        p.image,
-        "JPEG",
-        17,
-        y,
-        p.width * ratio,
-        p.height * ratio,
-        undefined,
-        "FAST",
-      );
-      y += p.height * ratio + 6;
+    const libres = (v.photos || []).filter((p) => !(p.markId && v.marks.some((m) => m.id === p.markId)));
+    if (libres.length) {
+      room(80); // le titre ne part jamais sans sa première photo
+      text("Photos de la vue", 12, true);
+      // Deux photos par ligne, titre et image toujours sur la même page.
+      for (let k = 0; k < libres.length; k += 2) {
+        const duo = libres.slice(k, k + 2),
+          w = duo.length === 1 ? 176 : 86.5,
+          // Une photo seule prend la place qui reste plutôt que de partir seule
+          // sur la page suivante, sans descendre sous 55 mm.
+          hMax = duo.length === 1 ? Math.max(55, Math.min(95, 275 - y - 14)) : 62;
+        const hs = duo.map((p) => Math.min(w / p.width, hMax / p.height) * p.height);
+        room(Math.max(...hs) + 12);
+        duo.forEach((p, j) => {
+          const r = Math.min(w / p.width, hMax / p.height),
+            x = 17 + j * (w + 3);
+          pdf.addImage(p.image, "JPEG", x, y, p.width * r, p.height * r, undefined, "FAST");
+          pdf.setFont("helvetica", "normal");
+          pdf.setFontSize(8);
+          pdf.setTextColor("#4d4740");
+          pdf.text(pdf.splitTextToSize(String(p.title || "Photo de chantier"), w)[0], x, y + p.height * r + 4);
+        });
+        y += Math.max(...hs) + 10;
+      }
     }
     if (v.solaire) pagesSolaires(v);
   }
