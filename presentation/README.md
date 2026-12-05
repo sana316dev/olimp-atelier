@@ -5,7 +5,7 @@ Deux livrables, prêts à présenter à un client ou à intégrer à un portfoli
 | Fichier | Usage |
 | --- | --- |
 | `olimp-atelier-presentation.pdf` | Support 16:9, 16 pages : l'app, les documents, les équipements de toiture (lignes de vie, fenêtres, sorties de toit) et la proposition toiture-terrasse. |
-| `olimp-atelier-dossier.pdf` | Dossier A4, 6 pages : charte, modules, sécurité, feuille de route. |
+| `olimp-atelier-dossier.pdf` | Dossier A4, 6 pages : usage, charte, documents, suivi toiture et équipements, accès privé et passage au pilote terrain. |
 | `olimp-atelier-presentation.html` | Source du support, images dans `assets/`. |
 | `olimp-atelier-dossier.html` | Source du dossier. |
 

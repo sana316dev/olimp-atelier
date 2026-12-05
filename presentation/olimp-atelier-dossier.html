@@ -24,7 +24,7 @@
         font-size: 10.5pt;
         line-height: 1.5;
       }
-      .page { padding: 6mm 0 10mm; page-break-after: always; }
+      .page { padding: 4mm 0 7mm; page-break-after: always; }
       .page:last-child { page-break-after: auto; }
       h1 { font-size: 30pt; line-height: 1.02; margin: 0 0 4mm; letter-spacing: -0.02em; }
       h2 { font-size: 16pt; margin: 0 0 3mm; letter-spacing: -0.01em; }
@@ -62,6 +62,15 @@
       .cover { display: flex; flex-direction: column; justify-content: space-between; height: 245mm; }
       .cover .mark { width: 14mm; height: 14mm; border-radius: 3mm; background: linear-gradient(135deg,#c0653a,#7a3419); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 11pt; }
       .cover h1 { font-size: 40pt; }
+      .preuve { margin: 4mm 0 0; break-inside: avoid; }
+      .preuve img { display: block; width: 100%; max-height: 67mm; object-fit: contain; object-position: center; border: 1px solid var(--border); border-radius: 2mm; background: #e8dfd3; }
+      .preuve figcaption { margin-top: 1mm; color: var(--muted); font-size: 8pt; }
+      .cover .preuve img { max-height: 96mm; }
+      .encadre { margin: 4mm 0; padding: 3mm 4mm; border-left: 1.2mm solid var(--accent); background: #fbf7f0; break-inside: avoid; }
+      .encadre h3 { margin-top: 0; }
+      .encadre p:last-child { margin-bottom: 0; }
+      a { color: var(--accent); text-underline-offset: .15em; }
+      @media print { body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
       footer { margin-top: 6mm; font-size: 8pt; letter-spacing: 0.12em; text-transform: uppercase; color: #8b8f95; }
     </style>
   </head>
@@ -71,19 +80,22 @@
       <div>
         <div class="mark">OT</div>
         <p style="margin-top: 6mm; letter-spacing: .04em"><b>OLIMP’TOITURE</b> · Atelier de couverture, Montbrison</p>
-        <div class="kicker" style="margin-top: 30mm">Dossier de présentation</div>
+        <div class="kicker" style="margin-top: 11mm">Dossier de présentation · Décembre 2026</div>
         <h1>L’atelier numérique<br />du couvreur.</h1>
         <p class="lead">
-          Dossiers chantiers, relevés sur orthophoto, photos horodatées, devis
-          chiffrés et documents client : une seule application, sur le toit
-          comme au bureau.
+          Mesurer une toiture, chiffrer l’intervention et prouver le travail livré.
+          Le relevé, les photos, le devis et le rapport de remise restent dans le même chantier.
         </p>
+        <figure class="preuve">
+          <img src="assets/equipements-plan.jpg" alt="Plan d’une toiture avec ligne de vie et fenêtres de toit repérées">
+          <figcaption>Suivi professionnel · Exemple de toiture annotée dans la dernière version de démonstration.</figcaption>
+        </figure>
       </div>
       <div>
         <div class="grid3">
           <div class="card"><b>Usage</b><p>Artisan couvreur seul ou petite équipe, en zone rurale et périurbaine.</p></div>
           <div class="card"><b>Contexte</b><p>Téléphone sur le toit, réseau incertain, client qui attend un devis clair.</p></div>
-          <div class="card"><b>Version</b><p>Démonstration publique, données fictives, aucune information client réelle.</p></div>
+          <div class="card"><b>Présentation</b><p>Fonctionnalités de la version de démonstration. Dossiers et montants illustratifs.</p></div>
         </div>
         <footer>Dossier de présentation · 2026</footer>
       </div>
@@ -94,9 +106,8 @@
       <div class="kicker">01 · Charte</div>
       <h2>Une identité de chantier, sobre et lisible</h2>
       <p class="lead">
-        L’interface emprunte au carnet de chantier : papier chaud, encre sombre,
-        terre cuite pour l’action. Rien de décoratif : chaque élément sert une
-        décision.
+        L’interface reprend le papier chaud, l’ardoise et la terre cuite d’Olimp’Toiture.
+        Au téléphone, les mêmes repères permettent de retrouver les chantiers, les documents et les actions à traiter.
       </p>
       <div class="sw" style="margin-top: 6mm">
         <div><i style="background:#16191d"></i><span><b>Encre</b> #16191D</span></div>
@@ -115,31 +126,31 @@
           </p>
           <h3>Formes et profondeur</h3>
           <p>
-            Cartes à 14 px de rayon, filets beige d’un pixel, ombres douces.
-            Aucun dégradé décoratif, aucune icône inutile.
+            Cartes aux bords arrondis, filets beige et ombres douces.
+            Les documents reprennent les couleurs et les repères visuels de l’atelier.
           </p>
         </div>
         <div>
           <h3>Ton</h3>
           <p>
-            Phrases courtes, verbes d’action, chiffres au format français
-            (« 1 240 m² », « 154,60 € »). On dit « chantier », « document »,
-            « relance » — jamais de jargon d’assurance.
+            Phrases courtes, verbes d’action et chiffres au format français
+            (« 1 240 m² », « 154,60 € ») sur les écrans et les PDF.
           </p>
           <h3>Accessibilité</h3>
           <p>
-            Contraste AA, cibles tactiles de 44 px, focus visibles au clavier,
-            animations coupées si <i>prefers-reduced-motion</i>.
+            Cibles tactiles et focus visibles au clavier. L’interface suit les préférences
+            de mouvement réduit, de transparence réduite et de contraste renforcé.
           </p>
         </div>
       </div>
+      <figure class="preuve"><img src="assets/accueil-1440.jpg" alt="Tableau d’accueil avec les chantiers ouverts et les relances"><figcaption>L’atelier sur ordinateur, avec les données fictives de la démo.</figcaption></figure>
       <footer>Charte graphique et principes</footer>
     </div>
 
     <!-- Modules 1 -->
     <div class="page">
       <div class="kicker">02 · Les modules</div>
-      <h2>Du premier appel à la facture</h2>
+      <h2>Du premier appel à la remise</h2>
       <table>
         <tr><th>Module</th><th>Ce qu’il fait</th></tr>
         <tr>
@@ -156,7 +167,7 @@
         </tr>
         <tr>
           <td><b>Documents</b></td>
-          <td>Devis, factures, avoirs, fins de travaux : lignes, TVA, totaux, soldes, PDF signables.</td>
+          <td>Devis, acomptes, soldes, avoirs, réception et rapports de fin de travaux. Signature manuscrite sur écran pour le devis et la réception.</td>
         </tr>
         <tr>
           <td><b>Planning</b></td>
@@ -175,10 +186,11 @@
           <td>Calculatrice de surfaces et de pentes, boussole, météo du site, dictée.</td>
         </tr>
       </table>
-      <div class="note">
-        Chaque module est accessible depuis la barre latérale sur ordinateur et
-        depuis le menu replié sur téléphone.
+      <div class="encadre">
+        <h3>Une remise qui donne suite au chantier</h3>
+        <p>Le particulier peut recevoir le rapport de fin de travaux, les photos et le feuillet avec QR d’avis. Lors de la réception, ses choix de publication des photos sur le site et sur les réseaux sont consignés séparément. L’atelier prépare ensuite les messages de demande d’avis et de recommandation.</p>
       </div>
+      <p class="note">La signature sur écran conserve le document présenté et son empreinte. L’identité du signataire est déclarée et l’heure enregistrée vient de l’appareil.</p>
       <footer>Fonctionnalités détaillées</footer>
     </div>
 
@@ -191,112 +203,73 @@
         charge l’orthophoto IGN, et tout le reste se mesure et se photographie
         sur ce fond.
       </p>
-      <h3>Repérer</h3>
-      <ul>
-        <li>Orthophoto IGN à 20 cm, mosaïque de 107 m de large, chargée depuis l’adresse du site (géocodage).</li>
-        <li>Trois angles nommés — Nord, Est, Sud — et une vue initiale ; les repères suivent la toiture d’un angle à l’autre.</li>
-        <li>Aucun repère perdu : ceux qui sortent du cadre restent au dossier, signalés « hors cadre, conservé ».</li>
-        <li>Vues en onglets, renommables (« toiture haute », « verrière », « accès »), une seule à l’écran.</li>
-        <li>Zoom, réticule, déplacement au doigt ; repères ponctuels, longueurs et surfaces.</li>
-      </ul>
-      <h3>Métrer</h3>
-      <ul>
-        <li>Échelle réelle issue de l’orthophoto, ou étalonnage manuel sur une cote connue.</li>
-        <li>Surface projetée et surface développée selon la pente ; longueurs en mètres linéaires.</li>
-        <li>Total en pied de liste : mètres carrés, mètres linéaires, nombre de repères.</li>
-        <li>Barre d’échelle et flèche du nord calculées depuis l’étalonnage, imprimées sur le plan.</li>
-      </ul>
-      <h3>Photographier</h3>
-      <ul>
-        <li>Appareil photo du téléphone, réduction à 1280 px (ou 960 px en mode économique).</li>
-        <li>Légende horodatée automatique, jamais de nom de fichier ; rattachement à un ouvrage.</li>
-        <li>Vignette du repère photographié sur le plan, pastille « +n » quand plusieurs photos.</li>
-        <li>Dédoublonnage à l’import, poids affiché par vue, compaction des photos existantes.</li>
-      </ul>
-      <h3>Chiffrer et documenter</h3>
-      <ul>
-        <li>« Ajouter la reprise au devis » : quantité mesurée, désignation et prix du catalogue.</li>
-        <li>Mémoire de prix : le dernier tarif saisi pour un libellé revient la fois suivante.</li>
-        <li>PDF A4 : une page par vue, plan annoté, photos sous l’ouvrage, récapitulatif par ouvrage, total, points d’attention encadrés.</li>
-      </ul>
+      <div class="grid">
+        <div>
+          <h3>Repérer et mesurer</h3>
+          <p>Rechercher l’adresse sur l’orthophoto IGN ou importer un plan et l’étalonner sur une cote connue. Tracer points, longueurs et surfaces par vue. La pente renseignée sert au calcul de la surface développée.</p>
+          <h3>Documenter la visite</h3>
+          <p>Attacher chaque photo horodatée à l’ouvrage concerné. Sur le PDF, les photos accompagnent le plan annoté, sa barre d’échelle et les quantités.</p>
+        </div>
+        <div>
+          <h3>Renseigner les équipements</h3>
+          <p>Tracer une ligne de vie, placer fenêtres de toit, stores ou volets. Décrire les sorties de toit, dont les conduits de poêle ou de chaudière, cheminées et VMC, puis relever l’abergement et le débouché à contrôler.</p>
+          <h3>Passer au devis</h3>
+          <p>Reprendre les quantités mesurées et les prix du catalogue dans le brouillon. Joindre le rapport professionnel et sa nomenclature au dossier.</p>
+        </div>
+      </div>
+      <div class="grid">
+        <figure class="preuve"><img src="assets/sortie-fiche.jpg" alt="Fiche de la sortie de poêle dans l’éditeur de toiture"><figcaption>Sortie de toit et contrôle à confirmer sur place.</figcaption></figure>
+        <figure class="preuve"><img src="assets/doc-rapport-pro-sorties.jpg" alt="Page du rapport PDF avec les équipements et la nomenclature"><figcaption>Équipements et quantités repris dans le rapport professionnel.</figcaption></figure>
+      </div>
+      <p class="note" style="margin-top: 4mm">Le relevé sert au chiffrage préparatoire. Confirmer les dimensions, l’implantation et les règles applicables sur site avant exécution.</p>
       <footer>Suivi de chantier professionnel</footer>
     </div>
 
     <!-- Données & sécurité -->
     <div class="page">
       <div class="kicker">04 · Données et sécurité</div>
-      <h2>Les données restent chez le couvreur</h2>
+      <h2>Accès nominatif et sauvegarde des dossiers</h2>
+      <p class="lead">L’atelier professionnel et l’espace d’essai utilisent des accès et des bases séparés. La démo publique utilise ses propres données fictives.</p>
       <div class="grid">
         <div>
-          <h3>Stockage</h3>
-          <p>
-            Chantiers, photos et documents sont stockés dans l’appareil
-            (IndexedDB). Aucun envoi automatique vers un serveur tiers.
-          </p>
-          <h3>Export et sauvegarde</h3>
-          <p>
-            Un suivi s’exporte en ZIP : <i>suivi.json</i> lisible, le plan et
-            les photos à côté. Le même fichier se réimporte ; les images
-            identiques ne sont jamais dupliquées.
-          </p>
-          <h3>Quota</h3>
-          <p>
-            Alerte au-delà de 80 % du stockage, poids des photos affiché par
-            vue et pour le suivi entier, compaction à 960 px, retrait des images
-            de l’appareil sans perdre les repères.
-          </p>
+          <h3>Entrer dans l’atelier professionnel</h3>
+          <p>Chaque personne autorisée active son invitation et crée sa clé d’accès. La phrase de passe déverrouille le coffre partagé. Une fiche de secours préparée à l’avance permet de récupérer cette phrase avec sa propre clé.</p>
+          <h3>Retrouver ses dossiers sur un autre appareil</h3>
+          <p>Les données sont conservées dans un coffre chiffré sur l’appareil. La version hébergée synchronise le coffre chiffré avec le service privé. La phrase de passe et la clé de déchiffrement restent sur les appareils.</p>
+          <h3>Conserver une sauvegarde indépendante</h3>
+          <p>Télécharger l’export chiffré depuis les réglages. Le ZIP d’un suivi est un export de travail avec son plan, ses photos et son fichier de relevé. Il peut être réimporté.</p>
         </div>
         <div>
-          <h3>Accès</h3>
-          <p>
-            Les routes de synchronisation exigent un jeton dédié, comparé à
-            temps constant ; les réponses sont marquées « no-store » et
-            « nosniff ». Aucun secret n’est stocké dans le dépôt.
-          </p>
-          <h3>Entrées non fiables</h3>
-          <p>
-            Les imports (ZIP) sont validés : structure attendue, images
-            reconstruites uniquement en JPEG, liens externes en
-            <i>noopener noreferrer</i>. Aucune injection HTML dans l’interface.
-          </p>
-          <h3>Hors ligne</h3>
-          <p>
-            Service worker limité aux fichiers de l’application : les réponses
-            d’API ne sont jamais mises en cache. Les photos partagées passent
-            par un point d’entrée filtré, limité à 50 Mo.
-          </p>
+          <h3>Travailler avec un réseau incertain</h3>
+          <p>Un appareil déjà utilisé peut rouvrir sa copie locale pendant 48 heures après la dernière vérification en ligne. La synchronisation et l’émission définitive des factures demandent une session active.</p>
+          <h3>Classer les photos</h3>
+          <p>Ajouter depuis la photothèque ou l’appareil photo. Sur les appareils compatibles, le partage vers l’app installée permet d’affecter un lot au chantier. Les possibilités varient selon le système.</p>
+          <h3>Utiliser la dictée</h3>
+          <p>Le micro s’active à la demande. Le navigateur peut utiliser son service de transcription. L’artisan relit et confirme la proposition avant l’enregistrement.</p>
         </div>
       </div>
-      <div class="rule"></div>
-      <h3>Limites connues de la version de démonstration</h3>
-      <ul>
-        <li>Données fictives : aucun dossier client réel n’est présent dans l’application.</li>
-        <li>Orthophoto : dépend du service IGN ; l’import d’un plan scanné reste possible.</li>
-        <li>Pas encore : prix fourniture / main-d’œuvre séparés, file d’attente hors-ligne des photos, surbrillance plan ↔ devis.</li>
-      </ul>
+      <div class="encadre"><h3>Avant le premier chantier réel</h3><p>Valider les tarifs, les mentions et les modèles avec Olimpio et son comptable. L’atelier produit les documents PDF et un XML de travail. Le circuit de facturation électronique via une plateforme agréée reste à valider.</p></div>
       <footer>Sécurité, vie privée et limites</footer>
     </div>
 
     <!-- Roadmap -->
     <div class="page">
       <div class="kicker">05 · La suite</div>
-      <h2>Prochaines étapes</h2>
+      <h2>Préparer le passage à l’usage quotidien</h2>
+      <p class="lead">Valider la version de suivi professionnel sur un chantier représentatif, de la première visite au PDF de remise.</p>
       <table>
-        <tr><th>Priorité</th><th>Chantier</th><th>Pourquoi</th></tr>
-        <tr><td>1</td><td>Prix fourniture et main-d’œuvre séparés</td><td>Calculer la marge réelle et présenter un devis détaillé au client.</td></tr>
-        <tr><td>2</td><td>Surbrillance plan ↔ devis</td><td>Retrouver d’un clic le repère qui justifie une ligne du devis.</td></tr>
-        <tr><td>3</td><td>File d’attente hors-ligne des photos</td><td>Prendre des photos sans réseau et les envoyer au retour.</td></tr>
-        <tr><td>4</td><td>Trois angles créés d’un coup</td><td>Comparer les pans d’un même toit sans ressaisie.</td></tr>
-        <tr><td>5</td><td>Photos WebP à l’import</td><td>Alléger encore le stockage à qualité égale.</td></tr>
-        <tr><td>6</td><td>Signature client sur le PDF de réception</td><td>Clore le chantier sur place, sans impression.</td></tr>
+        <tr><th>À préparer</th><th>Comment le valider</th></tr>
+        <tr><td><b>Le pilote terrain</b></td><td>Olimpio ouvre un chantier, relève une toiture, chiffre une reprise, fait signer le devis puis génère le rapport. Refaire le parcours sur son téléphone avec un réseau irrégulier.</td></tr>
+        <tr><td><b>Le catalogue et les modèles</b></td><td>Configurer les prestations, prix et mentions de l’entreprise. Valider le devis, l’acompte, le solde, l’avoir et la récupération du coffre avant ouverture de la nouvelle version aux utilisateurs.</td></tr>
+        <tr><td><b>La reprise dans Plans Artisans</b></td><td>Exporter un ZIP de suivi avec des pans tracés et une échelle. Plans Artisans reprend le relevé pour produire le métré et la représentation de la toiture.</td></tr>
       </table>
-      <div class="rule"></div>
-      <p class="lead">
-        L’application est utilisable aujourd’hui en démonstration : création de
-        dossiers, relevés, photos, devis et rapports. Les prochains travaux
-        portent sur le chiffrage fin et le confort hors-ligne, pas sur la
-        refonte de l’interface.
-      </p>
+      <div class="encadre">
+        <h3>À discuter avec Olimpio · Toiture-terrasse</h3>
+        <p>Déterminer s’il pose les membranes ou intervient surtout pour l’entretien, la zinguerie et la recherche de fuites. Selon ses réponses, cadrer un relevé léger ou un module avec surfaces, relevés d’étanchéité, évacuations et dossier d’entretien.</p>
+        <p class="note">La toiture-terrasse figure dans les propositions. L’étude photovoltaïque se trouve dans Plans Artisans.</p>
+      </div>
+      <figure class="preuve"><img src="assets/photo-terrasse-gravillons.jpg" alt="Exemple de toiture-terrasse avec gravillons"><figcaption>Photo de chantier Olimp’Toiture · Exemple pour la discussion sur les terrasses.</figcaption></figure>
+      <p class="note" style="margin-top: 4mm"><a href="https://olimp-atelier-demo.vercel.app/">Ouvrir la démonstration publique d’Olimp Atelier</a></p>
       <footer>Feuille de route · Olimp’Toiture · Atelier</footer>
     </div>
   </body>
