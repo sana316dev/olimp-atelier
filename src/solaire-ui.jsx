@@ -115,7 +115,7 @@ export function EtudeSolaire({ plan, etude, change, onCadrer, onCalculer, releve
       {etude.plafonne && (
         <p className="sol-note">
           {etude.panneaux} panneaux posés sur {etude.possible} possibles, pour rester sous{" "}
-          {nb(hyp.puissanceMax, 1)} kWc. Les pans les mieux exposés sont servis en premier.
+          {nb(hyp.puissanceMax, 2)} kWc. Les pans les mieux exposés sont servis en premier.
         </p>
       )}
       {etude.aReleverPVGIS.length > 0 &&
