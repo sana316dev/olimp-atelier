@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { equipementsVue } from "./equipements";
 import {
   Plus,
   Download,
@@ -104,6 +105,12 @@ export function Documents({
       d.lignes.map((l) => (l.id === id ? { ...l, [key]: val } : l)),
     );
   const add = (ls) => set("lignes", [...d.lignes, ...ls]);
+  // Lignes de vie et fenêtres de toit repérées sur les vues des dossiers pro
+  // du chantier : leur nomenclature devient des lignes de devis en un geste.
+  const equipementsDuChantier = (data.proReports || [])
+    .filter((r) => r.jobId === job?.id)
+    .flatMap((r) => (r.views || []).map((v) => equipementsVue(v, r.date)?.nomenclature || []))
+    .flat();
   const call = async (fn) => {
     if (busy) return;
     B(true);
@@ -329,6 +336,25 @@ export function Documents({
               <Button icon={Plus} onClick={() => add([line()])}>
                 Ligne libre
               </Button>
+              {equipementsDuChantier.length > 0 && (
+                <Button
+                  icon={Plus}
+                  onClick={() =>
+                    add(
+                      equipementsDuChantier.map((i) => {
+                        const c = data.catalog.find((x) => x.designation === i.designation);
+                        return {
+                          ...line(c || { designation: i.designation, unite: i.unite, type: i.type }),
+                          designation: i.detail ? i.designation + " (" + i.detail + ")" : i.designation,
+                          quantite: Math.round(i.quantite * 10) / 10,
+                        };
+                      }),
+                    )
+                  }
+                >
+                  Reprendre les équipements repérés ({equipementsDuChantier.length})
+                </Button>
+              )}
               <Voice
                 initialOpen={dictate}
                 example="Huit mètres de gouttière zinc et deux descentes"

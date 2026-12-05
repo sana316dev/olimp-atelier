@@ -706,6 +706,24 @@ export async function creerPdfRemise(dossier, type) {
           "Ne pas monter sur la toiture vous-même : une tuile se casse vite et le risque de chute est réel.",
         ];
     section("Nos conseils", conseils, true);
+    // Conseils propres aux équipements posés, d'après les prestations du devis.
+    const poses = (dossier.prestations || []).map((l) => l.designation.toLowerCase());
+    const aPose = (mot) => poses.some((d) => d.includes(mot));
+    const specifiques = [];
+    if (aPose("ligne de vie"))
+      specifiques.push(
+        "Ligne de vie : elle se fait vérifier au moins une fois par an par une personne compétente, et après tout arrêt de chute. Ne l’utilisez qu’avec un harnais et un équipement compatibles, dans la limite d’utilisateurs indiquée sur la plaque à l’accès." +
+          (prochaineVisite() ? " Prochaine vérification : " + prochaineVisite() + "." : ""),
+      );
+    if (aPose("fenêtre de toit"))
+      specifiques.push(
+        "Fenêtres de toit : nettoyez le vitrage et le filtre de la barre d’aération, et dégagez feuilles et mousses autour du raccord d’étanchéité pour que l’eau s’écoule.",
+      );
+    if (aPose("volet") || aPose("store"))
+      specifiques.push(
+        "Volets et stores : gardez dégagé le capteur solaire des modèles solaires (neige, feuilles) et laissez la batterie se recharger après une longue période sombre.",
+      );
+    if (specifiques.length) section("Vos équipements", specifiques, true);
     const visite = prochaineVisite();
     if (visite) {
       place(70);

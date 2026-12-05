@@ -17,6 +17,18 @@ import {
 } from "./plan-echelle";
 import { TEMPS, cardinal, mesure } from "./weather";
 import autoTable from "jspdf-autotable";
+import {
+  COMMANDES,
+  OUVERTURES,
+  POSES,
+  RACCORDS,
+  alertesFenetre,
+  equipementsVue,
+  libelleTaille,
+  positionsSupports,
+  protectionsFenetre,
+} from "./equipements";
+const COULEUR_EQ = { "ligne-de-vie": "#c0622f", fenetre: "#2f5f8f" };
 import mark from "../assets/sceau.png";
 
 const fr = (value) =>
@@ -214,13 +226,29 @@ export function proReportFile(report, example = false) {
     for (const m of plan.marks) {
       const pts = m.points.map(pos);
       const ring = m.kind === "area" ? [...pts, pts[0]] : pts;
-      pdf.setLineWidth(small ? 0.4 : 0.85);
-      pdf.setDrawColor(markColors[m.kind]);
+      const couleur = COULEUR_EQ[m.equipement?.type] || markColors[m.kind];
+      pdf.setLineWidth(small ? 0.4 : m.equipement?.type === "ligne-de-vie" ? 1.3 : 0.85);
+      pdf.setDrawColor(couleur);
       for (let i = 1; i < ring.length; i++)
         pdf.line(...ring[i - 1], ...ring[i]);
+      if (!small && m.equipement?.type === "ligne-de-vie") {
+        pdf.setFillColor("#ffffff");
+        pdf.setLineWidth(0.4);
+        for (const p of positionsSupports(m, plan.reference)) pdf.circle(...pos(p), 1.1, "FD");
+        pdf.setFillColor(couleur);
+        for (const p of [pts[0], pts[pts.length - 1]]) pdf.rect(p[0] - 1.4, p[1] - 1.4, 2.8, 2.8, "F");
+      }
+      if (!small && m.equipement?.type === "fenetre") {
+        const [fx, fy] = pts[0];
+        pdf.setDrawColor(couleur);
+        pdf.setLineWidth(0.6);
+        pdf.setFillColor("#dbe7f3");
+        pdf.roundedRect(fx + 3.6, fy - 4.2, 5.4, 7.6, 0.6, 0.6, "FD");
+        pdf.line(fx + 3.6, fy - 0.4, fx + 9, fy - 0.4);
+      }
       const [cx, cy] = pts[0],
         r = small ? 1.7 : 3;
-      pdf.setFillColor(markColors[m.kind]);
+      pdf.setFillColor(couleur);
       pdf.circle(cx, cy, r, "F");
       pdf.setTextColor("#ffffff");
       pdf.setFont("helvetica", "bold");
@@ -235,6 +263,9 @@ export function proReportFile(report, example = false) {
     return h + (small ? 0 : drawReperes(plan, left, top + h + 4, w, scale));
   }
   function tableau(head, body, options = {}) {
+    // Un tableau qui tient sur une page n'est jamais coupé : il part entier.
+    const hauteur = (body.length + 1 + (options.foot?.length || 0)) * 7.2 + 4;
+    if (y + hauteur > 275 && hauteur < 225) next();
     autoTable(pdf, {
       startY: y,
       margin: { left: 17, right: 17, top: 42, bottom: 22 },
@@ -244,7 +275,6 @@ export function proReportFile(report, example = false) {
       styles: { font: "helvetica", fontSize: 8.5, cellPadding: { top: 2, bottom: 2, left: 2, right: 2 }, textColor: "#373536" },
       headStyles: { fontStyle: "bold", fontSize: 7, textColor: "#7a736a", fillColor: "#f6f2ec" },
       bodyStyles: { lineColor: "#ece5da", lineWidth: { bottom: 0.15 } },
-      pageBreak: "avoid",
       rowPageBreak: "avoid",
       willDrawPage: (d) => {
         if (d.pageNumber > 1) header();
@@ -559,6 +589,58 @@ export function proReportFile(report, example = false) {
         text(m.number + " · " + m.label, 10, true);
         photosOuvrage(liees);
       }
+    }
+    const eq = equipementsVue(v, report.date);
+    if (eq) {
+      room(40);
+      text("Équipements de toiture", 12, true);
+      const dateFr = (iso) => (iso ? iso.split("-").reverse().join("/") : "-");
+      if (eq.lignes.length)
+        tableau(
+          ["N°", "Ligne de vie", "Système", "Longueur", "Supports", "Utilisateurs", "Prochaine vérification"],
+          eq.lignes.map(({ mark, q }) => [
+            String(mark.number),
+            mark.label,
+            q.systeme + "\n" + q.norme,
+            q.mesuree ? fr(q.longueur) + " m" : "à mesurer",
+            q.extremites + " extrémités, " + q.intermediaires + " intermédiaires" + (q.angles ? ", " + q.angles + " angle" + (q.angles > 1 ? "s" : "") : ""),
+            String(q.utilisateurs),
+            dateFr(q.prochaineVerification),
+          ]),
+          {
+            columnStyles: {
+              0: { cellWidth: 9, fontStyle: "bold", textColor: "#c0622f" },
+              3: { halign: "right" },
+              5: { halign: "right" },
+            },
+          },
+        );
+      if (eq.fenetres.length)
+        tableau(
+          ["N°", "Fenêtre de toit", "Taille", "Ouverture et commande", "Protections", "Chantier"],
+          eq.fenetres.map(({ mark, f }) => [
+            String(mark.number),
+            mark.label,
+            libelleTaille(f.taille),
+            OUVERTURES[f.ouverture] + ", " + COMMANDES[f.commande],
+            protectionsFenetre(f).join("\n") || "-",
+            POSES[f.pose] + "\nraccord " + RACCORDS[f.raccord],
+          ]),
+          { columnStyles: { 0: { cellWidth: 9, fontStyle: "bold", textColor: "#2f5f8f" } } },
+        );
+      const alertes = [...new Set(eq.fenetres.flatMap(({ f }) => alertesFenetre(f)))];
+      if (eq.lignes.length)
+        alertes.unshift(
+          "Ligne de vie : vérification au moins une fois par an par une personne compétente, et après tout arrêt de chute ; plaque signalétique à l’accès, avec le nombre d’utilisateurs.",
+        );
+      if (alertes.length) encadre("À prévoir", alertes.join("\n"));
+      if (y + (eq.nomenclature.length + 1) * 7.2 + 14 > 275) next();
+      text("Nomenclature", 11, true);
+      tableau(
+        ["Article", "Précision", "Quantité"],
+        eq.nomenclature.map((i) => [i.designation, i.detail || "", fr(i.quantite) + " " + i.unite]),
+        { columnStyles: { 2: { halign: "right", fontStyle: "bold" } } },
+      );
     }
     block("Constats et travaux", v.notes);
     const libres = (v.photos || []).filter((p) => !(p.markId && v.marks.some((m) => m.id === p.markId)));

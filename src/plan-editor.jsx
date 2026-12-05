@@ -13,6 +13,15 @@ import {
 } from "./roof-measure";
 import { uid } from "./model";
 import { geocoder } from "./geo";
+import {
+  COULEURS_EQUIPEMENT,
+  DessinEquipement,
+  DetailEquipement,
+  FicheFenetre,
+  FicheLigne,
+  PanneauEquipements,
+} from "./equipements-ui";
+import { FENETRE_DEFAUT, LIGNE_DEFAUT } from "./equipements";
 import { orthophoto } from "./orthophoto";
 
 const ANGLES = [
@@ -54,6 +63,7 @@ export function PlanEditor({ plan, onChange, adresse }) {
   const [address, setAddress] = useState(plan.adresse || adresse || ""),
     [ortho, setOrtho] = useState(false),
     [fondOpen, setFondOpen] = useState(true);
+  const [fiche, setFiche] = useState(null);
   const [kind, setKind] = useState("point"),
     [points, setPoints] = useState([]),
     [enchainer, setEnchainer] = useState(false),
@@ -95,6 +105,9 @@ export function PlanEditor({ plan, onChange, adresse }) {
     bouge: false,
   });
   const change = (key, value) => onChange({ ...plan, [key]: value });
+  // Les outils d'équipement tracent comme les outils de base : une ligne de vie
+  // est une longueur, une fenêtre de toit un repère ; la fiche s'y ajoute.
+  const base = { ldv: "line", fenetre: "point" }[kind] || kind;
   // La vue ne change que le cadrage : les points restent en pixels image, donc
   // les mètres, les surfaces et l'étalonnage ne bougent pas en zoomant.
   const f = fenetre(view, plan.width || 1, plan.height || 1);
@@ -123,9 +136,9 @@ export function PlanEditor({ plan, onChange, adresse }) {
   function pick(p) {
     setError("");
     setPoints((prev) =>
-      kind === "point"
+      base === "point"
         ? [p]
-        : kind === "scale" && prev.length >= 2
+        : base === "scale" && prev.length >= 2
           ? [p]
           : [...prev, p],
     );
@@ -139,7 +152,8 @@ export function PlanEditor({ plan, onChange, adresse }) {
         );
       change("reference", reference);
     } else {
-      if (!label.trim() || !shapeAmount(kind, points))
+      const nom = label.trim() || { ldv: "Ligne de vie", fenetre: "Fenêtre de toit" }[kind] || "";
+      if (!nom || !shapeAmount(base, points))
         return setError(
           "Nomme l’ouvrage et vérifie le tracé. Une surface demande au moins trois sommets et un contour sans croisement.",
         );
@@ -159,9 +173,10 @@ export function PlanEditor({ plan, onChange, adresse }) {
         {
           id: uid(),
           number: n,
-          kind,
-          label: label.trim(),
+          kind: base,
+          label: nom,
           points,
+          ...(fiche && (kind === "ldv" || kind === "fenetre") ? { equipement: fiche } : {}),
           ...(kind === "area" && pente.trim()
             ? { pente: Number(pente.replace(",", ".")) }
             : {}),
@@ -576,10 +591,13 @@ export function PlanEditor({ plan, onChange, adresse }) {
               ["scale", "Étalonner le plan"],
               ["line", "Longueur"],
               ["area", "Surface projetée"],
+              ["ldv", "Ligne de vie (tracé)"],
+              ["fenetre", "Fenêtre de toit (repère)"],
             ]}
             value={kind}
             onChange={(v) => {
               setKind(v);
+              setFiche(v === "ldv" ? { ...LIGNE_DEFAUT } : v === "fenetre" ? { ...FENETRE_DEFAUT } : null);
               setPoints([]);
               setError("");
             }}
@@ -722,10 +740,11 @@ export function PlanEditor({ plan, onChange, adresse }) {
                     <polyline
                       fill="none"
                       points={coords(m.points)}
-                      stroke={markColors[m.kind]}
-                      strokeWidth={radius / 3}
+                      stroke={COULEURS_EQUIPEMENT[m.equipement?.type] || markColors[m.kind]}
+                      strokeWidth={m.equipement?.type === "ligne-de-vie" ? radius / 2 : radius / 3}
                     />
                   )}
+                  <DessinEquipement mark={m} plan={plan} radius={radius} />
                   {photo && (
                     <g pointerEvents="none">
                       <defs>
@@ -765,7 +784,7 @@ export function PlanEditor({ plan, onChange, adresse }) {
                     cx={cx}
                     cy={cy}
                     r={radius}
-                    fill={markColors[m.kind]}
+                    fill={COULEURS_EQUIPEMENT[m.equipement?.type] || markColors[m.kind]}
                     stroke="white"
                     strokeWidth={radius / 8}
                   />
@@ -875,7 +894,13 @@ export function PlanEditor({ plan, onChange, adresse }) {
           ) : (
             <Field
               label="Ouvrage repéré"
-              placeholder="Ex. caniveau nord, lanterneau, descente EP"
+              placeholder={
+                kind === "ldv"
+                  ? "Ligne de vie (nom par défaut)"
+                  : kind === "fenetre"
+                    ? "Ex. fenêtre chambre 1"
+                    : "Ex. caniveau nord, lanterneau, descente EP"
+              }
               value={label}
               onChange={setLabel}
             />
@@ -897,6 +922,13 @@ export function PlanEditor({ plan, onChange, adresse }) {
               </small>
             </>
           )}
+          {kind === "ldv" && fiche && (
+            <>
+              <small>Trace la ligne d’un ancrage d’extrémité à l’autre, en passant par chaque angle.</small>
+              <FicheLigne fiche={fiche} onChange={setFiche} />
+            </>
+          )}
+          {kind === "fenetre" && fiche && <FicheFenetre fiche={fiche} onChange={setFiche} />}
           <div className="actions">
             <Button
               type="button"
@@ -976,6 +1008,18 @@ export function PlanEditor({ plan, onChange, adresse }) {
                     %
                   </label>
                 )}{" "}
+                {m.equipement && (
+                  <DetailEquipement
+                    mark={m}
+                    plan={plan}
+                    onChange={(neuf) =>
+                      change(
+                        "marks",
+                        plan.marks.map((x) => (x.id === m.id ? neuf : x)),
+                      )
+                    }
+                  />
+                )}
                 <button
                   type="button"
                   aria-label={"Retirer " + m.label}
@@ -993,6 +1037,7 @@ export function PlanEditor({ plan, onChange, adresse }) {
           </ol>
         </>
       )}
+      {plan.image && <PanneauEquipements plan={plan} />}
       <Field
         label="Constats et travaux pour cette vue"
         area

@@ -1,6 +1,7 @@
 import currentMark from "../assets/sceau.png";
 import Dexie from "dexie";
 import { PROTOCOL, readCloud, writeCloud } from "./cloud-transfer.js";
+import { completerCatalogue } from "./model";
 const db = new Dexie("olimp-atelier-prive-v1");
 db.version(1).stores({ vault: "id" });
 const encoder = new TextEncoder();
@@ -65,6 +66,7 @@ export async function openEnvelope(env, key) {
     !data.settings?.entreprise
   )
     throw Error("Format de dossier incompatible.");
+  completerCatalogue(data);
   // Refresh only the original defaults in the live settings. Issued and signed snapshots keep their identity.
   const company = data.settings.entreprise;
   if (company.nom === "Olimp’Toitures · Olimpio De Azevedo")

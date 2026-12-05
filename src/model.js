@@ -18,6 +18,8 @@ export const kinds = [
   "Entretien et démoussage",
   "Zinguerie",
   "Rénovation de toiture",
+  "Fenêtres de toit, stores et volets",
+  "Ligne de vie et sécurité de toiture",
 ];
 const articles = [
   [
@@ -68,7 +70,44 @@ const articles = [
     "evacuation gravats",
     "frais",
   ],
+  // Ajoutés en fin de liste : les modèles existants désignent les articles
+  // par leur rang, qui ne doit pas bouger.
+  ["Lignes de vie", "Pose de ligne de vie sur rail", "ml", "ligne vie rail"],
+  ["Lignes de vie", "Pose de ligne de vie sur câble", "ml", "ligne vie cable"],
+  ["Lignes de vie", "Ancrage d’extrémité de ligne de vie", "u", "ancrage extremite", "materiel"],
+  ["Lignes de vie", "Support intermédiaire de ligne de vie", "u", "support intermediaire", "materiel"],
+  ["Lignes de vie", "Pièce d’angle de ligne de vie", "u", "angle", "materiel"],
+  ["Lignes de vie", "Absorbeur d’énergie", "u", "absorbeur", "materiel"],
+  ["Lignes de vie", "Tendeur de câble", "u", "tendeur", "materiel"],
+  ["Lignes de vie", "Chariot coulissant", "u", "chariot", "materiel"],
+  ["Lignes de vie", "Coulisseau de câble", "u", "coulisseau", "materiel"],
+  ["Lignes de vie", "Plaque signalétique de ligne de vie", "u", "plaque signaletique", "materiel"],
+  ["Lignes de vie", "Vérification annuelle de ligne de vie", "forfait", "verification controle annuel"],
+  ["Fenêtres de toit", "Pose de fenêtre de toit (création d’ouverture)", "u", "creation chevetre ouverture"],
+  ["Fenêtres de toit", "Remplacement de fenêtre de toit", "u", "remplacement fenetre velux"],
+  ["Fenêtres de toit", "Fourniture de fenêtre de toit", "u", "fourniture fenetre velux", "materiel"],
+  ["Fenêtres de toit", "Raccord d’étanchéité", "u", "raccord etancheite", "materiel"],
+  ["Fenêtres de toit", "Motorisation de fenêtre de toit", "u", "motorisation moteur", "materiel"],
+  ["Stores et volets", "Volet roulant de fenêtre de toit", "u", "volet roulant", "materiel"],
+  ["Stores et volets", "Store intérieur de fenêtre de toit", "u", "store occultant tamisant interieur", "materiel"],
+  ["Stores et volets", "Store extérieur pare-soleil", "u", "pare soleil exterieur", "materiel"],
+  ["Stores et volets", "Pose de store ou de volet", "u", "pose store volet"],
 ];
+
+/** Ajoute au catalogue d'un dossier existant les articles apparus depuis,
+ * sans toucher à ceux qu'il a déjà (prix, désignations retouchées). */
+export function completerCatalogue(data) {
+  const connus = new Set((data.catalog || []).map((c) => c.designation));
+  const ids = new Set((data.catalog || []).map((c) => c.id));
+  articles.forEach(([group, designation, unite, keywords, type], i) => {
+    if (connus.has(designation)) return;
+    let id = "p" + i;
+    while (ids.has(id)) id += "b";
+    ids.add(id);
+    data.catalog.push({ id, group, designation, unite, keywords, type: type || "main_oeuvre", prixUnitaireHT: "" });
+  });
+  return data;
+}
 export function line(item = {}) {
   return {
     id: uid(),
@@ -109,6 +148,8 @@ export function blank() {
       ["Réparation en tuiles", [13, 3, 4]],
       ["Zinguerie", [7, 8]],
       ["Entretien de toiture", [11, 12]],
+      ["Ligne de vie sur rail", [16, 18, 19, 23, 25, 26]],
+      ["Fenêtre de toit", [28, 29, 30, 32, 35]],
     ].map(([name, items]) => ({
       id: uid(),
       name,
@@ -350,7 +391,7 @@ export function demo() {
     views: [
       {
         id: uid(),
-        building: "Bâtiment A — atelier de conditionnement",
+        building: "Bâtiment A · atelier de conditionnement",
         title: "Vue aérienne, versant sud",
         source: "Vue fournie par le client (exemple fictif)",
         image: avant,
@@ -385,7 +426,7 @@ export function demo() {
       },
       {
         id: uid(),
-        building: "Bâtiment B — dépôt couvert",
+        building: "Bâtiment B · dépôt couvert",
         title: "Vue aérienne, toiture bac acier",
         source: "Vue fournie par le client (exemple fictif)",
         image: apres,
@@ -399,6 +440,55 @@ export function demo() {
             kind: "point",
             label: "Plaque translucide",
             points: [{ x: 660, y: 250 }],
+          },
+        ],
+        photos: [],
+      },
+      {
+        id: uid(),
+        building: "Bâtiment A · atelier de conditionnement",
+        title: "Versant nord, accès et fenêtres de toit",
+        source: "Vue fournie par le client (exemple fictif)",
+        image: apres,
+        width: 1365,
+        height: 768,
+        reference: {
+          points: [
+            { x: 0, y: 384 },
+            { x: 1365, y: 384 },
+          ],
+          metres: 14,
+        },
+        notes:
+          "Ligne de vie sur rail à poser le long du faîtage, accès par la fenêtre de toit nord. Deux fenêtres à équiper.",
+        marks: [
+          {
+            id: uid(),
+            number: 1,
+            kind: "line",
+            label: "Ligne de vie du faîtage",
+            points: [
+              { x: 140, y: 250 },
+              { x: 820, y: 232 },
+              { x: 1220, y: 330 },
+            ],
+            equipement: { type: "ligne-de-vie", systeme: "rail", support: "charpente", utilisateurs: 2, ecartMax: null, pose: "" },
+          },
+          {
+            id: uid(),
+            number: 2,
+            kind: "point",
+            label: "Fenêtre d’accès",
+            points: [{ x: 480, y: 520 }],
+            equipement: { type: "fenetre", taille: "MK06", ouverture: "projection", commande: "solaire", pose: "remplacement", raccord: "tuiles", interieur: "", interieurCommande: "manuelle", exterieur: "volet", exterieurCommande: "solaire" },
+          },
+          {
+            id: uid(),
+            number: 3,
+            kind: "point",
+            label: "Fenêtre du bureau",
+            points: [{ x: 930, y: 560 }],
+            equipement: { type: "fenetre", taille: "SK06", ouverture: "rotation", commande: "electrique", pose: "neuve", raccord: "tuiles", interieur: "occultant", interieurCommande: "electrique", exterieur: "", exterieurCommande: "solaire" },
           },
         ],
         photos: [],

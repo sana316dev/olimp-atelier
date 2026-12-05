@@ -2344,3 +2344,22 @@ dialog::backdrop {
 .weather-capture small { display:block; margin-bottom:.5rem; color:#6b6257; }
 .plan-slope select { padding:.15rem .35rem; border:1px solid #c8c0b5; border-radius:.4rem; background:#fffdf9; font-size:.8rem; }
 
+/* Équipements de toiture */
+.eq-fiche { display:grid; grid-template-columns:repeat(auto-fit,minmax(12rem,1fr)); gap:0 .8rem; margin:.4rem 0 .6rem; padding:.6rem .8rem .2rem; border:1px solid #e3dbcf; border-radius:.7rem; background:#fffdf9; }
+.eq-fiche small, .eq-fiche .eq-alerte { grid-column:1/-1; }
+.eq-alerte { margin:.1rem 0 .5rem; padding:.45rem .65rem; border-radius:.5rem; background:#fff3e2; border:1px solid #efc68c; font-size:.8rem; color:#5d3a12; }
+.eq-detail { display:block; margin:.15rem 0 .35rem 1rem; font-size:.8rem; color:#4d4740; }
+.eq-detail .lien, .eq-panneau .lien { text-decoration:underline; font-weight:600; color:#86401f; padding:0; }
+.eq-panneau { margin:1rem 0; padding:.9rem 1rem; border:1px solid #d9d0c4; border-radius:.75rem; background:#fbf8f3; }
+.eq-panneau h4 { margin:0 0 .7rem; font-size:1.1rem; color:var(--ink); }
+.eq-cles { display:grid; grid-template-columns:repeat(auto-fit,minmax(10rem,1fr)); gap:.55rem; margin-bottom:.8rem; }
+.eq-cles > div { padding:.7rem .85rem; border-radius:.7rem; background:#fffdf9; border:1px solid #e3dbcf; display:flex; flex-direction:column; gap:.15rem; }
+.eq-cles span { font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; color:#7a736a; }
+.eq-cles b { font-size:1.35rem; color:#26415e; font-variant-numeric:tabular-nums; }
+.eq-cles small { font-size:.78rem; color:#6b645b; }
+.eq-table { width:100%; min-width:26rem; border-collapse:collapse; font-size:.84rem; margin-bottom:.7rem; }
+.eq-table th { text-align:left; font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; color:#7a736a; padding:.35rem .4rem; border-bottom:1px solid #d9d0c4; }
+.eq-table td { padding:.4rem; border-bottom:1px solid #ece5da; }
+.eq-table .n { text-align:right; white-space:nowrap; }
+.eq-note { font-size:.78rem; color:#6b645b; margin:.6rem 0 0; line-height:1.5; }
+.sol-defile { overflow-x:auto; -webkit-overflow-scrolling:touch; }
