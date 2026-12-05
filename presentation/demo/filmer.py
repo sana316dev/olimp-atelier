@@ -30,6 +30,20 @@ class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def do_GET(self):
+        # Le client fictif de la démo est renommé pour le film, y compris dans
+        # les PDF dessinés par l'app (le texte de la page n'y suffirait pas).
+        if self.path.split("?")[0] in ("/", "/index.html"):
+            html = (DIST / "index.html").read_text(encoding="utf-8")
+            corps = html.replace("Camille Rivière", "Claire Morel").encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(corps)))
+            self.end_headers()
+            self.wfile.write(corps)
+            return
+        super().do_GET()
+
 
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8773), H)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -172,8 +186,14 @@ with sync_playwright() as pw:
     p.evaluate("window.__demo.legende('Le PDF est prêt à envoyer, ou à faire signer sur place.')")
     toucher(p, btn("Aperçu du PDF"))
     p.evaluate("window.__demo.legende('Le PDF est prêt à envoyer, ou à faire signer sur place.')"); image(p); tenir(2.2)
-    # 5. Suivi professionnel : on enchaîne sans tout montrer.
-    p.keyboard.press("Escape"); p.wait_for_timeout(300); p.keyboard.press("Escape"); p.wait_for_timeout(300)
+    # 5. Rapport de fin de travaux, côté particulier.
+    p.keyboard.press("Escape"); p.wait_for_timeout(300); p.keyboard.press("Escape"); p.wait_for_timeout(400)
+    p.evaluate("window.__demo.legende('Pour le particulier : rapport de fin de travaux, photos avant et après.')")
+    fondu(p, lambda: btn("Rapports et pièces").click()); tenir(0.5)
+    toucher(p, btn("Aperçu du rapport Fin de travaux"))
+    p.evaluate("window.__demo.legende('Pour le particulier : rapport de fin de travaux, photos avant et après.')"); image(p); tenir(2.6)
+    # 6. Suivi professionnel.
+    p.keyboard.press("Escape"); p.wait_for_timeout(400)
     p.evaluate("window.__demo.legende('Suivi pro : plan annoté, repères numérotés, photos et météo du jour.')")
 
     def vers_suivi():
@@ -186,7 +206,15 @@ with sync_playwright() as pw:
     fondu(p, vers_suivi); tenir(1.0)
     toucher(p, btn("Modifier", exact=True))
     p.evaluate("window.__demo.legende('Suivi pro : plan annoté, repères numérotés, photos et météo du jour.')"); image(p); tenir(0.8)
-    defiler(p, 1500, 2.4); tenir(1.4)
-    defiler(p, 2050, 1.6); tenir(1.6)
+    defiler(p, 1500, 2.4); tenir(1.8)
+    # 7. Le rapport pro qui en sort.
+    p.keyboard.press("Escape"); p.wait_for_timeout(500)
+    p.evaluate("window.__demo.legende('Pour le pro : rapport de suivi complet, plans annotés, repères, météo.')")
+    fondu(p, lambda: None)
+    toucher(p, btn("Aperçu du suivi"))
+    p.evaluate("window.__demo.legende('Pour le pro : rapport de suivi complet, plans annotés, repères, météo.')"); image(p); tenir(1.8)
+    btn("Page suivante").click(); p.wait_for_timeout(500)  # page 2 : encart d'attention, sautée
+    toucher(p, btn("Page suivante"))
+    p.evaluate("window.__demo.legende('Pour le pro : rapport de suivi complet, plans annotés, repères, météo.')"); image(p); tenir(2.6)
     nav.close()
 print(n, "images,", round(n / FPS, 1), "s, dans", SORTIE)

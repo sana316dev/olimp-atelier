@@ -17,9 +17,10 @@ with sync_playwright() as pw:
         p.screenshot(path=f"{t}/{c}.png")
     b.close()
 PY
+N=$(ls /tmp/olimp-demo/*.jpg | wc -l); FIN=$(python3 -c "print(round($N/30-0.4,2))")
 E="-c:v libx264 -crf 18 -preset veryfast -pix_fmt yuv420p -r 30"
 ffmpeg -y -loglevel error -framerate 30 -i $T/intro.png -vf "format=yuv420p,loop=-1:1,trim=duration=2.6,fade=in:st=0:d=0.3,fade=out:st=2.25:d=0.35:color=0xefebe3" $E $T/a.tmp.mp4 && mv $T/a.tmp.mp4 $T/a.mp4
-ffmpeg -y -loglevel error -framerate 30 -i /tmp/olimp-demo/%05d.jpg -vf "fade=in:st=0:d=0.3:color=0xefebe3,fade=out:st=26.8:d=0.4:color=0xefebe3" $E $T/b.tmp.mp4 && mv $T/b.tmp.mp4 $T/b.mp4
+ffmpeg -y -loglevel error -framerate 30 -i /tmp/olimp-demo/%05d.jpg -vf "fade=in:st=0:d=0.3:color=0xefebe3,fade=out:st=$FIN:d=0.4:color=0xefebe3" $E $T/b.tmp.mp4 && mv $T/b.tmp.mp4 $T/b.mp4
 ffmpeg -y -loglevel error -framerate 30 -i $T/fin.png -vf "format=yuv420p,loop=-1:1,trim=duration=3.6,fade=in:st=0:d=0.35:color=0xefebe3" $E $T/c.tmp.mp4 && mv $T/c.tmp.mp4 $T/c.mp4
 printf "file '%s'\n" $T/a.mp4 $T/b.mp4 $T/c.mp4 > $T/liste.txt
 ffmpeg -y -loglevel error -f concat -safe 0 -i $T/liste.txt -c copy -movflags +faststart $T/demo.tmp.mp4
