@@ -170,7 +170,7 @@ with sync_playwright() as pw:
 
     # 1. Accueil
     p.evaluate("window.__demo.legende('Tout l’atelier sur un écran : chantiers, sommes à encaisser, relances.')")
-    image(p); tenir(2.6)
+    image(p); tenir(2.2)
     # 2. Chantier
     p.evaluate("window.__demo.legende('Chaque chantier : fiche, photos, devis et rapports au même endroit.')")
     toucher(p, btn("Ouvrir le chantier")); tenir(1.6)
@@ -192,9 +192,10 @@ with sync_playwright() as pw:
     fondu(p, lambda: btn("Rapports et pièces").click()); tenir(0.5)
     toucher(p, btn("Aperçu du rapport Fin de travaux"))
     p.evaluate("window.__demo.legende('Pour le particulier : rapport de fin de travaux, photos avant et après.')"); image(p); tenir(2.6)
-    # 6. Suivi professionnel.
+    # 6. Suivi professionnel : la vue des fenêtres de toit et de la ligne de vie.
     p.keyboard.press("Escape"); p.wait_for_timeout(400)
-    p.evaluate("window.__demo.legende('Suivi pro : plan annoté, repères numérotés, photos et météo du jour.')")
+    leg = "Suivi pro : la ligne de vie se trace sur le plan, les supports se placent seuls."
+    p.evaluate(f"window.__demo.legende('{leg}')")
 
     def vers_suivi():
         p.goto("http://localhost:8773/index.html"); p.wait_for_timeout(1500)
@@ -202,19 +203,46 @@ with sync_playwright() as pw:
         btn("Tous les chantiers").click(); p.wait_for_timeout(600)
         p.get_by_text("Dépôt du Pontet").first.click(); p.wait_for_timeout(600)
         p.get_by_text("Suivi professionnel").first.click(); p.wait_for_timeout(600)
-        p.evaluate("window.__demo.legende('Suivi pro : plan annoté, repères numérotés, photos et météo du jour.')")
-    fondu(p, vers_suivi); tenir(1.0)
+        p.evaluate(f"window.__demo.legende('{leg}')")
+    fondu(p, vers_suivi); tenir(0.8)
     toucher(p, btn("Modifier", exact=True))
-    p.evaluate("window.__demo.legende('Suivi pro : plan annoté, repères numérotés, photos et météo du jour.')"); image(p); tenir(0.8)
-    defiler(p, 1500, 2.4); tenir(1.8)
-    # 7. Le rapport pro qui en sort.
+    p.evaluate(f"window.__demo.legende('{leg}')"); image(p)
+
+    def y_de(sel, rang=0):
+        return p.evaluate(f"""(() => {{ const d = window.__demo.defileur(); const e = d.querySelectorAll('{sel}')[{rang}];
+            return e ? e.getBoundingClientRect().top - (d === document.scrollingElement ? 0 : d.getBoundingClientRect().top) + d.scrollTop : 0; }})()""")
+
+    def vue(n):
+        p.locator("dialog[open] button").filter(has_text=f"Vue {n}").first.dispatch_event("click")
+        p.wait_for_timeout(700)
+
+    fondu(p, lambda: vue(3)); tenir(0.4)
+    defiler(p, y_de(".pro-plan svg") - 120, 1.4); tenir(2.2)
+    leg = "Fenêtres de toit et volets solaires : la liste du matériel se fait toute seule."
+    p.evaluate(f"window.__demo.legende('{leg}')")
+    defiler(p, y_de(".eq-panneau") - 20, 1.4); tenir(2.4)
+    # 7. Sortie de poêle : fiche et contrôle du débouché.
+    leg = "Sortie de poêle : abergement, chapeau, hauteur du conduit contrôlée (DTU 24.1)."
+    p.evaluate(f"window.__demo.legende('{leg}')")
+    def vers_vue4():
+        vue(4)
+        p.evaluate(f"window.__demo.defileur().scrollTop = {y_de('.pro-plan svg') - 120}")
+    fondu(p, vers_vue4); tenir(1.8)
+    p.locator("dialog[open] .eq-detail button").first.dispatch_event("click"); p.wait_for_timeout(400)
+    defiler(p, y_de(".eq-debouche") - 330, 1.5); tenir(2.6)
+    # 8. Le rapport pro qui en sort.
     p.keyboard.press("Escape"); p.wait_for_timeout(500)
-    p.evaluate("window.__demo.legende('Pour le pro : rapport de suivi complet, plans annotés, repères, météo.')")
+    leg = "Le rapport pro : plans annotés, photos du chantier, équipements, nomenclature."
+    p.evaluate(f"window.__demo.legende('{leg}')")
     fondu(p, lambda: None)
     toucher(p, btn("Aperçu du suivi"))
-    p.evaluate("window.__demo.legende('Pour le pro : rapport de suivi complet, plans annotés, repères, météo.')"); image(p); tenir(1.8)
-    btn("Page suivante").click(); p.wait_for_timeout(500)  # page 2 : encart d'attention, sautée
-    toucher(p, btn("Page suivante"))
-    p.evaluate("window.__demo.legende('Pour le pro : rapport de suivi complet, plans annotés, repères, météo.')"); image(p); tenir(2.6)
+    p.evaluate(f"window.__demo.legende('{leg}')"); image(p); tenir(1.6)
+    courante = [1]
+    for page, duree in ((6, 1.8), (7, 2.0), (10, 2.4)):
+        def aller(page=page):
+            while courante[0] < page:
+                btn("Page suivante").click(); p.wait_for_timeout(250); courante[0] += 1
+            p.evaluate(f"window.__demo.legende('{leg}')")
+        fondu(p, aller); tenir(duree)
     nav.close()
 print(n, "images,", round(n / FPS, 1), "s, dans", SORTIE)

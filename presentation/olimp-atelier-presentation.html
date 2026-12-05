@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Olimp’Toiture · Atelier — présentation</title>
+    <title>Olimp’Toiture · Atelier · présentation</title>
     <style>
       :root {
         --ink: #14171b;
@@ -196,6 +196,15 @@
       }
       .cols { display: grid; grid-template-columns: 1.05fr 1fr; gap: 44px; align-items: start; }
       .cols.wide { grid-template-columns: 1.35fr 1fr; }
+      .docs { display: flex; gap: 22px; align-items: flex-end; }
+      .docs figure img { height: 408px; width: auto; border-radius: 6px; border: 1px solid var(--border); box-shadow: 0 14px 34px rgba(20, 23, 27, 0.16); display: block; }
+      .dark .docs figure img { border-color: #333940; }
+      .stack { display: grid; gap: 14px; }
+      .shot.crop { object-fit: cover; object-position: top; }
+      .photo { width: 100%; border-radius: 12px; display: block; object-fit: cover; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25); }
+      .badge { display: inline-block; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; color: #fff; background: var(--accent); border-radius: 999px; padding: 6px 12px; }
+      .question { border-left: 3px solid var(--accent-2); padding: 4px 0 4px 18px; font-family: var(--serif); font-size: 21px; line-height: 1.38; }
+      .dark .question { color: var(--paper); }
       @page { size: 1280px 720px; margin: 0; }
       @media print {
         body { padding: 0; gap: 0; background: #fff; }
@@ -204,7 +213,7 @@
     </style>
   </head>
   <body>
-    <!-- 01 — Couverture -->
+    <!-- 01 · Couverture -->
     <section class="slide dark">
       <div class="brandmark">
         <div class="glyph">OT</div>
@@ -215,20 +224,21 @@
         <h1>Le chantier,<br />du toit au devis.</h1>
         <p class="lead" style="max-width: 760px">
           L’atelier numérique du couvreur : les dossiers, les relevés sur
-          orthophoto, les photos horodatées, les devis chiffrés et les documents
-          client — dans une seule application, sur le toit comme au bureau.
+          orthophoto, les photos horodatées, les équipements de toiture, les
+          devis chiffrés et les documents client, dans une seule application,
+          sur le toit comme au bureau.
         </p>
       </div>
       <div class="meta">
         <div><b>1</b><span>application</span></div>
-        <div><b>5</b><span>modules métier</span></div>
+        <div><b>3</b><span>équipements repérés</span></div>
         <div><b>100 %</b><span>hors ligne</span></div>
         <div><b>2026</b><span>version démo</span></div>
       </div>
-      <footer><span>Présentation client — données fictives</span><span>01</span></footer>
+      <footer><span>Présentation client · données fictives</span><span>01</span></footer>
     </section>
 
-    <!-- 02 — Le constat -->
+    <!-- 02 · Le constat -->
     <section class="slide">
       <div class="kicker">01 · Le constat</div>
       <h2>Le métier tient dans un carnet,<br />les preuves se perdent.</h2>
@@ -266,7 +276,7 @@
       <footer><span>Olimp’Toiture · Atelier</span><span>02</span></footer>
     </section>
 
-    <!-- 03 — Les quatre gestes -->
+    <!-- 03 · Les quatre gestes -->
     <section class="slide dark">
       <div class="kicker">02 · La réponse</div>
       <h2>Quatre gestes, du relevé au document.</h2>
@@ -299,28 +309,28 @@
       <footer><span>Du terrain au bureau, sans ressaisie</span><span>03</span></footer>
     </section>
 
-    <!-- 04 — L'atelier -->
+    <!-- 04 · L'atelier -->
     <section class="slide">
       <div class="kicker">03 · L’atelier</div>
       <h2>Tout le chantier sur un écran.</h2>
       <div class="cols wide" style="margin-top: 26px">
         <figure>
           <img class="shot" src="assets/accueil-1440.jpg" alt="Tableau de bord de l’atelier" />
-          <figcaption>Tableau de bord — chantiers ouverts, encaissements, relances, documents récents.</figcaption>
+          <figcaption>Tableau de bord · chantiers ouverts, encaissements, relances, documents récents.</figcaption>
         </figure>
         <div>
           <ul class="clean">
             <li><b>Un compteur qui décide</b> : chantiers ouverts, somme à encaisser, relances à faire.</li>
             <li><b>Documents récents</b> : devis, factures et fins de travaux à portée de clic.</li>
             <li><b>Commande vocale</b> et ajout de photos depuis l’accueil, gants aux mains.</li>
-            <li><b>Un seul vocabulaire</b> : chantier, client, document, relance — jamais de jargon technique.</li>
+            <li><b>Un seul vocabulaire</b> : chantier, client, document, relance · jamais de jargon technique.</li>
           </ul>
         </div>
       </div>
       <footer><span>Olimp’Toiture · Atelier</span><span>04</span></footer>
     </section>
 
-    <!-- 05 — Les dossiers -->
+    <!-- 05 · Les dossiers -->
     <section class="slide dark">
       <div class="kicker">04 · Les dossiers</div>
       <h2>Un dossier par chantier,<br />du premier appel à la facture.</h2>
@@ -337,7 +347,7 @@
       <footer><span>Le dossier contient tout ce qui prouve le travail</span><span>05</span></footer>
     </section>
 
-    <!-- 06 — Suivi -->
+    <!-- 06 · Suivi -->
     <section class="slide">
       <div class="kicker">05 · Le suivi de chantier</div>
       <h2>Le toit, cadré et annoté.</h2>
@@ -358,7 +368,7 @@
       <footer><span>Olimp’Toiture · Atelier</span><span>06</span></footer>
     </section>
 
-    <!-- 07 — Métré -->
+    <!-- 07 · Métré -->
     <section class="slide dark">
       <div class="kicker">06 · Le métré</div>
       <h2>Des quantités qui se défendent.</h2>
@@ -381,7 +391,7 @@
       <footer><span>Le chiffrage part d’une mesure, pas d’une estimation</span><span>07</span></footer>
     </section>
 
-    <!-- 08 — Devis -->
+    <!-- 08 · Devis -->
     <section class="slide">
       <div class="kicker">07 · Le devis</div>
       <h2>Du repère à la ligne chiffrée.</h2>
@@ -402,7 +412,7 @@
       <footer><span>Olimp’Toiture · Atelier</span><span>08</span></footer>
     </section>
 
-    <!-- 09 — Photos -->
+    <!-- 09 · Photos -->
     <section class="slide dark">
       <div class="kicker">08 · Les photos</div>
       <h2>La preuve, prise au bon moment.</h2>
@@ -421,30 +431,73 @@
       <footer><span>Les photos restent dans l’appareil, jamais sur un serveur tiers</span><span>09</span></footer>
     </section>
 
-    <!-- 10 — Document client -->
+    <!-- Documents -->
     <section class="slide">
-      <div class="kicker">09 · Le document client</div>
-      <h2>Un PDF qu’on peut signer.</h2>
-      <div class="cols wide" style="margin-top: 24px">
-        <figure>
-          <img class="shot" src="assets/pdf-page.png" alt="Page de rapport de chantier" />
-          <figcaption>Plan, échelle graphique, boussole, ouvrages mesurés, photos légendées.</figcaption>
-        </figure>
-        <div>
-          <ul class="clean">
-            <li><b>Mise en page A4</b> : en-tête, météo de la visite, accès, points d’attention encadrés.</li>
-            <li><b>Une page par vue</b>, avec le même jeu de repères d’un angle à l’autre.</li>
-            <li><b>Photos sous l’ouvrage</b>, quatre par ligne, légendées.</li>
-            <li><b>Récapitulatif par ouvrage</b> et total des surfaces imprimés.</li>
-          </ul>
-        </div>
+      <div class="kicker">09 · Les documents</div>
+      <h2>Des documents qui font pro.</h2>
+      <div class="docs" style="margin-top: 24px; justify-content: space-between">
+        <figure><img style="height: 318px" src="assets/doc-rapport-pro.jpg" alt="Couverture du rapport de suivi professionnel" /><figcaption>Rapport pro</figcaption></figure>
+        <figure><img style="height: 318px" src="assets/doc-rapport-pro-sorties.jpg" alt="Page des équipements de toiture du rapport pro" /><figcaption>Équipements et nomenclature</figcaption></figure>
+        <figure><img style="height: 318px" src="assets/doc-dossier-client.jpg" alt="Dossier de fin de travaux du particulier" /><figcaption>Dossier client</figcaption></figure>
+        <figure><img style="height: 318px" src="assets/doc-devis.jpg" alt="Devis" /><figcaption>Devis</figcaption></figure>
+      </div>
+      <div class="grid g4" style="margin-top: 18px; gap: 22px">
+        <ul class="clean"><li><b>Rapport pro</b> : météo, une page par vue, plan recadré, ouvrages et photos.</li></ul>
+        <ul class="clean"><li><b>Équipements</b> : tableaux, points à prévoir, liste du matériel.</li></ul>
+        <ul class="clean"><li><b>Dossier client</b> : avant et après, prestations, conseils d’entretien.</li></ul>
+        <ul class="clean"><li><b>Devis et factures</b> : récapitulatif clair, signature sur place.</li></ul>
       </div>
       <footer><span>Olimp’Toiture · Atelier</span><span>10</span></footer>
     </section>
 
-    <!-- 11 — Charte -->
+    <!-- Équipements -->
+    <section class="slide dark">
+      <div class="kicker">10 · Les équipements de toiture</div>
+      <h2>Lignes de vie, fenêtres de toit, volets : repérés et chiffrés.</h2>
+      <div class="cols" style="margin-top: 22px; grid-template-columns: 1fr 1fr; gap: 26px">
+        <figure>
+          <img class="shot crop" style="height: 300px" src="assets/equipements-plan.jpg" alt="Ligne de vie tracée sur le plan et fenêtres repérées" />
+          <figcaption>La ligne de vie se trace d’un ancrage à l’autre : supports et angles se placent seuls.</figcaption>
+        </figure>
+        <figure>
+          <img class="shot crop" style="height: 300px" src="assets/equipements-liste.jpg" alt="Liste du matériel de la vue" />
+          <figcaption>La liste du matériel part au devis en un geste, au tarif du catalogue.</figcaption>
+        </figure>
+      </div>
+      <div class="grid g3" style="margin-top: 20px; gap: 22px">
+        <ul class="clean"><li><b>Ligne de vie</b> sur rail ou câble (NF EN 795 type D ou C), utilisateurs, date de la prochaine vérification.</li></ul>
+        <ul class="clean"><li><b>Fenêtre de toit</b> : taille VELUX, ouverture, commande manuelle, électrique ou solaire, raccord.</li></ul>
+        <ul class="clean"><li><b>Stores et volets</b> intérieurs et extérieurs, avec les points d’attention (alimentation, déclaration).</li></ul>
+      </div>
+      <footer><span>Ce qui manquait au couvreur, maintenant dans l’app</span><span>11</span></footer>
+    </section>
+
+    <!-- Sorties de toit -->
     <section class="slide">
-      <div class="kicker">10 · La charte</div>
+      <div class="kicker">11 · Les sorties de toit</div>
+      <h2>Conduits, cheminées, VMC : la traversée maîtrisée.</h2>
+      <div class="cols" style="margin-top: 24px; grid-template-columns: 1.25fr 0.75fr 1fr; gap: 26px">
+        <figure>
+          <img class="shot crop" style="height: 380px" src="assets/sortie-fiche.jpg" alt="Fiche d'une sortie de poêle avec le contrôle du débouché" />
+          <figcaption>La hauteur du conduit est vérifiée sur place.</figcaption>
+        </figure>
+        <figure>
+          <img class="photo" style="height: 380px" src="assets/photo-sortie-poele.jpg" alt="Embase en zinc soudée sur un conduit de poêle" />
+          <figcaption>Chantier Olimp’Toiture : embase en zinc soudée.</figcaption>
+        </figure>
+        <ul class="clean">
+          <li><b>Toutes les sorties</b> : poêle, chaudière, souche maçonnée, VMC, ventilation, extracteur, crosse de câbles.</li>
+          <li><b>L’étanchéité qui va avec</b> : zinc façonné et soudé, plomb, embase, platine bac acier, membrane.</li>
+          <li><b>Débouché contrôlé</b> (NF DTU 24.1) : 0,40 m au-dessus d’un faîtage à moins de 8 m, 1,20 m en terrasse ; rehausse ajoutée au devis si besoin.</li>
+          <li><b>Conseil de ramonage</b> dans le dossier du client.</li>
+        </ul>
+      </div>
+      <footer><span>Olimp’Toiture · Atelier</span><span>12</span></footer>
+    </section>
+
+    <!-- 11 · Charte -->
+    <section class="slide">
+      <div class="kicker">12 · La charte</div>
       <h2>Une identité de chantier, sobre et lisible.</h2>
       <div class="swatches" style="margin-top: 30px">
         <div class="sw"><i style="background:#16191d"></i><div><b>Encre</b>#16191D</div></div>
@@ -471,12 +524,12 @@
         Contraste AA, cibles tactiles de 44 px, focus visibles : la charte est
         aussi une contrainte d’accessibilité.
       </p>
-      <footer><span>Système de design</span><span>11</span></footer>
+      <footer><span>Système de design</span><span>13</span></footer>
     </section>
 
-    <!-- 12 — Confiance -->
+    <!-- 12 · Confiance -->
     <section class="slide dark">
-      <div class="kicker">11 · Confiance</div>
+      <div class="kicker">13 · Confiance</div>
       <h2>Les données restent chez le couvreur.</h2>
       <div class="grid g3" style="margin-top: 36px">
         <div class="card">
@@ -504,12 +557,40 @@
           <p>Animations coupées si <i>prefers-reduced-motion</i>, aucune dépendance lourde côté client.</p>
         </div>
       </div>
-      <footer><span>Sécurité et vie privée</span><span>12</span></footer>
+      <footer><span>Sécurité et vie privée</span><span>14</span></footer>
     </section>
 
-    <!-- 13 — Suite -->
+    <!-- Proposition -->
+    <section class="slide dark">
+      <div class="kicker">14 · Proposition</div>
+      <div style="display: flex; justify-content: space-between; align-items: flex-start">
+        <h2>Et les toitures-terrasses ?</h2>
+        <span class="badge">À décider ensemble</span>
+      </div>
+      <div class="cols" style="margin-top: 26px; grid-template-columns: 0.9fr 1.1fr; gap: 36px">
+        <div class="stack">
+          <img class="photo" style="height: 200px" src="assets/photo-terrasse-gravillons.jpg" alt="Toiture-terrasse gravillonnée avec crosse de câbles" />
+          <img class="photo" style="height: 200px" src="assets/photo-terrasse-membrane.jpg" alt="Toiture-terrasse en membrane avec couvertines" />
+        </div>
+        <div>
+          <ul class="clean">
+            <li><b>Tracer la terrasse</b> : surface de membrane, longueur des relevés et des couvertines d’acrotère.</li>
+            <li><b>Une fiche</b> : membrane (bitume, EPDM, PVC), protection (gravillons, autoprotégée, dalles, végétalisée), isolant, pente.</li>
+            <li><b>Contrôler</b> les évacuations (deux, ou une avec trop-plein, NF DTU 43.1) et la hauteur des relevés.</li>
+            <li><b>Recherche de fuite</b> : zones en charge d’eau et relevés décollés repérés sur le plan.</li>
+            <li><b>Un plan d’entretien annuel</b> dans le dossier client : la porte d’entrée d’un contrat d’entretien.</li>
+          </ul>
+          <div class="rule" style="margin: 20px 0"></div>
+          <p class="question">Posez-vous les membranes vous-même, ou plutôt l’entretien, les recherches de fuite et la zinguerie autour ?</p>
+          <p class="lead" style="font-size: 14.5px; margin-top: 10px">La réponse décide de l’outil : complet, ou plus léger (relevé, contrôle, entretien).</p>
+        </div>
+      </div>
+      <footer><span>Prochaine étape possible</span><span>15</span></footer>
+    </section>
+
+    <!-- 13 · Suite -->
     <section class="slide">
-      <div class="kicker">12 · La suite</div>
+      <div class="kicker">15 · La suite</div>
       <h2>Ce qui vient ensuite.</h2>
       <div class="grid g2" style="margin-top: 34px">
         <div>
@@ -523,7 +604,7 @@
           <ul class="clean">
             <li><b>Trois angles créés d’un coup</b>, repères déjà repris sur chaque vue.</li>
             <li><b>Photos WebP</b> à l’import pour alléger encore le stockage.</li>
-            <li><b>Signature client</b> sur le PDF de réception, déjà amorcée dans l’application.</li>
+            <li><b>Toitures-terrasses</b> : l’outil proposé page précédente, selon votre réponse.</li>
           </ul>
         </div>
       </div>
@@ -537,10 +618,10 @@
         </div>
         <div style="text-align: right">
           <span class="tag">Étude de cas · portfolio</span>
-          <p style="font-size: 12px; color: #8b8f95; margin-top: 10px">Olimp’Toiture · Atelier — 2026</p>
+          <p style="font-size: 12px; color: #8b8f95; margin-top: 10px">Olimp’Toiture · Atelier · 2026</p>
         </div>
       </div>
-      <footer><span>Olimp’Toiture · Atelier</span><span>13</span></footer>
+      <footer><span>Olimp’Toiture · Atelier</span><span>16</span></footer>
     </section>
   </body>
 </html>
