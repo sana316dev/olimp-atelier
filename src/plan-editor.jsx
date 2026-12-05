@@ -13,9 +13,9 @@ import {
 } from "./roof-measure";
 import { uid } from "./model";
 import { geocoder } from "./geo";
+import { EtudeSolaire } from "./solaire-ui";
 import {
   ORIENTATIONS,
-  PANNEAU,
   etudeSolaire,
   orientationsDeduites,
   orientationPan,
@@ -76,7 +76,25 @@ export function PlanEditor({ plan, onChange, adresse }) {
   // La case est rangée sur la vue : le rapport PDF reprend l'étude solaire
   // des vues où elle a été cochée.
   const solaire = Boolean(plan.solaire),
-    setSolaire = (v) => change("solaire", v || undefined);
+    setSolaire = (v) => {
+      change("solaire", v || undefined);
+      if (v) cadrerToiture();
+    };
+  // Cadre la vue sur les pans tracés : sur l'orthophoto, une maison ne fait
+  // que quelques dizaines de pixels, les panneaux y sont illisibles à 100 %.
+  function cadrerToiture() {
+    const pts = (plan.marks || []).filter((m) => m.kind === "area").flatMap((m) => m.points);
+    if (!pts.length || !plan.width) return;
+    const x0 = Math.min(...pts.map((p) => p.x)),
+      x1 = Math.max(...pts.map((p) => p.x)),
+      y0 = Math.min(...pts.map((p) => p.y)),
+      y1 = Math.max(...pts.map((p) => p.y));
+    const cote = Math.max(x1 - x0, ((y1 - y0) * plan.width) / plan.height) * 1.35;
+    const z = Math.max(1, Math.min(ZOOM_MAX, plan.width / Math.max(cote, 1)));
+    const w = plan.width / z,
+      h = plan.height / z;
+    setView({ z, x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - h / 2 });
+  }
   const [releve, setReleve] = useState(false),
     [solaireMsg, setSolaireMsg] = useState("");
   const pansSurface = (plan.marks || []).filter((m) => m.kind === "area");
@@ -90,7 +108,7 @@ export function PlanEditor({ plan, onChange, adresse }) {
   );
   const etude = useMemo(
     () => (solaire ? etudeSolaire(plan) : null),
-    [solaire, plan.marks, plan.reference, plan.orientation, plan.echelleAuto, plan.centre],
+    [solaire, plan.marks, plan.reference, plan.orientation, plan.echelleAuto, plan.centre, plan.solaireHyp],
   );
   // Un relevé PVGIS par pan qui reçoit des panneaux, rangé sur le pan avec
   // l'inclinaison et l'orientation pour lesquelles il vaut.
@@ -457,7 +475,9 @@ export function PlanEditor({ plan, onChange, adresse }) {
     if (!dx && !dy) return;
     decalerOrtho(dx, dy);
   }
-  const radius = Math.max(plan.width || 0, plan.height || 0) / 55;
+  // Les pastilles gardent une taille lisible à l'écran : elles rapetissent
+  // dans l'image quand on zoome, au lieu de masquer la toiture.
+  const radius = Math.max(plan.width || 0, plan.height || 0) / 55 / Math.pow(f.z, 0.85);
   const coords = (pts) => pts.map((p) => `${p.x},${p.y}`).join(" ");
   const orthoBox = (
     <div className="ortho-box">
@@ -1073,55 +1093,18 @@ export function PlanEditor({ plan, onChange, adresse }) {
             Panneaux solaires : poser les panneaux sur les pans tracés
           </label>
           {etude && (
-            <>
-              <ul>
-                {etude.pans.map((p) => (
-                  <li key={p.id}>
-                    <b>
-                      {p.number} · {p.label}
-                    </b>{" "}
-                    · {p.orientation ? p.orientation.nom + (p.orientation.deduite ? " (déduite du faîtage)" : "") : "orientation à indiquer"}
-                    {" · "}
-                    {p.panneaux
-                      ? p.panneaux + " panneaux, " + String(p.kwc.toFixed(2)).replace(".", ",") + " kWc"
-                      : "pas de panneaux"}
-                    {p.production
-                      ? " · " + p.production.toLocaleString("fr-FR") + " kWh/an"
-                      : ""}
-                  </li>
-                ))}
-              </ul>
-              <p className="plan-solaire-total">
-                <b>
-                  {etude.panneaux} panneaux · {String(etude.kwc.toFixed(2)).replace(".", ",")} kWc
-                  {etude.production
-                    ? " · environ " + etude.production.toLocaleString("fr-FR") + " kWh par an"
-                    : ""}
-                </b>
-              </p>
-              {etude.aReleverPVGIS.length > 0 &&
-                (plan.centre ? (
-                  <Button type="button" disabled={releve} onClick={calculerProduction}>
-                    {releve ? "Relevé PVGIS en cours…" : "Calculer la production (PVGIS)"}
-                  </Button>
-                ) : (
-                  <small>
-                    La production se calcule sur une vue chargée depuis une
-                    adresse (orthophoto IGN) : sa position est connue.
-                  </small>
-                ))}
-              {solaireMsg && <p role="alert">{solaireMsg}</p>}
-              <small>
-                Panneaux de {String(PANNEAU.largeur).replace(".", ",")} ×{" "}
-                {String(PANNEAU.hauteur).replace(".", ",")} m et{" "}
-                {PANNEAU.wc} Wc, posés entiers à{" "}
-                {String(PANNEAU.marge).replace(".", ",")} m des bords. Pans
-                nord laissés libres. Production : PVGIS de la Commission
-                européenne, selon la pente et l’orientation de chaque pan.
-                Estimation à recaler à la visite : fenêtres de toit, cheminée,
-                ombres, charpente.
-              </small>
-            </>
+            <EtudeSolaire
+              plan={plan}
+              etude={etude}
+              change={change}
+              onCadrer={() => {
+                cadrerToiture();
+                planRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+              }}
+              onCalculer={calculerProduction}
+              releve={releve}
+              message={solaireMsg}
+            />
           )}
         </div>
       )}

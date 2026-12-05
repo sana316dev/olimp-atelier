@@ -50,8 +50,10 @@ test("Le rapport pro reprend l'étude solaire des vues où elle est cochée", as
   if (process.env.SORTIE_PDF) await writeFile(process.env.SORTIE_PDF, octets);
   const brut = texte(octets);
   assert.match(brut, /tude solaire/);
-  assert.match(brut, /10 panneaux/);
-  assert.match(brut, /5 185 kWh par an/);
+  assert.match(brut, /Plan de pose/);
+  assert.match(brut, /10 panneaux de 425 Wc/);
+  assert.match(brut, /5 185 kWh/);
+  assert.match(brut, /claration pr/); // Déclaration préalable, dans les démarches
   const sans = await proReportFile({ ...rapport, views: [{ ...vue, solaire: undefined }] }, true);
   assert.doesNotMatch(texte(Buffer.from(await sans.arrayBuffer())), /tude solaire/);
 });
