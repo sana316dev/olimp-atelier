@@ -3,7 +3,6 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { pvgis } from "./cloud/pvgis.js";
 const root = dirname(fileURLToPath(import.meta.url));
 const storage = process.env.OLIMP_DATA_DIR || join(root, "private-data");
 const token = process.env.OLIMP_SYNC_TOKEN || "";
@@ -55,16 +54,6 @@ const server = createServer(async (req, res) => {
         "Cache-Control": "no-cache",
       });
       res.end(await readFile(join(root, "dist", file)));
-      return;
-    }
-    if (path === "/api/pvgis" && req.method === "GET") {
-      const r = await pvgis(Object.fromEntries(new URL(req.url, "http://x").searchParams));
-      res.writeHead(r.status, {
-        "Content-Type": "application/json",
-        "Cache-Control": r.cache || "no-store",
-        "X-Content-Type-Options": "nosniff",
-      });
-      res.end(JSON.stringify(r.body));
       return;
     }
     if (path === "/recevoir-photos" && req.method === "POST") {

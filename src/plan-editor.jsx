@@ -13,14 +13,6 @@ import {
 } from "./roof-measure";
 import { uid } from "./model";
 import { geocoder } from "./geo";
-import { EtudeSolaire } from "./solaire-ui";
-import {
-  ORIENTATIONS,
-  etudeSolaire,
-  orientationsDeduites,
-  orientationPan,
-  releverPVGIS,
-} from "./solaire";
 import { orthophoto } from "./orthophoto";
 
 const ANGLES = [
@@ -73,17 +65,10 @@ export function PlanEditor({ plan, onChange, adresse }) {
     [loading, setLoading] = useState(false),
     [view, setView] = useState({ x: 0, y: 0, z: 1 });
   const planRef = useRef(null);
-  // La case est rangée sur la vue : le rapport PDF reprend l'étude solaire
-  // des vues où elle a été cochée.
-  const solaire = Boolean(plan.solaire),
-    setSolaire = (v) => {
-      change("solaire", v || undefined);
-      if (v) cadrerToiture();
-    };
-  // Cadre la vue sur les pans tracés : sur l'orthophoto, une maison ne fait
-  // que quelques dizaines de pixels, les panneaux y sont illisibles à 100 %.
+  // Cadre la vue sur les repères posés : sur l'orthophoto, une maison ne fait
+  // que quelques dizaines de pixels, les repères y sont illisibles à 100 %.
   function cadrerToiture() {
-    const pts = (plan.marks || []).filter((m) => m.kind === "area").flatMap((m) => m.points);
+    const pts = (plan.marks || []).flatMap((m) => m.points);
     if (!pts.length || !plan.width) return;
     const x0 = Math.min(...pts.map((p) => p.x)),
       x1 = Math.max(...pts.map((p) => p.x)),
@@ -95,41 +80,7 @@ export function PlanEditor({ plan, onChange, adresse }) {
       h = plan.height / z;
     setView({ z, x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - h / 2 });
   }
-  const [releve, setReleve] = useState(false),
-    [solaireMsg, setSolaireMsg] = useState("");
-  const pansSurface = (plan.marks || []).filter((m) => m.kind === "area");
-  const nordPlan = plan.echelleAuto || plan.centre ? 0 : plan.orientation;
-  const deduites = useMemo(
-    () =>
-      nordPlan === undefined || nordPlan === null
-        ? {}
-        : orientationsDeduites(plan.marks, plan.reference, nordPlan),
-    [plan.marks, plan.reference, nordPlan],
-  );
-  const etude = useMemo(
-    () => (solaire ? etudeSolaire(plan) : null),
-    [solaire, plan.marks, plan.reference, plan.orientation, plan.echelleAuto, plan.centre, plan.solaireHyp],
-  );
-  // Un relevé PVGIS par pan qui reçoit des panneaux, rangé sur le pan avec
-  // l'inclinaison et l'orientation pour lesquelles il vaut.
-  async function calculerProduction() {
-    if (!etude?.aReleverPVGIS.length || !plan.centre) return;
-    setReleve(true);
-    setSolaireMsg("");
-    try {
-      const releves = {};
-      for (const p of etude.aReleverPVGIS)
-        releves[p.id] = await releverPVGIS(plan.centre, p.params);
-      change(
-        "marks",
-        plan.marks.map((m) => (releves[m.id] ? { ...m, pvgis: releves[m.id] } : m)),
-      );
-    } catch (e) {
-      setSolaireMsg(e.message);
-    } finally {
-      setReleve(false);
-    }
-  }
+
   // L'adresse du site est souvent saisie après l'ouverture de la vue : tant
   // que le champ d'orthophoto n'a pas été modifié à la main, il la suit. Un
   // plan déjà étalonné garde son adresse propre.
@@ -662,6 +613,11 @@ export function PlanEditor({ plan, onChange, adresse }) {
             >
               Ajuster
             </Button>
+            {plan.marks.length > 0 && (
+              <Button type="button" onClick={cadrerToiture}>
+                Cadrer sur les repères
+              </Button>
+            )}
             {f.z > 1 && (
               <Button type="button" onClick={() => pick(viseur)}>
                 Repère ici
@@ -848,19 +804,6 @@ export function PlanEditor({ plan, onChange, adresse }) {
                 </g>
               );
             })}
-            {etude?.pans.map((p) =>
-              p.poses.map((q, i) => (
-                <polygon
-                  key={p.id + "-" + i}
-                  points={coords(q)}
-                  fill="#26415e"
-                  fillOpacity=".88"
-                  stroke="#cfe0f0"
-                  strokeWidth={radius / 12}
-                  pointerEvents="none"
-                />
-              )),
-            )}
             <polyline
               fill="none"
               points={coords(points)}
@@ -1033,38 +976,6 @@ export function PlanEditor({ plan, onChange, adresse }) {
                     %
                   </label>
                 )}{" "}
-                {m.kind === "area" && (
-                  <label className="plan-slope">
-                    Orientation
-                    <select
-                      value={m.orientation ?? ""}
-                      aria-label={"Orientation du pan " + m.label}
-                      onChange={(e) =>
-                        change(
-                          "marks",
-                          plan.marks.map((x) =>
-                            x.id === m.id
-                              ? { ...x, orientation: e.target.value || undefined }
-                              : x,
-                          ),
-                        )
-                      }
-                    >
-                      <option value="">
-                        {deduites[m.id] !== undefined
-                          ? "auto : " + orientationPan(m, deduites)?.nom
-                          : m.orientation
-                            ? "auto"
-                            : "à indiquer"}
-                      </option>
-                      {ORIENTATIONS.map((o) => (
-                        <option key={o} value={o}>
-                          {o}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}{" "}
                 <button
                   type="button"
                   aria-label={"Retirer " + m.label}
@@ -1081,32 +992,6 @@ export function PlanEditor({ plan, onChange, adresse }) {
             ))}
           </ol>
         </>
-      )}
-      {plan.image && plan.reference && pansSurface.length > 0 && (
-        <div className="plan-solaire">
-          <label className="case">
-            <input
-              type="checkbox"
-              checked={solaire}
-              onChange={(e) => setSolaire(e.target.checked)}
-            />{" "}
-            Panneaux solaires : poser les panneaux sur les pans tracés
-          </label>
-          {etude && (
-            <EtudeSolaire
-              plan={plan}
-              etude={etude}
-              change={change}
-              onCadrer={() => {
-                cadrerToiture();
-                planRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-              }}
-              onCalculer={calculerProduction}
-              releve={releve}
-              message={solaireMsg}
-            />
-          )}
-        </div>
       )}
       <Field
         label="Constats et travaux pour cette vue"
