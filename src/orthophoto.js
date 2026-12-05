@@ -37,17 +37,18 @@ export const urlTuile = (z, x, y) =>
 // quartier entier où le bâtiment se perd.
 export function mosaique(lon, lat, { z = ZOOM, cote = 2 } = {}) {
   const t = tuileDe(lon, lat, z);
-  const cx = Math.floor(t.x),
-    cy = Math.floor(t.y),
-    demi = Math.floor(cote / 2);
+  // Première tuile choisie pour que le point tombe au milieu, que le côté soit
+  // pair ou impair : avec 2 tuiles, on prend celles qui l'encadrent.
+  const x0 = Math.floor(t.x - cote / 2 + 0.5),
+    y0 = Math.floor(t.y - cote / 2 + 0.5);
   const tuiles = [];
-  for (let dy = -demi; dy <= demi; dy++)
-    for (let dx = -demi; dx <= demi; dx++)
+  for (let dy = 0; dy < cote; dy++)
+    for (let dx = 0; dx < cote; dx++)
       tuiles.push({
         z,
-        x: cx + dx,
-        y: cy + dy,
-        url: urlTuile(z, cx + dx, cy + dy),
+        x: x0 + dx,
+        y: y0 + dy,
+        url: urlTuile(z, x0 + dx, y0 + dy),
       });
   return {
     z,
@@ -56,8 +57,8 @@ export function mosaique(lon, lat, { z = ZOOM, cote = 2 } = {}) {
     tuiles,
     metresParPixel: metresParPixel(lat, z),
     centre: {
-      x: (t.x - cx + demi) * TUILE,
-      y: (t.y - cy + demi) * TUILE,
+      x: (t.x - x0) * TUILE,
+      y: (t.y - y0) * TUILE,
     },
   };
 }

@@ -44,6 +44,18 @@ test("La mosaïque tient le point au centre et donne neuf tuiles", () => {
   assert.ok(m.tuiles.every((t) => t.url.includes("TILEMATRIX=19")));
 });
 
+test("Deux tuiles de côté : quatre tuiles, le point dans la tuile centrale", () => {
+  const m = mosaique(4.0653, 45.6075, { cote: 2 });
+  assert.equal(m.tuiles.length, 4);
+  assert.equal(m.taille, 512);
+  // Le point reste à moins d'une demi-tuile du centre de la mosaïque.
+  assert.ok(Math.abs(m.centre.x - 256) <= 128, "x=" + m.centre.x);
+  assert.ok(Math.abs(m.centre.y - 256) <= 128, "y=" + m.centre.y);
+  // Ordre ligne par ligne, celui du dessin sur le canevas.
+  assert.equal(m.tuiles[1].x, m.tuiles[0].x + 1);
+  assert.equal(m.tuiles[2].y, m.tuiles[0].y + 1);
+});
+
 test("L'attribution IGN accompagne chaque image et chaque URL", () => {
   assert.match(ATTRIBUTION, /IGN/);
   assert.match(urlTuile(19, 1, 2), /LAYER=ORTHOIMAGERY\.ORTHOPHOTOS/);
