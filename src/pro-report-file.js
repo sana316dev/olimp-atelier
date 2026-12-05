@@ -16,6 +16,7 @@ import {
   pointeNord,
 } from "./plan-echelle";
 import { TEMPS, cardinal, mesure } from "./weather";
+import { PANNEAU, etudeSolaire } from "./solaire";
 import mark from "../assets/sceau.png";
 
 const fr = (value) =>
@@ -154,6 +155,22 @@ export function proReportFile(report, example = false) {
       left = x + (maxW - w) / 2;
     pdf.addImage(plan.image, "JPEG", left, top, w, h, undefined, "FAST");
     const pos = (p) => [left + p.x * scale, top + p.y * scale];
+    // Panneaux posés par l'étude solaire, sous les tracés des pans.
+    const etude = plan.solaire ? etudeSolaire(plan) : null;
+    if (etude && !small) {
+      pdf.setFillColor("#26415e");
+      pdf.setDrawColor("#cfe0f0");
+      pdf.setLineWidth(0.12);
+      for (const p of etude.pans)
+        for (const q of p.poses) {
+          const [x0, y0] = pos(q[0]);
+          const segments = q.slice(1).map((pt, i) => {
+            const [a, b] = pos(q[i]), [c, d] = pos(pt);
+            return [c - a, d - b];
+          });
+          pdf.lines(segments, x0, y0, [1, 1], "FD", true);
+        }
+    }
     for (const m of plan.marks) {
       const pts = m.points.map(pos);
       const ring = m.kind === "area" ? [...pts, pts[0]] : pts;
@@ -175,6 +192,61 @@ export function proReportFile(report, example = false) {
     // Une barre d'échelle et une flèche du nord se lisent sans règle : elles
     // restent justes même si le plan est réduit ou photocopié.
     return h + (small ? 0 : drawReperes(plan, left, top + h + 4, w, scale));
+  }
+  // Plan de pose : la toiture recadrée et agrandie, pans et panneaux par-dessus.
+  function drawPose(plan, etude, maxW, maxH) {
+    const pts = plan.marks.filter((m) => m.kind === "area").flatMap((m) => m.points);
+    if (!pts.length || !plan.image) return 0;
+    let x0 = Math.min(...pts.map((p) => p.x)), x1 = Math.max(...pts.map((p) => p.x));
+    let y0 = Math.min(...pts.map((p) => p.y)), y1 = Math.max(...pts.map((p) => p.y));
+    const m = Math.max(x1 - x0, y1 - y0) * 0.12;
+    x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m);
+    x1 = Math.min(plan.width, x1 + m); y1 = Math.min(plan.height, y1 + m);
+    const scale = Math.min(maxW / (x1 - x0), maxH / (y1 - y0)),
+      w = (x1 - x0) * scale, h = (y1 - y0) * scale,
+      left = 17 + (maxW - w) / 2, top = y;
+    const pos = (p) => [left + (p.x - x0) * scale, top + (p.y - y0) * scale];
+    pdf.saveGraphicsState();
+    pdf.rect(left, top, w, h, null);
+    pdf.clip();
+    pdf.discardPath();
+    pdf.addImage(plan.image, "JPEG", left - x0 * scale, top - y0 * scale, plan.width * scale, plan.height * scale, undefined, "FAST");
+    pdf.setFillColor("#26415e");
+    pdf.setDrawColor("#cfe0f0");
+    pdf.setLineWidth(0.2);
+    for (const p of etude.pans)
+      for (const q of p.poses) {
+        const [qx, qy] = pos(q[0]);
+        pdf.lines(q.slice(1).map((pt, i) => { const [a, b] = pos(q[i]), [c, d] = pos(pt); return [c - a, d - b]; }), qx, qy, [1, 1], "FD", true);
+      }
+    pdf.setDrawColor(markColors.area);
+    pdf.setLineWidth(0.6);
+    for (const mk of plan.marks.filter((m) => m.kind === "area")) {
+      const ring = [...mk.points, mk.points[0]].map(pos);
+      for (let i = 1; i < ring.length; i++) pdf.line(...ring[i - 1], ...ring[i]);
+      const c = mk.points.reduce((a, p) => ({ x: a.x + p.x / mk.points.length, y: a.y + p.y / mk.points.length }), { x: 0, y: 0 });
+      const [cx, cy] = pos(c);
+      pdf.setFillColor(markColors.area);
+      pdf.circle(cx, cy, 2.6, "F");
+      pdf.setTextColor("#ffffff");
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(8);
+      pdf.text(String(mk.number), cx, cy + 0.9, { align: "center" });
+    }
+    pdf.restoreGraphicsState();
+    pdf.setDrawColor("#d2c8bc");
+    pdf.setLineWidth(0.25);
+    pdf.rect(left, top, w, h, "S");
+    const bar = barreEchelle(metresPerPixel(plan.reference), scale);
+    if (bar) {
+      pdf.setFillColor("#352824");
+      pdf.rect(left, top + h + 3, bar.mm, 1.6, "F");
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(6.5);
+      pdf.setTextColor("#625654");
+      pdf.text(formatMetres(bar.metres), left + bar.mm + 2, top + h + 4.5);
+    }
+    return h + 9;
   }
   function drawReperes(plan, left, top, width, mmParPixel) {
     const bar = barreEchelle(metresPerPixel(plan.reference), mmParPixel);
@@ -414,6 +486,41 @@ export function proReportFile(report, example = false) {
       }
       text(
         "Pré-métré en projection horizontale. Vérifier les cotes et la pente sur site.",
+        9,
+      );
+    }
+    const etude = v.solaire ? etudeSolaire(v) : null;
+    if (etude) {
+      // Le titre ne reste jamais seul en bas de page, séparé de son plan de pose.
+      room(etude.panneaux ? 105 : 30);
+      text("Étude solaire", 13, true);
+      if (etude.panneaux) y += drawPose(v, etude, 176, 80);
+      for (const p of etude.pans) {
+        let ligne =
+          p.number + " · " + p.label + "  /  " +
+          (p.orientation
+            ? p.orientation.nom + (p.orientation.deduite ? " (déduite du faîtage)" : "")
+            : "orientation à vérifier");
+        ligne += p.panneaux
+          ? " · " + p.panneaux + " panneaux, " + fr(p.kwc) + " kWc"
+          : " · pas de panneaux";
+        if (p.production)
+          ligne += " · " + fr(p.production) + " kWh/an (" + fr(p.kwhParKwc) + " kWh/kWc)";
+        text(ligne, 10);
+      }
+      text(
+        "Total : " + etude.panneaux + " panneaux · " + fr(etude.kwc) + " kWc" +
+          (etude.production ? " · environ " + fr(etude.production) + " kWh par an" : ""),
+        10,
+        true,
+      );
+      text(
+        "Panneaux de " + fr(PANNEAU.largeur) + " × " + fr(PANNEAU.hauteur) + " m et " + PANNEAU.wc +
+          " Wc, posés entiers à " + fr(PANNEAU.marge) + " m des bords ; pans nord laissés libres. " +
+          (etude.production
+            ? "Production estimée avec PVGIS (Commission européenne), selon la pente et l’orientation de chaque pan, pertes système 14 %. "
+            : "Production non calculée : relevé PVGIS à faire depuis la vue. ") +
+          "Étude indicative, à confirmer à la visite technique : fenêtres de toit, cheminée, ombres portées, état de la charpente.",
         9,
       );
     }

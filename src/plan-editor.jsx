@@ -73,8 +73,11 @@ export function PlanEditor({ plan, onChange, adresse }) {
     [loading, setLoading] = useState(false),
     [view, setView] = useState({ x: 0, y: 0, z: 1 });
   const planRef = useRef(null);
-  const [solaire, setSolaire] = useState(false),
-    [releve, setReleve] = useState(false),
+  // La case est rangée sur la vue : le rapport PDF reprend l'étude solaire
+  // des vues où elle a été cochée.
+  const solaire = Boolean(plan.solaire),
+    setSolaire = (v) => change("solaire", v || undefined);
+  const [releve, setReleve] = useState(false),
     [solaireMsg, setSolaireMsg] = useState("");
   const pansSurface = (plan.marks || []).filter((m) => m.kind === "area");
   const nordPlan = plan.echelleAuto || plan.centre ? 0 : plan.orientation;
