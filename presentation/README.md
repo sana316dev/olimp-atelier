@@ -24,3 +24,12 @@ Les images de `assets/` ont été prises sur la démo de l’application
 (données fictives), en 1440 × 900 pour l’ordinateur et 390 × 844 pour le
 téléphone. Pour les refaire : ouvrir la démo, se placer sur l’écran voulu,
 puis capturer au format JPEG (qualité 82).
+
+## Vidéo de démonstration
+
+`demo/olimp-atelier-demo.mp4` : format 9:16 (1080 × 1920), 33 s, filmée sur
+la vraie démo (données fictives) : accueil, chantier, devis chiffré, aperçu
+PDF, suivi professionnel avec plan et repères. Pour la refaire :
+`npm run build:demo && presentation/demo/assembler.sh` (Chrome et ffmpeg
+requis). Le relevé sur orthophoto IGN n'y figure pas : il demande l'accès au
+service de l'IGN, à filmer depuis un poste connecté.
