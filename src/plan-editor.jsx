@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Field, Files, readAttachment } from "./ui";
 import {
   PENTE_MAX,
@@ -13,6 +13,14 @@ import {
 } from "./roof-measure";
 import { uid } from "./model";
 import { geocoder } from "./geo";
+import {
+  ORIENTATIONS,
+  PANNEAU,
+  etudeSolaire,
+  orientationsDeduites,
+  orientationPan,
+  releverPVGIS,
+} from "./solaire";
 import { orthophoto } from "./orthophoto";
 
 const ANGLES = [
@@ -65,6 +73,42 @@ export function PlanEditor({ plan, onChange, adresse }) {
     [loading, setLoading] = useState(false),
     [view, setView] = useState({ x: 0, y: 0, z: 1 });
   const planRef = useRef(null);
+  const [solaire, setSolaire] = useState(false),
+    [releve, setReleve] = useState(false),
+    [solaireMsg, setSolaireMsg] = useState("");
+  const pansSurface = (plan.marks || []).filter((m) => m.kind === "area");
+  const nordPlan = plan.echelleAuto || plan.centre ? 0 : plan.orientation;
+  const deduites = useMemo(
+    () =>
+      nordPlan === undefined || nordPlan === null
+        ? {}
+        : orientationsDeduites(plan.marks, plan.reference, nordPlan),
+    [plan.marks, plan.reference, nordPlan],
+  );
+  const etude = useMemo(
+    () => (solaire ? etudeSolaire(plan) : null),
+    [solaire, plan.marks, plan.reference, plan.orientation, plan.echelleAuto, plan.centre],
+  );
+  // Un relevé PVGIS par pan qui reçoit des panneaux, rangé sur le pan avec
+  // l'inclinaison et l'orientation pour lesquelles il vaut.
+  async function calculerProduction() {
+    if (!etude?.aReleverPVGIS.length || !plan.centre) return;
+    setReleve(true);
+    setSolaireMsg("");
+    try {
+      const releves = {};
+      for (const p of etude.aReleverPVGIS)
+        releves[p.id] = await releverPVGIS(plan.centre, p.params);
+      change(
+        "marks",
+        plan.marks.map((m) => (releves[m.id] ? { ...m, pvgis: releves[m.id] } : m)),
+      );
+    } catch (e) {
+      setSolaireMsg(e.message);
+    } finally {
+      setReleve(false);
+    }
+  }
   // L'adresse du site est souvent saisie après l'ouverture de la vue : tant
   // que le champ d'orthophoto n'a pas été modifié à la main, il la suit. Un
   // plan déjà étalonné garde son adresse propre.
@@ -781,6 +825,19 @@ export function PlanEditor({ plan, onChange, adresse }) {
                 </g>
               );
             })}
+            {etude?.pans.map((p) =>
+              p.poses.map((q, i) => (
+                <polygon
+                  key={p.id + "-" + i}
+                  points={coords(q)}
+                  fill="#26415e"
+                  fillOpacity=".88"
+                  stroke="#cfe0f0"
+                  strokeWidth={radius / 12}
+                  pointerEvents="none"
+                />
+              )),
+            )}
             <polyline
               fill="none"
               points={coords(points)}
@@ -953,6 +1010,38 @@ export function PlanEditor({ plan, onChange, adresse }) {
                     %
                   </label>
                 )}{" "}
+                {m.kind === "area" && (
+                  <label className="plan-slope">
+                    Orientation
+                    <select
+                      value={m.orientation ?? ""}
+                      aria-label={"Orientation du pan " + m.label}
+                      onChange={(e) =>
+                        change(
+                          "marks",
+                          plan.marks.map((x) =>
+                            x.id === m.id
+                              ? { ...x, orientation: e.target.value || undefined }
+                              : x,
+                          ),
+                        )
+                      }
+                    >
+                      <option value="">
+                        {deduites[m.id] !== undefined
+                          ? "auto : " + orientationPan(m, deduites)?.nom
+                          : m.orientation
+                            ? "auto"
+                            : "à indiquer"}
+                      </option>
+                      {ORIENTATIONS.map((o) => (
+                        <option key={o} value={o}>
+                          {o}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}{" "}
                 <button
                   type="button"
                   aria-label={"Retirer " + m.label}
@@ -969,6 +1058,69 @@ export function PlanEditor({ plan, onChange, adresse }) {
             ))}
           </ol>
         </>
+      )}
+      {plan.image && plan.reference && pansSurface.length > 0 && (
+        <div className="plan-solaire">
+          <label className="case">
+            <input
+              type="checkbox"
+              checked={solaire}
+              onChange={(e) => setSolaire(e.target.checked)}
+            />{" "}
+            Panneaux solaires : poser les panneaux sur les pans tracés
+          </label>
+          {etude && (
+            <>
+              <ul>
+                {etude.pans.map((p) => (
+                  <li key={p.id}>
+                    <b>
+                      {p.number} · {p.label}
+                    </b>{" "}
+                    · {p.orientation ? p.orientation.nom + (p.orientation.deduite ? " (déduite du faîtage)" : "") : "orientation à indiquer"}
+                    {" · "}
+                    {p.panneaux
+                      ? p.panneaux + " panneaux, " + String(p.kwc.toFixed(2)).replace(".", ",") + " kWc"
+                      : "pas de panneaux"}
+                    {p.production
+                      ? " · " + p.production.toLocaleString("fr-FR") + " kWh/an"
+                      : ""}
+                  </li>
+                ))}
+              </ul>
+              <p className="plan-solaire-total">
+                <b>
+                  {etude.panneaux} panneaux · {String(etude.kwc.toFixed(2)).replace(".", ",")} kWc
+                  {etude.production
+                    ? " · environ " + etude.production.toLocaleString("fr-FR") + " kWh par an"
+                    : ""}
+                </b>
+              </p>
+              {etude.aReleverPVGIS.length > 0 &&
+                (plan.centre ? (
+                  <Button type="button" disabled={releve} onClick={calculerProduction}>
+                    {releve ? "Relevé PVGIS en cours…" : "Calculer la production (PVGIS)"}
+                  </Button>
+                ) : (
+                  <small>
+                    La production se calcule sur une vue chargée depuis une
+                    adresse (orthophoto IGN) : sa position est connue.
+                  </small>
+                ))}
+              {solaireMsg && <p role="alert">{solaireMsg}</p>}
+              <small>
+                Panneaux de {String(PANNEAU.largeur).replace(".", ",")} ×{" "}
+                {String(PANNEAU.hauteur).replace(".", ",")} m et{" "}
+                {PANNEAU.wc} Wc, posés entiers à{" "}
+                {String(PANNEAU.marge).replace(".", ",")} m des bords. Pans
+                nord laissés libres. Production : PVGIS de la Commission
+                européenne, selon la pente et l’orientation de chaque pan.
+                Estimation à recaler à la visite : fenêtres de toit, cheminée,
+                ombres, charpente.
+              </small>
+            </>
+          )}
+        </div>
       )}
       <Field
         label="Constats et travaux pour cette vue"

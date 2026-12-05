@@ -2342,3 +2342,9 @@ dialog::backdrop {
 .weather-capture h3 { margin:0 0 .35rem; font-size:.95rem; }
 .weather-capture p { margin:0 0 .5rem; font-size:.9rem; line-height:1.5; }
 .weather-capture small { display:block; margin-bottom:.5rem; color:#6b6257; }
+.plan-slope select { padding:.15rem .35rem; border:1px solid #c8c0b5; border-radius:.4rem; background:#fffdf9; font-size:.8rem; }
+.plan-solaire { margin-block:1rem; padding:.85rem 1rem; border:1px solid #d9d0c4; border-radius:.75rem; background:#fbf8f3; }
+.plan-solaire ul { padding:0; margin:.6rem 0; list-style:none; font-size:.86rem; }
+.plan-solaire li { margin-block:.25rem; }
+.plan-solaire-total { margin:.4rem 0 .7rem; color:#26415e; }
+.plan-solaire small { display:block; margin-top:.6rem; color:#6b645b; }
