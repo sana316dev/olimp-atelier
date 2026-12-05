@@ -2348,6 +2348,14 @@ dialog::backdrop {
 .eq-fiche { display:grid; grid-template-columns:repeat(auto-fit,minmax(12rem,1fr)); gap:0 .8rem; margin:.4rem 0 .6rem; padding:.6rem .8rem .2rem; border:1px solid #e3dbcf; border-radius:.7rem; background:#fffdf9; }
 .eq-fiche small, .eq-fiche .eq-alerte { grid-column:1/-1; }
 .eq-alerte { margin:.1rem 0 .5rem; padding:.45rem .65rem; border-radius:.5rem; background:#fff3e2; border:1px solid #efc68c; font-size:.8rem; color:#5d3a12; }
+.eq-fiche .eq-sous-titre, .eq-fiche .eq-debouche, .eq-fiche .eq-coche, .eq-fiche .eq-deux { grid-column:1/-1; }
+.eq-deux { display:grid; grid-template-columns:1fr 1fr; gap:0 .8rem; }
+.eq-sous-titre { margin:.5rem 0 .1rem; font-size:.78rem; font-weight:650; letter-spacing:.02em; color:#6d4f8f; }
+.eq-coche { display:flex; align-items:center; gap:.4rem; margin:.2rem 0 .5rem; font-size:.85rem; }
+.eq-debouche { margin:.1rem 0 .5rem; padding:.5rem .7rem; border-radius:.5rem; background:#f2eef7; border:1px solid #d6cbe4; font-weight:650; font-size:.9rem; color:#3d2a55; }
+.eq-debouche small { display:block; font-weight:400; font-size:.75rem; color:#6b5d7c; }
+.eq-debouche.ok { background:#eaf4ea; border-color:#b8d8b8; color:#244d24; }
+.eq-debouche.ko { background:#fbeaea; border-color:#e6b3b3; color:#7a1f1f; }
 .eq-detail { display:block; margin:.15rem 0 .35rem 1rem; font-size:.8rem; color:#4d4740; }
 .eq-detail .lien, .eq-panneau .lien { text-decoration:underline; font-weight:600; color:#86401f; padding:0; }
 .eq-panneau { margin:1rem 0; padding:.9rem 1rem; border:1px solid #d9d0c4; border-radius:.75rem; background:#fbf8f3; }

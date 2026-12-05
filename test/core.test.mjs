@@ -31,10 +31,10 @@ const {
   "data:text/javascript;base64," +
     Buffer.from(modules.outputFiles[0].contents).toString("base64")
 );
-test("Les dossiers privés démarrent vides avec trente-six tarifs à renseigner", () => {
+test("Les dossiers privés démarrent vides avec quarante-cinq tarifs à renseigner", () => {
   const d = blank();
-  // Seize articles de couverture, puis vingt de lignes de vie, fenêtres de toit, stores et volets.
-  assert.equal(d.catalog.length, 36);
+  // Seize articles de couverture, vingt de lignes de vie, fenêtres de toit, stores et volets, neuf de sorties de toit.
+  assert.equal(d.catalog.length, 45);
   assert.ok(d.catalog.every((i) => i.prixUnitaireHT === ""));
   assert.deepEqual(d.docs, []);
 });

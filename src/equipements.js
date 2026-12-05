@@ -1,5 +1,5 @@
 // Équipements de toiture repérés sur une vue : lignes de vie, fenêtres de
-// toit, stores et volets. Chaque repère porte sa fiche (mark.equipement) ; ce
+// toit, stores et volets, sorties de toit (conduits de poêle, cheminées, VMC…). Chaque repère porte sa fiche (mark.equipement) ; ce
 // module en tire les quantités, la nomenclature et les lignes de devis.
 // Les coordonnées restent en pixels image, l'échelle vient de la référence.
 
@@ -169,25 +169,145 @@ export function positionsSupports(mark, reference) {
   return out;
 }
 
+// ---------- Sorties de toit ----------
+// Tout ce qui traverse la couverture : conduit de poêle ou de chaudière, souche
+// de cheminée, VMC, ventilation de chute, extracteur, crosse de câbles. Le
+// couvreur en fait l'abergement ; la hauteur du débouché d'un conduit de fumée
+// se contrôle ici (NF DTU 24.1 P1 § 5.4.7, arrêté du 22 octobre 1969).
+
+export const NATURES = {
+  poele: { nom: "conduit de poêle ou d’insert", court: "Conduit de poêle", fumee: true, rond: true },
+  chaudiere: { nom: "conduit de chaudière", court: "Conduit de chaudière", fumee: true, rond: true },
+  cheminee: { nom: "souche de cheminée maçonnée", court: "Souche de cheminée", fumee: true, rond: false },
+  vmc: { nom: "sortie de VMC", court: "Sortie de VMC", fumee: false, rond: true },
+  ventilation: { nom: "ventilation de chute", court: "Ventilation de chute", fumee: false, rond: true },
+  extracteur: { nom: "extracteur ou tourelle", court: "Extracteur", fumee: false, rond: true },
+  crosse: { nom: "crosse de passage de câbles", court: "Crosse de câbles", fumee: false, rond: true },
+};
+export const COUVERTURES = {
+  canal: "tuiles canal ou romanes",
+  mecaniques: "tuiles mécaniques",
+  plates: "ardoises ou tuiles plates",
+  bac: "bac acier",
+  terrasse: "toiture-terrasse (membrane)",
+};
+export const ABERGEMENTS = {
+  zinc: "zinc façonné et soudé sur mesure",
+  plomb: "plomb",
+  kit: "embase d’étanchéité préfabriquée",
+  platine: "platine pour bac acier",
+  membrane: "relevé de membrane et collerette",
+};
+export const TRAVAUX = {
+  creation: "création de la sortie",
+  reprise: "reprise d’étanchéité",
+  remplacement: "remplacement de l’abergement",
+  controle: "contrôle seulement",
+};
+export const SORTIE_DEFAUT = {
+  type: "sortie",
+  nature: "poele",
+  diametre: 150, // mm, diamètre extérieur du conduit
+  largeur: 60, // cm, souche maçonnée
+  profondeur: 40,
+  couverture: "canal",
+  abergement: "zinc",
+  travaux: "creation",
+  chapeau: true,
+  pente: null, // % du pan, relevée sur place
+  distanceFaitage: null, // m, à l'horizontale
+  hauteurHorsToit: null, // m, débouché au-dessus du toit, mesuré côté amont
+  acrotere: null, // m, toiture-terrasse
+};
+
+const nb = (v) => (v === null || v === undefined || v === "" ? null : Number(String(v).replace(",", ".")));
+
+/** Dimension lisible : « Ø 150 mm » pour un conduit, « 60 × 40 cm » pour une souche. */
+export function dimensionSortie(f) {
+  const e = { ...SORTIE_DEFAUT, ...f };
+  return NATURES[e.nature]?.rond ? "Ø " + e.diametre + " mm" : e.largeur + " × " + e.profondeur + " cm";
+}
+
+export function descriptionSortie(f) {
+  const e = { ...SORTIE_DEFAUT, ...f };
+  const n = NATURES[e.nature] || NATURES.poele;
+  return n.court + " " + dimensionSortie(e) + ", " + COUVERTURES[e.couverture];
+}
+
+/**
+ * Hauteur demandée au débouché d'un conduit de fumée, au-dessus du toit à la
+ * sortie. Toit en pente de 15° ou plus : 0,40 m au-dessus du faîtage quand il
+ * est à moins de 8 m. Toiture-terrasse ou pente sous 15° : 1,20 m au-dessus du
+ * point de sortie, et 1 m au-dessus d'un acrotère de plus de 20 cm.
+ * Renvoie null quand il manque une mesure ou que la règle ne se tranche pas ici.
+ */
+export function debouche(f) {
+  const e = { ...SORTIE_DEFAUT, ...f };
+  if (!NATURES[e.nature]?.fumee) return null;
+  const pente = nb(e.pente),
+    d = nb(e.distanceFaitage),
+    h = nb(e.hauteurHorsToit),
+    acro = nb(e.acrotere);
+  const plat = e.couverture === "terrasse" || (pente !== null && pente < 26.8); // 15° = 26,8 %
+  let requis = null,
+    regle = "";
+  if (plat) {
+    requis = Math.max(1.2, acro > 0.2 ? acro + 1 : 0);
+    regle = acro > 0.2 ? "1 m au-dessus de l’acrotère" : "1,20 m au-dessus du point de sortie (pente sous 15°)";
+  } else if (pente !== null && d !== null && d < 8) {
+    requis = Math.round(((d * pente) / 100 + 0.4) * 100) / 100;
+    regle = "0,40 m au-dessus du faîtage, à moins de 8 m";
+  } else if (pente !== null && d !== null) {
+    regle = "faîtage à 8 m ou plus : 0,40 m au-dessus de toute construction à moins de 8 m";
+  }
+  return { requis, regle, mesure: h, conforme: requis === null || h === null ? null : h >= requis - 1e-9 };
+}
+
+/** Points d'attention d'une sortie de toit. */
+export function alertesSortie(f) {
+  const e = { ...SORTIE_DEFAUT, ...f };
+  const n = NATURES[e.nature] || NATURES.poele;
+  const out = [];
+  const d = debouche(e);
+  if (d && d.requis !== null && d.mesure === null)
+    out.push("Débouché : " + fr2(d.requis) + " m au moins hors toit (" + d.regle + "). Relever la hauteur sur place.");
+  if (d && d.conforme === false)
+    out.push(
+      "Débouché trop bas : " + fr2(d.mesure) + " m hors toit, " + fr2(d.requis) + " m demandés (" + d.regle + "). Prévoir une rehausse.",
+    );
+  if (d && d.requis === null && d.regle) out.push("Débouché : " + d.regle + " (NF DTU 24.1 § 5.4.7).");
+  if (n.fumee && e.nature !== "cheminee")
+    out.push("Traversée de la charpente : écart au feu selon la plaque signalétique du conduit (distance de sécurité aux bois).");
+  if (n.fumee && e.travaux === "creation")
+    out.push("Sortie visible depuis la rue : déclaration préalable en mairie le plus souvent.");
+  if (e.couverture === "terrasse" && e.abergement !== "membrane")
+    out.push("Toiture-terrasse : l’étanchéité se fait par relevé de membrane et collerette, à faire valider par l’étancheur.");
+  if (e.abergement === "zinc" && e.couverture === "bac")
+    out.push("Sur bac acier, préférer une platine adaptée au profil des ondes.");
+  return out;
+}
+
 // ---------- Synthèse d'une vue ----------
 
 export function equipementsVue(plan, dateIso) {
   const lignes = [],
-    fenetres = [];
+    fenetres = [],
+    sorties = [];
   for (const m of plan.marks || []) {
     const t = m.equipement?.type;
     if (t === "ligne-de-vie" && m.kind === "line") lignes.push({ mark: m, q: quantitesLigne(m, plan.reference, dateIso) });
     if (t === "fenetre") fenetres.push({ mark: m, f: { ...FENETRE_DEFAUT, ...m.equipement } });
+    if (t === "sortie") sorties.push({ mark: m, s: { ...SORTIE_DEFAUT, ...m.equipement } });
   }
-  if (!lignes.length && !fenetres.length) return null;
-  return { lignes, fenetres, nomenclature: nomenclature(lignes, fenetres) };
+  if (!lignes.length && !fenetres.length && !sorties.length) return null;
+  return { lignes, fenetres, sorties, nomenclature: nomenclature(lignes, fenetres, sorties) };
 }
 
 /**
  * Nomenclature regroupée : une ligne par article, prête à chiffrer. Les
  * désignations reprennent celles du catalogue de l'atelier.
  */
-export function nomenclature(lignes, fenetres) {
+export function nomenclature(lignes, fenetres, sorties = []) {
   const items = new Map();
   const ajouter = (designation, unite, quantite, type = "materiel", detail = "") => {
     if (!(quantite > 0)) return;
@@ -219,6 +339,24 @@ export function nomenclature(lignes, fenetres) {
     if (f.exterieur === "paresoleil")
       ajouter("Store extérieur pare-soleil", "u", 1, "materiel", COMMANDES[f.exterieurCommande] + ", " + f.taille);
     if (f.interieur || f.exterieur) ajouter("Pose de store ou de volet", "u", (f.interieur ? 1 : 0) + (f.exterieur ? 1 : 0), "main_oeuvre");
+  }
+  for (const { s } of sorties) {
+    const n = NATURES[s.nature] || NATURES.poele;
+    const detail = n.court + ", " + dimensionSortie(s) + ", " + COUVERTURES[s.couverture];
+    if (s.travaux === "controle") continue;
+    ajouter(
+      { creation: "Création de sortie de toit", reprise: "Reprise d’étanchéité de sortie de toit", remplacement: "Remplacement d’abergement de sortie de toit" }[s.travaux],
+      "u",
+      1,
+      "main_oeuvre",
+      detail,
+    );
+    if (s.travaux !== "reprise" || s.abergement !== "membrane")
+      ajouter(n.rond ? "Abergement de conduit" : "Abergement de souche de cheminée", "u", 1, "materiel", ABERGEMENTS[s.abergement] + ", " + dimensionSortie(s));
+    if (n.fumee && n.rond) ajouter("Collet de solin", "u", 1, "materiel", dimensionSortie(s));
+    if (s.chapeau && n.fumee) ajouter(n.rond ? "Chapeau pare-pluie" : "Chapeau de cheminée", "u", 1, "materiel", dimensionSortie(s));
+    const d = debouche(s);
+    if (d && d.conforme === false) ajouter("Rehausse de conduit", "u", 1, "materiel", fr2(d.requis - d.mesure) + " m à ajouter, " + dimensionSortie(s));
   }
   if (lignes.length) ajouter("Vérification annuelle de ligne de vie", "forfait", lignes.length, "main_oeuvre");
   return [...items.values()];

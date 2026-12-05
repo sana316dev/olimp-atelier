@@ -723,6 +723,10 @@ export async function creerPdfRemise(dossier, type) {
       specifiques.push(
         "Volets et stores : gardez dégagé le capteur solaire des modèles solaires (neige, feuilles) et laissez la batterie se recharger après une longue période sombre.",
       );
+    if (aPose("sortie de toit") || aPose("abergement") || aPose("cheminée") || aPose("chapeau"))
+      specifiques.push(
+        "Conduits et cheminées : faites ramoner le conduit au moins une fois par an par un professionnel, qui vous remet un certificat à garder pour votre assureur ; deux fois, dont une pendant la période de chauffe, si vous chauffez beaucoup au bois. Signalez-nous toute trace d’eau autour du conduit sous la toiture.",
+      );
     if (specifiques.length) section("Vos équipements", specifiques, true);
     const visite = prochaineVisite();
     if (visite) {

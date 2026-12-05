@@ -1,7 +1,15 @@
 import React, { useState } from "react";
 import { Button, Field } from "./ui";
 import {
+  ABERGEMENTS,
   COMMANDES,
+  COUVERTURES,
+  NATURES,
+  SORTIE_DEFAUT,
+  TRAVAUX,
+  alertesSortie,
+  debouche,
+  descriptionSortie,
   EXTERIEURS,
   FENETRE_DEFAUT,
   INTERIEURS,
@@ -27,7 +35,61 @@ const options = (obj) => Object.entries(obj);
 const dateFr = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
 const pluriel = (n, un, plusieurs) => n + " " + (n > 1 ? plusieurs : un);
 
-export const COULEURS_EQUIPEMENT = { "ligne-de-vie": "#c0622f", fenetre: "#2f5f8f" };
+export const COULEURS_EQUIPEMENT = { "ligne-de-vie": "#c0622f", fenetre: "#2f5f8f", sortie: "#6d4f8f" };
+
+/** Fiche d'une sortie de toit : nature, dimension, couverture, abergement, débouché. */
+export function FicheSortie({ fiche, onChange }) {
+  const f = { ...SORTIE_DEFAUT, ...fiche };
+  const set = (k, v) => onChange({ ...f, [k]: v });
+  const nombre = (v) => (v === "" ? null : Number(String(v).replace(",", ".")));
+  const n = NATURES[f.nature] || NATURES.poele;
+  const d = debouche(f);
+  return (
+    <div className="eq-fiche">
+      <Field label="Sortie" options={options(NATURES).map(([k, x]) => [k, x.court])} value={f.nature} onChange={(v) => set("nature", v)} />
+      {n.rond ? (
+        <Field label="Diamètre extérieur (mm)" type="number" min="40" step="10" value={f.diametre} onChange={(v) => set("diametre", Number(v) || "")} />
+      ) : (
+        <div className="eq-deux">
+          <Field label="Largeur (cm)" type="number" min="10" step="1" value={f.largeur} onChange={(v) => set("largeur", Number(v) || "")} />
+          <Field label="Profondeur (cm)" type="number" min="10" step="1" value={f.profondeur} onChange={(v) => set("profondeur", Number(v) || "")} />
+        </div>
+      )}
+      <Field label="Couverture" options={options(COUVERTURES)} value={f.couverture} onChange={(v) => set("couverture", v)} />
+      <Field label="Étanchéité" options={options(ABERGEMENTS)} value={f.abergement} onChange={(v) => set("abergement", v)} />
+      <Field label="Travaux" options={options(TRAVAUX)} value={f.travaux} onChange={(v) => set("travaux", v)} />
+      {n.fumee && (
+        <>
+          <label className="eq-coche">
+            <input type="checkbox" checked={Boolean(f.chapeau)} onChange={(e) => set("chapeau", e.target.checked)} />{" "}
+            Chapeau en tête de conduit
+          </label>
+          <p className="eq-sous-titre">Débouché du conduit</p>
+          {f.couverture === "terrasse" ? (
+            <Field label="Hauteur de l’acrotère (m)" type="number" min="0" step="0.05" placeholder="facultatif" value={f.acrotere ?? ""} onChange={(v) => set("acrotere", nombre(v))} />
+          ) : (
+            <div className="eq-deux">
+              <Field label="Pente du pan (%)" type="number" min="0" step="1" placeholder="à relever" value={f.pente ?? ""} onChange={(v) => set("pente", nombre(v))} />
+              <Field label="Distance au faîtage (m)" type="number" min="0" step="0.1" placeholder="à l’horizontale" value={f.distanceFaitage ?? ""} onChange={(v) => set("distanceFaitage", nombre(v))} />
+            </div>
+          )}
+          <Field label="Hauteur hors toit (m)" type="number" min="0" step="0.05" placeholder="côté amont" value={f.hauteurHorsToit ?? ""} onChange={(v) => set("hauteurHorsToit", nombre(v))} />
+          {d && d.requis !== null && (
+            <p className={"eq-debouche " + (d.conforme === false ? "ko" : d.conforme ? "ok" : "")}>
+              {fr2(d.requis)} m demandés hors toit{d.mesure !== null ? " · " + fr2(d.mesure) + " m relevés" : ""}
+              <small>{d.regle}</small>
+            </p>
+          )}
+        </>
+      )}
+      {alertesSortie(f).map((a) => (
+        <p className="eq-alerte" key={a}>
+          {a}
+        </p>
+      ))}
+    </div>
+  );
+}
 
 /** Fiche d'une ligne de vie : système, support, utilisateurs, écart des supports. */
 export function FicheLigne({ fiche, onChange }) {
@@ -132,6 +194,15 @@ export function DetailEquipement({ mark, plan, date, onChange }) {
       q.intermediaires + " support" + (q.intermediaires > 1 ? "s" : "") + " intermédiaire" + (q.intermediaires > 1 ? "s" : ""),
       q.utilisateurs + " utilisateur" + (q.utilisateurs > 1 ? "s" : ""),
     ].join(" · ");
+  } else if (e.type === "sortie") {
+    const d = debouche(e);
+    resume = [
+      descriptionSortie(e),
+      TRAVAUX[e.travaux] || "",
+      d && d.conforme === false ? "débouché trop bas" : d && d.conforme ? "débouché conforme" : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
   } else resume = [descriptionFenetre(e), ...protectionsFenetre(e)].join(" · ");
   return (
     <div className="eq-detail">
@@ -142,6 +213,8 @@ export function DetailEquipement({ mark, plan, date, onChange }) {
       {ouvert &&
         (e.type === "ligne-de-vie" ? (
           <FicheLigne fiche={e} onChange={(f) => onChange({ ...mark, equipement: f })} />
+        ) : e.type === "sortie" ? (
+          <FicheSortie fiche={e} onChange={(f) => onChange({ ...mark, equipement: f })} />
         ) : (
           <FicheFenetre fiche={e} onChange={(f) => onChange({ ...mark, equipement: f })} />
         ))}
@@ -173,6 +246,24 @@ export function DessinEquipement({ mark, plan, radius }) {
             strokeWidth={radius / 9}
           />
         ))}
+      </g>
+    );
+  }
+  if (e.type === "sortie") {
+    // Le conduit vu de dessus, avec son abergement : un disque, ou un carré pour une souche.
+    const p = mark.points[0];
+    const s = radius * 1.1;
+    const c = COULEURS_EQUIPEMENT.sortie;
+    return (
+      <g pointerEvents="none">
+        {NATURES[e.nature]?.rond === false ? (
+          <rect x={p.x + s * 0.9} y={p.y - s * 1.7} width={s * 1.8} height={s * 1.4} fill="rgba(109,79,143,.25)" stroke={c} strokeWidth={radius / 5} />
+        ) : (
+          <>
+            <rect x={p.x + s * 0.7} y={p.y - s * 2.1} width={s * 2.2} height={s * 2.2} rx={s / 3} fill="rgba(109,79,143,.18)" stroke={c} strokeWidth={radius / 7} />
+            <circle cx={p.x + s * 1.8} cy={p.y - s} r={s * 0.6} fill="#fff" stroke={c} strokeWidth={radius / 5} />
+          </>
+        )}
       </g>
     );
   }
@@ -230,6 +321,18 @@ export function PanneauEquipements({ plan, date }) {
             </small>
           </div>
         )}
+        {eq.sorties.length > 0 && (
+          <div>
+            <span>Sorties de toit</span>
+            <b>{eq.sorties.length}</b>
+            <small>
+              {Object.entries(eq.sorties.reduce((a, { s }) => ({ ...a, [s.nature]: (a[s.nature] || 0) + 1 }), {}))
+                .map(([k, n]) => n + " " + (NATURES[k]?.court || k).toLowerCase())
+                .join(" · ")}
+              {eq.sorties.some(({ s }) => debouche(s)?.conforme === false) ? " · débouché à rehausser" : ""}
+            </small>
+          </div>
+        )}
         {eq.fenetres.some(({ f }) => f.interieur || f.exterieur) && (
           <div>
             <span>Stores et volets</span>
@@ -276,6 +379,12 @@ export function PanneauEquipements({ plan, date }) {
         Dans le devis du chantier, « Reprendre les équipements repérés » ajoute ces lignes directement,
         au tarif du catalogue.
       </p>
+      {eq.sorties.some(({ s }) => NATURES[s.nature]?.fumee) && (
+        <p className="eq-note">
+          Conduit de fumée : ramonage au moins une fois par an par un professionnel, qui remet un
+          certificat ; deux fois, dont une pendant la période de chauffe, pour un usage soutenu au bois.
+        </p>
+      )}
       {eq.lignes.length > 0 && (
         <p className="eq-note">
           Une ligne de vie se vérifie au moins une fois par an par une personne compétente, et après

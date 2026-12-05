@@ -96,3 +96,40 @@ test("Un dossier existant reçoit les nouveaux articles sans perdre les siens", 
   assert.equal(data.catalog[0].prixUnitaireHT, "95");
   assert.equal(new Set(data.catalog.map((c) => c.id)).size, data.catalog.length);
 });
+
+test("Sortie de poêle : débouché à 0,40 m au-dessus d'un faîtage à moins de 8 m", () => {
+  const s = { type: "sortie", nature: "poele", diametre: 150, pente: 40, distanceFaitage: 3, hauteurHorsToit: 1.2 };
+  const d = E.debouche(s);
+  // Le faîtage est 3 × 0,40 = 1,20 m plus haut que la sortie, plus 0,40 m.
+  assert.equal(d.requis, 1.6);
+  assert.equal(d.conforme, false);
+  assert.ok(E.alertesSortie(s).some((a) => a.startsWith("Débouché trop bas")));
+  const n = E.nomenclature([], [], [{ mark: {}, s: { ...E.SORTIE_DEFAUT, ...s } }]);
+  const noms = n.map((i) => i.designation);
+  assert.deepEqual(noms, ["Création de sortie de toit", "Abergement de conduit", "Collet de solin", "Chapeau pare-pluie", "Rehausse de conduit"]);
+  assert.equal(n.find((i) => i.designation === "Rehausse de conduit").detail, "0,4 m à ajouter, Ø 150 mm");
+});
+
+test("Toiture-terrasse : 1,20 m hors toit, 1 m au-dessus d'un acrotère de plus de 20 cm", () => {
+  assert.equal(E.debouche({ nature: "chaudiere", couverture: "terrasse" }).requis, 1.2);
+  assert.equal(E.debouche({ nature: "chaudiere", couverture: "terrasse", acrotere: 0.5 }).requis, 1.5);
+  // Pente sous 15° (26,8 %) : même règle qu'une terrasse.
+  assert.equal(E.debouche({ nature: "poele", couverture: "bac", pente: 10 }).requis, 1.2);
+  // Une VMC n'est pas un conduit de fumée : pas de règle de débouché.
+  assert.equal(E.debouche({ nature: "vmc" }), null);
+});
+
+test("Souche de cheminée : abergement de souche et chapeau, dimensions en cm, dans la vue", () => {
+  const plan = {
+    reference,
+    marks: [{ id: "a", number: 1, kind: "point", points: [{ x: 1, y: 1 }], equipement: { type: "sortie", nature: "cheminee", largeur: 80, profondeur: 50, travaux: "remplacement", abergement: "plomb" } }],
+  };
+  const eq = E.equipementsVue(plan, "2026-12-05");
+  assert.equal(eq.sorties.length, 1);
+  const noms = eq.nomenclature.map((i) => i.designation + " | " + i.detail);
+  assert.ok(noms.includes("Abergement de souche de cheminée | plomb, 80 × 50 cm"));
+  assert.ok(noms.includes("Chapeau de cheminée | 80 × 50 cm"));
+  // Chaque article proposé existe au catalogue de l'atelier.
+  const catalogue = new Set(M.blank().catalog.map((c) => c.designation));
+  for (const i of eq.nomenclature) assert.ok(catalogue.has(i.designation), i.designation);
+});

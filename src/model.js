@@ -1,6 +1,14 @@
 import stamp from "../assets/sceau.png";
 import avant from "../assets/05-demoussage-avant.webp";
 import apres from "../assets/05-demoussage-apres.webp";
+// Photos de chantiers d'Olimp'Toiture, pour l'exemple.
+import poeleVue from "../assets/10-sortie-poele-vue.webp";
+import poeleAbergement from "../assets/11-sortie-poele-abergement.webp";
+import fenetreVolet from "../assets/12-fenetre-volet-solaire.webp";
+import fenetreZinc from "../assets/13-fenetre-abergement-zinc.webp";
+import fenetrePose from "../assets/14-fenetre-pose-neuve.webp";
+import terrasse from "../assets/15-terrasse-gravillons.webp";
+import terrasseMembrane from "../assets/16-terrasse-membrane.webp";
 import { todayISO, addDaysISO, normalise } from "./voltis/format";
 import { SEUILS_METEO } from "./weather";
 export {
@@ -20,6 +28,7 @@ export const kinds = [
   "Rénovation de toiture",
   "Fenêtres de toit, stores et volets",
   "Ligne de vie et sécurité de toiture",
+  "Sorties de toit, cheminées et conduits",
 ];
 const articles = [
   [
@@ -92,6 +101,15 @@ const articles = [
   ["Stores et volets", "Store intérieur de fenêtre de toit", "u", "store occultant tamisant interieur", "materiel"],
   ["Stores et volets", "Store extérieur pare-soleil", "u", "pare soleil exterieur", "materiel"],
   ["Stores et volets", "Pose de store ou de volet", "u", "pose store volet"],
+  ["Sorties de toit", "Création de sortie de toit", "u", "sortie toit conduit poele cheminee vmc traversee"],
+  ["Sorties de toit", "Reprise d’étanchéité de sortie de toit", "u", "reprise etancheite conduit cheminee fuite"],
+  ["Sorties de toit", "Remplacement d’abergement de sortie de toit", "u", "remplacement abergement conduit"],
+  ["Sorties de toit", "Abergement de conduit", "u", "abergement zinc conduit embase", "materiel"],
+  ["Sorties de toit", "Abergement de souche de cheminée", "u", "abergement souche cheminee besace bavette", "materiel"],
+  ["Sorties de toit", "Collet de solin", "u", "collet solin conduit", "materiel"],
+  ["Sorties de toit", "Chapeau pare-pluie", "u", "chapeau pare pluie conduit", "materiel"],
+  ["Sorties de toit", "Chapeau de cheminée", "u", "chapeau cheminee", "materiel"],
+  ["Sorties de toit", "Rehausse de conduit", "u", "rehausse conduit debouche", "materiel"],
 ];
 
 /** Ajoute au catalogue d'un dossier existant les articles apparus depuis,
@@ -150,6 +168,7 @@ export function blank() {
       ["Entretien de toiture", [11, 12]],
       ["Ligne de vie sur rail", [16, 18, 19, 23, 25, 26]],
       ["Fenêtre de toit", [28, 29, 30, 32, 35]],
+      ["Sortie de poêle", [36, 39, 41, 42]],
     ].map(([name, items]) => ({
       id: uid(),
       name,
@@ -261,6 +280,10 @@ export function taxValues(doc) {
   };
 }
 export function demo() {
+  const idFenetreAcces = uid(),
+    idFenetreBureau = uid(),
+    idPoele = uid(),
+    idCrosse = uid();
   const data = blank(),
     c = { ...clientBlank(), nom: "Camille Rivière", ville: "Montbrison" },
     j = {
@@ -475,7 +498,7 @@ export function demo() {
             equipement: { type: "ligne-de-vie", systeme: "rail", support: "charpente", utilisateurs: 2, ecartMax: null, pose: "" },
           },
           {
-            id: uid(),
+            id: idFenetreAcces,
             number: 2,
             kind: "point",
             label: "Fenêtre d’accès",
@@ -483,7 +506,7 @@ export function demo() {
             equipement: { type: "fenetre", taille: "MK06", ouverture: "projection", commande: "solaire", pose: "remplacement", raccord: "tuiles", interieur: "", interieurCommande: "manuelle", exterieur: "volet", exterieurCommande: "solaire" },
           },
           {
-            id: uid(),
+            id: idFenetreBureau,
             number: 3,
             kind: "point",
             label: "Fenêtre du bureau",
@@ -491,7 +514,58 @@ export function demo() {
             equipement: { type: "fenetre", taille: "SK06", ouverture: "rotation", commande: "electrique", pose: "neuve", raccord: "tuiles", interieur: "occultant", interieurCommande: "electrique", exterieur: "", exterieurCommande: "solaire" },
           },
         ],
-        photos: [],
+        photos: [
+          { id: uid(), markId: idFenetreAcces, image: fenetreVolet, width: 1000, height: 750, title: "Volet roulant solaire posé, abergement en zinc soudé" },
+          { id: uid(), markId: idFenetreAcces, image: fenetreZinc, width: 1000, height: 750, title: "Raccord latéral : bande de zinc façonnée et soudée" },
+          { id: uid(), markId: idFenetreBureau, image: fenetrePose, width: 750, height: 1000, title: "Pose neuve : dormant fixé, abergement en cours" },
+        ],
+      },
+      {
+        id: uid(),
+        building: "Bâtiment A · atelier de conditionnement",
+        title: "Versant sud, sortie du poêle",
+        source: "Photo de chantier (exemple)",
+        image: poeleVue,
+        width: 750,
+        height: 1000,
+        notes:
+          "Traversée du conduit de poêle en tuiles canal : abergement en zinc façonné et soudé, chapeau pare-pluie. Débouché relevé conforme.",
+        marks: [
+          {
+            id: idPoele,
+            number: 1,
+            kind: "point",
+            label: "Poêle de l’atelier",
+            points: [{ x: 400, y: 470 }],
+            equipement: { type: "sortie", nature: "poele", diametre: 200, largeur: 60, profondeur: 40, couverture: "canal", abergement: "zinc", travaux: "creation", chapeau: true, pente: 35, distanceFaitage: 2.5, hauteurHorsToit: 1.4, acrotere: null },
+          },
+        ],
+        photos: [
+          { id: uid(), markId: idPoele, image: poeleAbergement, width: 750, height: 1000, title: "Embase en zinc soudée au conduit, ondes reprises sur les tuiles" },
+        ],
+      },
+      {
+        id: uid(),
+        building: "Bâtiment C · local technique",
+        title: "Toiture-terrasse gravillonnée",
+        source: "Photo de chantier (exemple)",
+        image: terrasse,
+        width: 1000,
+        height: 750,
+        notes: "Membrane et relevés en bon état. Crosse de câbles à contrôler, gravillons à remettre en place au pied de l’acrotère.",
+        marks: [
+          {
+            id: idCrosse,
+            number: 1,
+            kind: "point",
+            label: "Crosse des câbles",
+            points: [{ x: 549, y: 318 }],
+            equipement: { type: "sortie", nature: "crosse", diametre: 80, largeur: 60, profondeur: 40, couverture: "terrasse", abergement: "membrane", travaux: "controle", chapeau: false, pente: null, distanceFaitage: null, hauteurHorsToit: null, acrotere: null },
+          },
+        ],
+        photos: [
+          { id: uid(), image: terrasseMembrane, width: 1000, height: 750, title: "Terrasse voisine en membrane, couvertines d’acrotère et extracteur" },
+        ],
       },
     ],
     saved: true,

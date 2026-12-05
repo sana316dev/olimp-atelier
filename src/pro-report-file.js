@@ -18,7 +18,14 @@ import {
 import { TEMPS, cardinal, mesure } from "./weather";
 import autoTable from "jspdf-autotable";
 import {
+  ABERGEMENTS,
   COMMANDES,
+  NATURES,
+  TRAVAUX,
+  alertesSortie,
+  debouche,
+  dimensionSortie,
+  COUVERTURES,
   OUVERTURES,
   POSES,
   RACCORDS,
@@ -28,7 +35,7 @@ import {
   positionsSupports,
   protectionsFenetre,
 } from "./equipements";
-const COULEUR_EQ = { "ligne-de-vie": "#c0622f", fenetre: "#2f5f8f" };
+const COULEUR_EQ = { "ligne-de-vie": "#c0622f", fenetre: "#2f5f8f", sortie: "#6d4f8f" };
 import mark from "../assets/sceau.png";
 
 const fr = (value) =>
@@ -124,7 +131,7 @@ export function proReportFile(report, example = false) {
       const groupe = liste.slice(debut, debut + 4),
         espace = 3,
         largeur = (176 - (groupe.length - 1) * espace) / groupe.length,
-        hauteurMax = 34,
+        hauteurMax = [80, 62, 46, 34][groupe.length - 1], // moins de photos, plus grandes
         ratios = groupe.map((p) =>
           Math.min(largeur / p.width, hauteurMax / p.height),
         ),
@@ -142,7 +149,7 @@ export function proReportFile(report, example = false) {
           "FAST",
         ),
       );
-      y += haut + 2;
+      y += haut + 4; // la légende sous la photo, sans la toucher
       let bas = y;
       groupe.forEach((p, i) => {
         if (!p.title) return;
@@ -245,6 +252,18 @@ export function proReportFile(report, example = false) {
         pdf.setFillColor("#dbe7f3");
         pdf.roundedRect(fx + 3.6, fy - 4.2, 5.4, 7.6, 0.6, 0.6, "FD");
         pdf.line(fx + 3.6, fy - 0.4, fx + 9, fy - 0.4);
+      }
+      if (!small && m.equipement?.type === "sortie") {
+        const [fx, fy] = pts[0];
+        pdf.setDrawColor(couleur);
+        pdf.setLineWidth(0.6);
+        pdf.setFillColor("#ece6f3");
+        if (NATURES[m.equipement.nature]?.rond === false) pdf.rect(fx + 3.4, fy - 6, 6.4, 4.8, "FD");
+        else {
+          pdf.roundedRect(fx + 3.4, fy - 7, 6.6, 6.6, 1.2, 1.2, "FD");
+          pdf.setFillColor("#ffffff");
+          pdf.circle(fx + 6.7, fy - 3.7, 1.8, "FD");
+        }
       }
       const [cx, cy] = pts[0],
         r = small ? 1.7 : 3;
@@ -628,19 +647,48 @@ export function proReportFile(report, example = false) {
           ]),
           { columnStyles: { 0: { cellWidth: 9, fontStyle: "bold", textColor: "#2f5f8f" } } },
         );
-      const alertes = [...new Set(eq.fenetres.flatMap(({ f }) => alertesFenetre(f)))];
+      if (eq.sorties.length)
+        tableau(
+          ["N°", "Sortie de toit", "Nature et dimension", "Couverture et étanchéité", "Travaux", "Débouché"],
+          eq.sorties.map(({ mark, s }) => {
+            const d = debouche(s);
+            return [
+              String(mark.number),
+              mark.label,
+              (NATURES[s.nature]?.court || s.nature) + "\n" + dimensionSortie(s),
+              COUVERTURES[s.couverture] + "\n" + ABERGEMENTS[s.abergement],
+              TRAVAUX[s.travaux] + (s.chapeau && NATURES[s.nature]?.fumee ? "\nchapeau en tête" : ""),
+              !d || d.requis === null
+                ? NATURES[s.nature]?.fumee ? "à relever" : "-"
+                : fr(d.requis) + " m demandés" + (d.mesure !== null ? "\n" + fr(d.mesure) + " m relevés" + (d.conforme ? " : conforme" : " : à rehausser") : ""),
+            ];
+          }),
+          {
+            columnStyles: { 0: { cellWidth: 9, fontStyle: "bold", textColor: "#6d4f8f" } },
+            didParseCell: (c) => {
+              if (c.section === "body" && c.column.index === 5 && /rehausser/.test(c.cell.raw)) c.cell.styles.textColor = "#a12b2b";
+            },
+          },
+        );
+      const alertes = [
+        ...new Set([...eq.fenetres.flatMap(({ f }) => alertesFenetre(f)), ...eq.sorties.flatMap(({ s }) => alertesSortie(s))]),
+      ];
+      if (eq.sorties.some(({ s }) => NATURES[s.nature]?.fumee))
+        alertes.push("Conduit de fumée : ramonage au moins une fois par an par un professionnel, certificat à conserver.");
       if (eq.lignes.length)
         alertes.unshift(
           "Ligne de vie : vérification au moins une fois par an par une personne compétente, et après tout arrêt de chute ; plaque signalétique à l’accès, avec le nombre d’utilisateurs.",
         );
       if (alertes.length) encadre("À prévoir", alertes.join("\n"));
-      if (y + (eq.nomenclature.length + 1) * 7.2 + 14 > 275) next();
-      text("Nomenclature", 11, true);
-      tableau(
-        ["Article", "Précision", "Quantité"],
-        eq.nomenclature.map((i) => [i.designation, i.detail || "", fr(i.quantite) + " " + i.unite]),
-        { columnStyles: { 2: { halign: "right", fontStyle: "bold" } } },
-      );
+      if (eq.nomenclature.length) {
+        if (y + (eq.nomenclature.length + 1) * 7.2 + 14 > 275) next();
+        text("Nomenclature", 11, true);
+        tableau(
+          ["Article", "Précision", "Quantité"],
+          eq.nomenclature.map((i) => [i.designation, i.detail || "", fr(i.quantite) + " " + i.unite]),
+          { columnStyles: { 2: { halign: "right", fontStyle: "bold" } } },
+        );
+      }
     }
     block("Constats et travaux", v.notes);
     const libres = (v.photos || []).filter((p) => !(p.markId && v.marks.some((m) => m.id === p.markId)));
