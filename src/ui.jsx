@@ -134,7 +134,7 @@ export function Modal({ title, children, close, wide = false, dirty = false }) {
     </dialog>
   );
 }
-export function Voice({ example, onApply, initialOpen = false }) {
+export function Voice({ example, onApply, initialOpen = false, role, apercu }) {
   const [open, setOpen] = useState(initialOpen),
     [text, S] = useState(""),
     [rec, R] = useState(false),
@@ -180,6 +180,7 @@ export function Voice({ example, onApply, initialOpen = false }) {
   return (
     <div className="voicebox">
       <b>Dictée à relire</b>
+      {role && <p className="voice-role">{role}</p>}
       <p>
         Le micro utilise la reconnaissance vocale du navigateur, qui peut
         transmettre l’audio à son fournisseur. Tu peux aussi utiliser le
@@ -192,6 +193,9 @@ export function Voice({ example, onApply, initialOpen = false }) {
         placeholder={example}
         onChange={S}
       />
+      {apercu && !!text.trim() && (
+        <p className="voice-apercu">{apercu(text.trim())}</p>
+      )}
       <div className="actions">
         <Button
           icon={rec ? Square : Mic}
@@ -208,7 +212,7 @@ export function Voice({ example, onApply, initialOpen = false }) {
             S("");
           }}
         >
-          Reprendre la dictée
+          Intégrer la dictée
         </Button>
         <Button
           variant="subtle"

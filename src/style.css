@@ -2418,3 +2418,17 @@ dialog::backdrop {
 .marge-grille dd { margin: .15rem 0 0; font-weight: 620; font-variant-numeric: tabular-nums; }
 .marge-sources { list-style: none; padding: 0; margin: 0 0 .3rem; display: grid; gap: .3rem; font-size: .86rem; }
 .marge-sources li { border-left: 3px solid #8e431d; padding: .25rem .6rem; background: #fff9; line-height: 1.45; }
+
+/* Dictée : rôle annoncé et aperçu de ce qui sera rempli. */
+.voice-role { margin: 0 0 .35rem; font-weight: 600; color: #276142; }
+.voice-apercu { margin: .45rem 0 0; padding: .4rem .6rem; border-left: 3px solid #8e431d; background: #fff8f2; font-size: .88rem; }
+
+/* Vue validée : le relevé remis au client se lit, il ne se modifie plus. */
+.vue-validation { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .8rem; }
+.vue-validation small { flex: 1 1 16rem; color: var(--muted); }
+.vue-figee { border-color: #c98b5f; background: #fffaf5; }
+.vue-figee-etat { margin: 0 0 .6rem; }
+.vue-figee-etat b { color: #276142; }
+.vue-figee-plan { display: block; width: 100%; max-height: 16rem; object-fit: contain; border: 1px solid var(--border); border-radius: .5rem; margin-bottom: .7rem; background: #fff; }
+.vue-figee-liste { margin: 0 0 .7rem; padding-left: 1.1rem; display: grid; gap: .2rem; font-size: .9rem; }
+.vue-figee-notes { margin: 0 0 .7rem; padding: .45rem .7rem; border-left: 3px solid #8e431d; background: #fff8f2; font-size: .9rem; }

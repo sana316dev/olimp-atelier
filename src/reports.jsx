@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Plus, Download, Archive, Eye, Trash2, Check } from "lucide-react";
 import { Modal, Field, Button, Voice, Files, readAttachment } from "./ui";
 import { reportFile, jobReferralFile } from "./document-files";
+import { repartirCompteRendu, resumeCompteRendu } from "./dictee";
 import { photoDecisions, photoChannels } from "./photo-permissions";
 import { OnSiteSignature } from "./signature";
 import { PdfPreview } from "./pdf-preview";
@@ -199,25 +200,34 @@ export function Report({
               onChange={(v) => set("date", v)}
             />
           </div>
+          <Voice
+            initialOpen={dictate}
+            role="Une phrase, plusieurs champs : les mots « constat », « travaux », « réserve » et « suite » rangent la dictée au bon endroit."
+            example="Constat : faîtage descellé. Travaux : trois faîtières reposées. Réserve : solin à revoir."
+            apercu={(v) => resumeCompteRendu(repartirCompteRendu(v))}
+            onApply={(v) => {
+              const { champs } = repartirCompteRendu(v);
+              S((prev) => {
+                const next = { ...prev };
+                for (const [k, valeur] of Object.entries(champs))
+                  next[k] = [prev[k], valeur].filter(Boolean).join("\n");
+                return next;
+              });
+            }}
+          />
           {[
             ["observations", "Constats sur place"],
             ["travaux", "Travaux réalisés"],
             ["reserves", "Réserves"],
             ["suite", "Conseils et suite à donner"],
           ].map(([k, label]) => (
-            <div key={k}>
-              <Field
-                area
-                label={label}
-                value={r[k]}
-                onChange={(v) => set(k, v)}
-              />
-              <Voice
-                initialOpen={dictate && k === "observations"}
-                example={label}
-                onApply={(v) => set(k, [r[k], v].filter(Boolean).join("\n"))}
-              />
-            </div>
+            <Field
+              key={k}
+              area
+              label={label}
+              value={r[k]}
+              onChange={(v) => set(k, v)}
+            />
           ))}
           <div className="spread">
             <h3>Relevé par zone</h3>
@@ -244,6 +254,7 @@ export function Report({
                 onChange={(v) => zone(z.id, (a) => ({ ...a, note: v }))}
               />
               <Voice
+                role="La phrase complète l’observation de cette zone, et elle seule."
                 example="Raccord à vérifier au pied de la cheminée"
                 onApply={(v) =>
                   zone(z.id, (a) => ({

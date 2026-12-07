@@ -48,15 +48,29 @@ export function PhotoConstat({ photo, job, data, save, openDoc, close }) {
     if (pin && !pins.some((p) => p.id === pin.id)) setPin({ ...pin, ...xy });
     else select({ id: uid(), ...xy, note: "" });
   }
-  function propose() {
-    const [suggested] = parseLines(pin.note, data.catalog);
+  function propose(note = pin.note) {
+    const [suggested] = parseLines(note, data.catalog);
     const matched = data.catalog.find(
       (c) => c.designation === suggested?.designation,
     );
     setProposal(
       matched
         ? { ...line(matched), quantite: suggested.quantite }
-        : line({ designation: pin.note.trim() }),
+        : line({ designation: note.trim() }),
+    );
+    setError("");
+  }
+  // Dictée : la phrase devient le constat, et si le catalogue y reconnaît un
+  // article, la ligne chiffrée est préparée dans la foulée.
+  function dicter(v) {
+    const note = [pin.note, v].filter(Boolean).join(" ").trim();
+    setPin({ ...pin, note });
+    const [suggested] = parseLines(note, data.catalog);
+    const matched = data.catalog.find(
+      (c) => c.designation === suggested?.designation,
+    );
+    setProposal(
+      matched ? { ...line(matched), quantite: suggested.quantite } : null,
     );
     setError("");
   }
@@ -182,14 +196,9 @@ export function PhotoConstat({ photo, job, data, save, openDoc, close }) {
               placeholder="Solin fissuré au pied de la cheminée"
             />
             <Voice
+              role="La phrase devient le constat ; si le catalogue y reconnaît un article, la ligne de devis est préparée."
               example="Solin fissuré sur trois mètres"
-              onApply={(v) => {
-                setPin({
-                  ...pin,
-                  note: [pin.note, v].filter(Boolean).join(" "),
-                });
-                setProposal(null);
-              }}
+              onApply={dicter}
             />
             {!proposal && (
               <div className="actions">

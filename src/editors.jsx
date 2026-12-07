@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Button, Field, Modal, Voice } from "./ui";
 import { clientBlank, parseClient, kinds, put } from "./model";
+import { resumeClient } from "./dictee";
 export function DetailsEditor({
   type,
   initial,
@@ -98,7 +99,9 @@ export function DetailsEditor({
           <>
             <Voice
               initialOpen={dictate}
+              role="Chaque information reconnue rejoint son champ : nom, téléphone, adresse, code postal, ville, SIRET."
               example="Nom Camille Rivière, adresse 12 rue du Parc, code postal 42600, ville Montbrison"
+              apercu={(v) => resumeClient(parseClient(v))}
               onApply={applyPerson}
             />
             {[

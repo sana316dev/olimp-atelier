@@ -9,6 +9,7 @@ import {
   totauxSurfaces,
 } from "./roof-measure";
 import { prixOuvrage, recapPrix } from "./prix";
+import { derniereVersion, vueImprimee } from "./verrou";
 import {
   barreEchelle,
   formatMetres,
@@ -512,7 +513,7 @@ export function proReportFile(report, example = false) {
   block("Nature des travaux", report.works);
   block("Accès et contraintes", report.access);
   if (report.warning && !attentionSurGarde) encadre("Points d’attention", report.warning);
-  const lignesVues = report.views.map((v, i) => {
+  const lignesVues = report.views.map(vueImprimee).map((v, i) => {
     const t = totauxSurfaces(v.marks, v.reference);
     return [
       String(i + 1),
@@ -533,7 +534,7 @@ export function proReportFile(report, example = false) {
   }
   // Tous les ouvrages du dossier, comptés ensemble : de quoi commander.
   const ouvrages = new Map();
-  for (const v of report.views) {
+  for (const v of report.views.map(vueImprimee)) {
     const echelle = metresPerPixel(v.reference);
     for (const m of v.marks) {
       const cle = m.label.trim().toLowerCase();
@@ -566,11 +567,17 @@ export function proReportFile(report, example = false) {
   }
 
   // ---------- Une section par vue ----------
-  for (const [i, v] of report.views.entries()) {
+  for (const [i, brute] of report.views.entries()) {
+    // Une vue validée part au client telle qu'elle a été validée : la dernière
+    // version figée, jamais les retouches en cours.
+    const v = vueImprimee(brute);
+    const figeage = derniereVersion(brute);
     next();
     surtitre("Vue " + (i + 1) + " sur " + report.views.length);
     grandTitre(v.building, 19);
     text(v.title, 12);
+    if (figeage)
+      text("Version validée le " + figeage.le.slice(0, 10).split("-").reverse().join("/"), 9, true);
     y += 1;
     if (v.image) {
       room(112);

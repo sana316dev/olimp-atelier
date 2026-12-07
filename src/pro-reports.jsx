@@ -2,8 +2,11 @@ import React, { useEffect, useState } from "react";
 import { ClipboardList, Eye, Plus } from "lucide-react";
 import { Button, Field, Files, Modal, Section } from "./ui";
 import { uid, today, dateFr, line, parseLines, put, quoteBlank } from "./model";
+import { deverrouillerVue, validerVue } from "./verrou";
+import { feuilleRouteFile } from "./feuille-route";
 import { legendePrise, alerteStockage, poidsPhotos } from "./photo-legende";
 import {
+  measureText,
   repriseQuantite,
   totauxSurfaces,
   reprendreReperes,
@@ -24,7 +27,7 @@ import {
   planImage,
   vueDecalee,
 } from "./plan-editor";
-import { avecParts, partsOuvrage } from "./prix";
+import { avecParts, partsOuvrage, prixOuvrage } from "./prix";
 import { proReportFile } from "./pro-report-file";
 import { PdfPreview } from "./pdf-preview";
 import { TEMPS, cardinal, lireMeteo, mesure } from "./weather";
@@ -632,9 +635,66 @@ function EditVisit({ initial, data, save, job, close }) {
           ))}
         </div>
         {draft.views.map((v, i) =>
-          i !== actif ? null : (
+          i !== actif ? null : v.validee ? (
+          <fieldset className="pro-view vue-figee" key={v.id}>
+            <legend>{v.nom || "Vue " + (i + 1)}</legend>
+            <p className="vue-figee-etat">
+              <b>Vue validée le {dateFr(v.validee.le.slice(0, 10))}</b>
+              {v.versions?.length > 1 && " · version " + v.versions.length}
+            </p>
+            {v.image && (
+              <img
+                className="vue-figee-plan"
+                src={v.image}
+                alt={"Plan de la " + (v.nom || "vue " + (i + 1))}
+              />
+            )}
+            {v.marks.length > 0 && (
+              <ul className="vue-figee-liste">
+                {v.marks.map((m) => {
+                  const prix = prixOuvrage(m, v.reference);
+                  return (
+                    <li key={m.id}>
+                      <b>{m.number}</b> {m.label} ·{" "}
+                      {measureText(m, v.reference)}
+                      {prix ? " · " + fr(prix.total) + " € HT" : ""}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {v.notes && <p className="vue-figee-notes">{v.notes}</p>}
+            <small>
+              Repères, mesures, prix et notes sont figés ; {v.photos.length}{" "}
+              photo{v.photos.length > 1 ? "s" : ""} reste
+              {v.photos.length > 1 ? "nt" : ""} liée
+              {v.photos.length > 1 ? "s" : ""}. C’est la dernière version
+              validée qui part au client.
+            </small>
+            <div className="actions">
+              <Button
+                type="button"
+                onClick={() => setView(v.id, (vue) => deverrouillerVue(vue))}
+              >
+                Corriger : nouvelle version
+              </Button>
+            </div>
+          </fieldset>
+        ) : (
           <fieldset className="pro-view" key={v.id}>
             <legend>{v.nom || "Vue " + (i + 1)}</legend>
+            <div className="vue-validation">
+              <Button
+                type="button"
+                onClick={() => setView(v.id, (vue) => validerVue(vue))}
+              >
+                Valider et verrouiller la vue
+              </Button>
+              <small>
+                Fige repères, mesures, prix et notes ; les photos restent liées.
+                Une correction créera une version datée.
+              </small>
+            </div>
             <Field
               label="Nom de la vue"
               placeholder={"Vue " + (i + 1)}
@@ -907,6 +967,17 @@ export function ProReports({ job, data, save, example }) {
               }
             >
               Aperçu du suivi
+            </Button>
+            <Button
+              icon={ClipboardList}
+              onClick={() =>
+                setPreview({
+                  name: "Feuille de route · " + r.site,
+                  make: () => feuilleRouteFile(r, example),
+                })
+              }
+            >
+              Feuille de route
             </Button>
           </div>
         </div>

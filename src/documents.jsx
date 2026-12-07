@@ -12,6 +12,7 @@ import {
   Check,
 } from "lucide-react";
 import { Field, Button, Voice, Modal } from "./ui";
+import { resumeLignes } from "./dictee";
 import {
   uid,
   line,
@@ -366,7 +367,9 @@ export function Documents({
               )}
               <Voice
                 initialOpen={dictate}
+                role="Chaque phrase devient une ligne chiffrée : le catalogue reconnaît l’article et la quantité."
                 example="Huit mètres de gouttière zinc et deux descentes"
+                apercu={(s) => resumeLignes(parseLines(s, data.catalog))}
                 onApply={(s) => add(parseLines(s, data.catalog))}
               />
             </div>
