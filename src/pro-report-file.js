@@ -8,6 +8,7 @@ import {
   shapeAmount,
   totauxSurfaces,
 } from "./roof-measure";
+import { prixOuvrage, recapPrix } from "./prix";
 import {
   barreEchelle,
   formatMetres,
@@ -42,6 +43,11 @@ const fr = (value) =>
   new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 })
     .format(value)
     .replace(/[\u202f\u00a0]/g, " ");
+
+// Les photos de chantier sont stockées en WebP quand le navigateur sait
+// l'encoder : jsPDF a besoin du format réel, pas de l'extension du fichier.
+const formatImage = (data) =>
+  /^data:image\/webp/i.test(String(data)) ? "WEBP" : "JPEG";
 
 // A4 site report, separate from the signed reception. Coordinates stay attached to their source view.
 export function proReportFile(report, example = false) {
@@ -140,7 +146,7 @@ export function proReportFile(report, example = false) {
       groupe.forEach((p, i) =>
         pdf.addImage(
           p.image,
-          "JPEG",
+          formatImage(p.image),
           17 + i * (largeur + espace),
           y,
           p.width * ratios[i],
@@ -229,7 +235,7 @@ export function proReportFile(report, example = false) {
     pdf.rect(left, top, w, h, null);
     pdf.clip();
     pdf.discardPath();
-    pdf.addImage(plan.image, "JPEG", left - c.x * scale, top - c.y * scale, plan.width * scale, plan.height * scale, undefined, "FAST");
+    pdf.addImage(plan.image, formatImage(plan.image), left - c.x * scale, top - c.y * scale, plan.width * scale, plan.height * scale, undefined, "FAST");
     for (const m of plan.marks) {
       const pts = m.points.map(pos);
       const ring = m.kind === "area" ? [...pts, pts[0]] : pts;
@@ -580,17 +586,94 @@ export function proReportFile(report, example = false) {
       y += 1;
       text("Ouvrages repérés", 12, true);
       const genre = { point: "Repère", line: "Longueur", area: "Surface" };
+      const prixVue = v.marks.map((m) => prixOuvrage(m, v.reference));
+      const avecPrix = prixVue.some(Boolean);
       tableau(
-        ["N°", "Ouvrage", "Type", "Mesure", "Photos"],
-        v.marks.map((m) => [
+        ["N°", "Ouvrage", "Type", "Mesure", ...(avecPrix ? ["Prix HT"] : []), "Photos"],
+        v.marks.map((m, i) => [
           String(m.number),
           m.label,
           genre[m.kind] || "-",
           measureText(m, v.reference),
+          ...(avecPrix
+            ? [
+                prixVue[i]
+                  ? fr(prixVue[i].total) + " €" +
+                    (prixVue[i].fourniture && prixVue[i].mainOeuvre
+                      ? "\nfourn. " + fr(prixVue[i].fourniture) + " € · m.-d’œ. " + fr(prixVue[i].mainOeuvre) + " €"
+                      : "")
+                  : "-",
+              ]
+            : []),
           String((v.photos || []).filter((x) => x.markId === m.id).length || "-"),
         ]),
-        { columnStyles: { 0: { cellWidth: 10, fontStyle: "bold", textColor: "#86401f" }, 4: { halign: "right", cellWidth: 14 } } },
+        {
+          columnStyles: {
+            0: { cellWidth: 10, fontStyle: "bold", textColor: "#86401f" },
+            ...(avecPrix ? { 4: { halign: "right" }, 5: { halign: "right", cellWidth: 14 } } : { 4: { halign: "right", cellWidth: 14 } }),
+          },
+        },
       );
+      // Récapitulatif par ouvrage : les repères qui portent le même libellé
+      // sont comptés ensemble, pour commander sans additionner à la main.
+      const echelle = metresPerPixel(v.reference);
+      const groupes = new Map();
+      for (const m of v.marks) {
+        const cle = m.label.trim().toLowerCase();
+        const g = groupes.get(cle) || {
+          label: m.label.trim(),
+          nombre: 0,
+          projetes: 0,
+          developpes: 0,
+          longueur: 0,
+        };
+        g.nombre += 1;
+        if (echelle && m.kind === "area") {
+          const aire = shapeAmount("area", m.points) * echelle ** 2;
+          g.projetes += aire;
+          g.developpes +=
+            aire * (penteValide(m.pente) ? penteFacteur(m.pente) : 1);
+        }
+        if (echelle && m.kind === "line")
+          g.longueur += shapeAmount("line", m.points) * echelle;
+        groupes.set(cle, g);
+      }
+      const groupesMultiples = [...groupes.values()].filter(
+        (g) => g.nombre > 1,
+      );
+      if (groupesMultiples.length) {
+        text("Récapitulatif par ouvrage", 11, true);
+        for (const g of groupesMultiples) {
+          let ligne = g.nombre + " × " + g.label;
+          if (g.projetes)
+            ligne +=
+              " · " + fr(g.projetes) + " m² projetés au total";
+          if (g.developpes && g.developpes !== g.projetes)
+            ligne +=
+              " · " + fr(g.developpes) + " m² développés au total";
+          if (g.longueur) ligne += " · " + fr(g.longueur) + " m au total";
+          text(ligne, 10);
+        }
+      }
+      const chiffre = recapPrix(v.marks, v.reference);
+      if (chiffre.chiffres) {
+        text("Récapitulatif chiffré", 11, true);
+        for (const g of chiffre.groupes.filter((x) => x.chiffres)) {
+          let ligne =
+            g.nombre + " × " + g.label + " · " + fr(g.total) + " € HT";
+          if (g.fourniture && g.mainOeuvre)
+            ligne +=
+              " (fourniture " +
+              fr(g.fourniture) +
+              " € · main-d’œuvre " +
+              fr(g.mainOeuvre) +
+              " €)";
+          else if (g.fourniture) ligne += " (fourniture)";
+          else if (g.mainOeuvre) ligne += " (main-d’œuvre)";
+          text(ligne, 10);
+        }
+        text("Total chiffré : " + fr(chiffre.total.total) + " € HT", 10, true);
+      }
       const totaux = totauxSurfaces(v.marks, v.reference);
       if (totaux) {
         const parts = [];
@@ -707,7 +790,7 @@ export function proReportFile(report, example = false) {
         duo.forEach((p, j) => {
           const r = Math.min(w / p.width, hMax / p.height),
             x = 17 + j * (w + 3);
-          pdf.addImage(p.image, "JPEG", x, y, p.width * r, p.height * r, undefined, "FAST");
+          pdf.addImage(p.image, formatImage(p.image), x, y, p.width * r, p.height * r, undefined, "FAST");
           pdf.setFont("helvetica", "normal");
           pdf.setFontSize(8);
           pdf.setTextColor("#4d4740");

@@ -32,6 +32,7 @@ import {
 import { PdfPreview } from "./pdf-preview";
 import { OnSiteSignature } from "./signature";
 import { QuoteLines } from "./quote-lines";
+import { PlanApercu } from "./plan-apercu";
 import { reminderTasks } from "./followup";
 import { MessageEditor } from "./followup-ui";
 
@@ -99,10 +100,18 @@ export function Documents({
   );
   const advance = related.find((x) => x.subtype === "acompte");
   const set = (k, v) => S({ ...d, [k]: v });
+  const [survol, setSurvol] = useState("");
   const change = (id, key, val) =>
     set(
       "lignes",
       d.lignes.map((l) => (l.id === id ? { ...l, [key]: val } : l)),
+    );
+  // Une ligne peut changer plusieurs champs à la fois : la répartition
+  // fourniture / main-d'œuvre réécrit le prix unitaire et l'achat ensemble.
+  const patchLine = (id, next) =>
+    set(
+      "lignes",
+      d.lignes.map((l) => (l.id === id ? next : l)),
     );
   const add = (ls) => set("lignes", [...d.lignes, ...ls]);
   // Lignes de vie et fenêtres de toit repérées sur les vues des dossiers pro
@@ -368,12 +377,20 @@ export function Documents({
           frozen={frozen}
           add={add}
           change={change}
+          patch={patchLine}
+          survol={survol}
+          onSurvol={setSurvol}
           remove={(id) =>
             set(
               "lignes",
               d.lignes.filter((l) => l.id !== id),
             )
           }
+        />
+        <PlanApercu
+          reports={(data.proReports || []).filter((r) => r.jobId === job.id)}
+          survol={survol}
+          onSurvol={setSurvol}
         />
         <div className="pair">
           <Field

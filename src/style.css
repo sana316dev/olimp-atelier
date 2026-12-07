@@ -2371,3 +2371,39 @@ dialog::backdrop {
 .eq-table .n { text-align:right; white-space:nowrap; }
 .eq-note { font-size:.78rem; color:#6b645b; margin:.6rem 0 0; line-height:1.5; }
 .sol-defile { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+
+/* Prix d'un ouvrage : fourniture et main-d'œuvre séparées, marge visible
+   seulement dans l'atelier — jamais sur un document remis au client. */
+.line-cols.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.prix-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 9rem)) minmax(9rem, 1fr); gap: 0 12px; align-items: end; }
+.prix-recap { margin: 0 0 .55rem; display: grid; gap: .1rem; text-align: right; justify-self: end; }
+.prix-recap b { font-size: .95rem; white-space: nowrap; }
+.prix-recap small { color: var(--muted); font-size: .75rem; white-space: nowrap; }
+.trade-marge { margin-left: auto; color: var(--muted); font-size: .74rem; letter-spacing: .02em; }
+.trade-marge + strong { margin-left: .5rem; }
+.ligne-parts { display: block; color: var(--muted); font-size: .74rem; }
+.trade-line.survol { background: #fdf3ea; box-shadow: inset 3px 0 0 #8e431d; }
+.quote-marge { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; margin: .2rem 0 0; padding: .55rem .75rem; border: 1px solid var(--border); border-radius: .6rem; background: #fff9; font-size: .82rem; color: var(--muted); }
+.quote-marge b { color: var(--text); font-variant-numeric: tabular-nums; }
+.plan-apercu { border: 1px solid var(--border); border-radius: .8rem; padding: .8rem .9rem; background: #fff9; }
+.plan-apercu h3 { margin: 0 0 .2rem; font-size: .95rem; }
+.plan-apercu p { margin: 0 0 .6rem; font-size: .82rem; color: var(--muted); }
+.plan-apercu-vues { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .6rem; }
+.plan-apercu figure { margin: 0; }
+.plan-apercu figcaption { font-size: .76rem; color: var(--muted); margin-bottom: .2rem; }
+.plan-apercu svg { width: 100%; height: auto; display: block; border-radius: .5rem; background: #282425; }
+.plan-apercu .repere:focus-visible { outline: 3px solid #93401a; outline-offset: 2px; }
+.plan-prix { display: inline-block; margin-inline: .35rem; }
+.plan-prix summary { font-size: .78rem; color: #4d4740; }
+.plan-prix-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0 .6rem; margin-block: .4rem; }
+.plan-prix-marge { display: block; color: #4d4740; }
+.plan-prix-total { font-variant-numeric: tabular-nums; color: #276142; }
+.plan-recap { border: 1px solid var(--border); border-radius: .7rem; padding: .6rem .8rem; background: #fff9; }
+.plan-recap h3 { margin: 0 0 .3rem; font-size: .9rem; }
+.plan-recap ul { list-style: none; padding: 0; margin: 0 0 .35rem; display: grid; gap: .2rem; font-size: .84rem; }
+.plan-recap li small { color: var(--muted); }
+.plan-recap p { margin: 0; font-size: .86rem; }
+@media (max-width: 640px) {
+  .prix-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .prix-recap { grid-column: 1 / -1; text-align: left; }
+}

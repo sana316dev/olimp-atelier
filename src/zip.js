@@ -126,10 +126,25 @@ export function octetsDataUrl(dataUrl) {
   return octets;
 }
 
-/** Data URL JPEG à partir d'octets (par blocs pour ne pas saturer la pile). */
-export function dataUrlJpeg(octets) {
+/** Data URL image à partir d'octets (par blocs pour ne pas saturer la pile). */
+export function dataUrlImage(octets, mime = "image/jpeg") {
   let binaire = "";
   for (let i = 0; i < octets.length; i += 8192)
     binaire += String.fromCharCode(...octets.subarray(i, i + 8192));
-  return "data:image/jpeg;base64," + btoa(binaire);
+  return "data:" + mime + ";base64," + btoa(binaire);
+}
+
+/** Ancien nom conservé pour les appels qui lisent des JPEG. */
+export function dataUrlJpeg(octets) {
+  return dataUrlImage(octets, "image/jpeg");
+}
+
+/** Extension de fichier d'une data URL image : le WebP se nomme .webp. */
+export function extensionImage(dataUrl) {
+  return /^data:image\/webp/i.test(String(dataUrl)) ? "webp" : "jpg";
+}
+
+/** Type MIME à redonner à une image réimportée, d'après son nom de fichier. */
+export function mimeImage(nom) {
+  return /\.webp$/i.test(String(nom)) ? "image/webp" : "image/jpeg";
 }

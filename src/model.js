@@ -127,14 +127,24 @@ export function completerCatalogue(data) {
   return data;
 }
 export function line(item = {}) {
+  const type = item.type || "main_oeuvre",
+    prix = item.prixUnitaireHT ?? "";
+  // Le prix se saisit en deux parts : ce qui est fourni et ce qui est posé.
+  // Une ligne de matériau partie du catalogue arrive avec sa part fourniture,
+  // une ligne de pose avec sa part main-d'œuvre ; l'utilisateur répartit
+  // ensuite librement quand une prestation mélange les deux.
   return {
     id: uid(),
-    type: item.type || "main_oeuvre",
+    type,
     designation: item.designation || "",
     reference: item.reference || "",
     unite: item.unite || "forfait",
     quantite: 1,
-    prixUnitaireHT: item.prixUnitaireHT ?? "",
+    prixUnitaireHT: prix,
+    fournitureHT: type === "materiel" ? prix : "",
+    mainOeuvreHT: type === "materiel" ? "" : prix,
+    achatHT: item.prixAchatHT ?? "",
+    fournitureClient: false,
     remisePourcent: 0,
   };
 }
@@ -309,6 +319,9 @@ export function demo() {
         unite: "u",
         quantite: 6,
         prixUnitaireHT: 22,
+        fournitureHT: 22,
+        mainOeuvreHT: 0,
+        achatHT: 12,
       },
       { ...line(data.catalog[14]), quantite: 1, prixUnitaireHT: 60 },
     ],
@@ -428,6 +441,7 @@ export function demo() {
             kind: "point",
             label: "Caniveau à curer",
             points: [{ x: 420, y: 470 }],
+            prix: { fournitureHT: 0, mainOeuvreHT: 45, achatHT: 0 },
           },
           {
             id: uid(),
@@ -435,6 +449,7 @@ export function demo() {
             kind: "point",
             label: "Descente à reprendre",
             points: [{ x: 980, y: 300 }],
+            prix: { fournitureHT: 60, mainOeuvreHT: 40, achatHT: 38 },
           },
         ],
         photos: [
@@ -463,6 +478,7 @@ export function demo() {
             kind: "point",
             label: "Plaque translucide",
             points: [{ x: 660, y: 250 }],
+            prix: { fournitureHT: 120, mainOeuvreHT: 80, achatHT: 95 },
           },
         ],
         photos: [],
@@ -606,11 +622,68 @@ export function demo() {
     views: [],
     saved: true,
   };
+  /* Un brouillon sur le dépôt du Pontet : chacune de ses lignes pointe le
+     repère du plan dont elle vient, pour que le survol du devis allume le pan
+     correspondant (et inversement). */
+  const proQuote = {
+    ...quoteBlank(proJob),
+    numero: "D-" + todayISO().slice(0, 4) + "-0051",
+    tax: "10",
+    statut: "brouillon",
+    conditions: "Règlement à réception.",
+    lignes: [
+      {
+        ...line(),
+        designation: "Curage des caniveaux",
+        unite: "ml",
+        quantite: 12,
+        prixUnitaireHT: 45,
+        fournitureHT: 0,
+        mainOeuvreHT: 45,
+        achatHT: 0,
+        origine: {
+          reportId: proReport.id,
+          vueId: proReport.views[0].id,
+          markId: proReport.views[0].marks[0].id,
+        },
+      },
+      {
+        ...line(),
+        designation: "Reprise de la descente EP",
+        unite: "u",
+        quantite: 1,
+        prixUnitaireHT: 100,
+        fournitureHT: 60,
+        mainOeuvreHT: 40,
+        achatHT: 38,
+        origine: {
+          reportId: proReport.id,
+          vueId: proReport.views[0].id,
+          markId: proReport.views[0].marks[1].id,
+        },
+      },
+      {
+        ...line({ type: "materiel" }),
+        designation: "Plaque translucide",
+        unite: "u",
+        quantite: 2,
+        prixUnitaireHT: 200,
+        fournitureHT: 120,
+        mainOeuvreHT: 80,
+        achatHT: 95,
+        origine: {
+          reportId: proReport.id,
+          vueId: proReport.views[1].id,
+          markId: proReport.views[1].marks[0].id,
+        },
+      },
+    ],
+  };
   Object.assign(data, {
     clients: [c, proClient, agriClient],
     jobs: [j, second, proJob, agriJob],
     proReports: [proReport, agriReport],
-    docs: [q, sent, billed],
+    docs: [q, sent, billed, proQuote],
     photos: r.zones[0].photos.map((p) => ({
       ...p,
       jobId: j.id,

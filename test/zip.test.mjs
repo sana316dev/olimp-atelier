@@ -7,7 +7,16 @@ const code = await build({
   write: false,
   format: "esm",
 });
-const { zipStore, unzipStore, crc32, octetsDataUrl, dataUrlJpeg } = await import(
+const {
+  zipStore,
+  unzipStore,
+  crc32,
+  octetsDataUrl,
+  dataUrlJpeg,
+  dataUrlImage,
+  extensionImage,
+  mimeImage,
+} = await import(
   "data:text/javascript;base64," +
     Buffer.from(code.outputFiles[0].contents).toString("base64")
 );
@@ -40,4 +49,14 @@ test("Une data URL fait l'aller-retour avec ses octets", () => {
 
 test("Un fichier qui n'est pas un ZIP est refusé", () => {
   assert.throws(() => unzipStore(octets("pas une archive")), /ZIP/);
+});
+
+test("Les photos WebP gardent leur type dans l'archive", () => {
+  assert.equal(extensionImage("data:image/webp;base64,UklGRg=="), "webp");
+  assert.equal(extensionImage("data:image/jpeg;base64,/9j/"), "jpg");
+  assert.equal(mimeImage("photos/02-abc.webp"), "image/webp");
+  assert.equal(mimeImage("photos/02-abc.jpg"), "image/jpeg");
+  const url = dataUrlImage(new Uint8Array([85, 75, 76]), "image/webp");
+  assert.ok(url.startsWith("data:image/webp;base64,"));
+  assert.ok(dataUrlJpeg(new Uint8Array([1, 2])).startsWith("data:image/jpeg;base64,"));
 });

@@ -1,0 +1,194 @@
+// Un prix de couverture se lit en deux parts : ce qui est fourni (tuiles,
+// zinc, fixations) et ce qui est posé (le travail d'Olimpio). Séparer les deux
+// permet de chiffrer juste quand le client fournit le matériel, et de suivre la
+// marge réelle sur la fourniture — la main-d'œuvre, elle, est son salaire.
+import { repriseQuantite } from "./roof-measure";
+import { totalLigneHT } from "./voltis/types";
+
+const arrondi = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
+const nombre = (v) => {
+  if (v === "" || v === null || v === undefined) return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+/**
+ * Parts d'une ligne, en euros HT par unité.
+ * Une ligne ancienne (ou venue du catalogue) n'a pas encore de parts : son
+ * type décide alors — un matériau est de la fourniture, le reste est du temps.
+ */
+export function partsLigne(ligne) {
+  const prix = nombre(ligne.prixUnitaireHT) ?? 0;
+  if (ligne.fournitureClient)
+    return { fourniture: 0, mainOeuvre: prix, achat: 0, client: true };
+  const fourniture = nombre(ligne.fournitureHT);
+  const mainOeuvre = nombre(ligne.mainOeuvreHT);
+  if (fourniture !== null || mainOeuvre !== null)
+    return {
+      fourniture: fourniture ?? 0,
+      mainOeuvre: mainOeuvre ?? 0,
+      achat: nombre(ligne.achatHT) ?? 0,
+      client: false,
+    };
+  const deduite = ligne.type === "materiel" ? prix : 0;
+  return {
+    fourniture: deduite,
+    mainOeuvre: arrondi(prix - deduite),
+    achat: nombre(ligne.achatHT) ?? 0,
+    client: false,
+  };
+}
+
+/**
+ * Ligne réécrite depuis ses deux parts. Le prix unitaire reste la somme des
+ * deux, pour que les totaux, le PDF et l'export électronique ne changent pas.
+ * Deux champs vidés valent « prix à renseigner » : la validation le signale.
+ */
+export function avecParts(ligne, parts) {
+  const client = Boolean(parts.fournitureClient ?? parts.client);
+  const vide = parts.fournitureHT === "" && parts.mainOeuvreHT === "";
+  // La fourniture et son achat restent mémorisés quand le client fournit : on
+  // les décoche d'un coup et elles reviennent telles quelles. Elles ne sont
+  // simplement plus facturées, ni comptées comme un achat de l'atelier.
+  const fourniture = nombre(parts.fournitureHT) ?? 0;
+  const mainOeuvre = nombre(parts.mainOeuvreHT) ?? 0;
+  const achat = nombre(parts.achatHT) ?? 0;
+  // Une ligne dont le client fournit le matériel ne se facture plus que par la
+  // main-d'œuvre : sans prix de pose, elle reste « à renseigner » au lieu de
+  // tomber silencieusement à 0 €.
+  const poseManquante = client && parts.mainOeuvreHT === "";
+  return {
+    ...ligne,
+    fournitureHT: fourniture,
+    mainOeuvreHT: poseManquante ? "" : mainOeuvre,
+    achatHT: achat,
+    fournitureClient: client,
+    prixUnitaireHT:
+      (vide && !client) || poseManquante
+        ? ""
+        : arrondi(client ? mainOeuvre : fourniture + mainOeuvre),
+  };
+}
+
+/** Marge d'une ligne : le prix vendu moins l'achat de la fourniture. */
+export function margeLigne(ligne) {
+  const { achat } = partsLigne(ligne);
+  const vente = totalLigneHT(ligne);
+  const quantite = Number(ligne.quantite) || 0;
+  const cout = arrondi(achat * quantite);
+  const marge = arrondi(vente - cout);
+  return { vente, cout, marge, taux: vente > 0 ? marge / vente : null };
+}
+
+/** Totaux d'un document : ventes, achats de fourniture et marge. */
+export function totauxPrix(lignes = []) {
+  const total = { vente: 0, cout: 0, marge: 0 };
+  for (const ligne of lignes) {
+    const m = margeLigne(ligne);
+    total.vente = arrondi(total.vente + m.vente);
+    total.cout = arrondi(total.cout + m.cout);
+    total.marge = arrondi(total.marge + m.marge);
+  }
+  total.taux = total.vente > 0 ? total.marge / total.vente : null;
+  return total;
+}
+
+/** Clé de regroupement d'un récapitulatif : même libellé, même ouvrage. */
+export function cleOuvrage(label) {
+  return String(label || "")
+    .trim()
+    .toLowerCase();
+}
+
+/** Parts d'un ouvrage repéré sur un plan, en euros HT par unité. */
+export function partsOuvrage(prix = {}) {
+  const fourniture = nombre(prix.fournitureHT) ?? 0;
+  const mainOeuvre = nombre(prix.mainOeuvreHT) ?? 0;
+  const achat = nombre(prix.achatHT) ?? 0;
+  const client = Boolean(prix.fournitureClient);
+  return client
+    ? { fourniture: 0, mainOeuvre, achat: 0, client }
+    : { fourniture, mainOeuvre, achat, client };
+}
+
+function prixRenseigne(prix = {}) {
+  return ["fournitureHT", "mainOeuvreHT", "achatHT"].some(
+    (k) => nombre(prix[k]) !== null && prix[k] !== "",
+  );
+}
+
+/**
+ * Prix d'un ouvrage repéré : la quantité mesurée multiplie les deux parts.
+ * Rend null quand l'ouvrage n'a pas de prix ou pas de mesure exploitable.
+ */
+export function prixOuvrage(mark, reference) {
+  if (!mark || !prixRenseigne(mark.prix)) return null;
+  const quantite = repriseQuantite(mark, reference);
+  if (!quantite) return null;
+  const parts = partsOuvrage(mark.prix);
+  const fourniture = arrondi(parts.fourniture * quantite.quantite);
+  const mainOeuvre = arrondi(parts.mainOeuvre * quantite.quantite);
+  const achat = arrondi(parts.achat * quantite.quantite);
+  const total = arrondi(fourniture + mainOeuvre);
+  return {
+    unite: quantite.unite,
+    quantite: quantite.quantite,
+    fourniture,
+    mainOeuvre,
+    achat,
+    total,
+    marge: arrondi(total - achat),
+    taux: total > 0 ? (total - achat) / total : null,
+  };
+}
+
+/**
+ * Récapitulatif chiffré du plan : un ouvrage par libellé, avec les repères qui
+ * partagent ce libellé comptés ensemble.
+ */
+export function recapPrix(marks, reference) {
+  const groupes = new Map();
+  const total = { fourniture: 0, mainOeuvre: 0, achat: 0, total: 0, marge: 0 };
+  let chiffres = 0;
+  for (const mark of marks || []) {
+    const cle = cleOuvrage(mark.label);
+    const groupe = groupes.get(cle) || {
+      label: String(mark.label || "").trim(),
+      nombre: 0,
+      fourniture: 0,
+      mainOeuvre: 0,
+      achat: 0,
+      total: 0,
+      marge: 0,
+      chiffres: 0,
+      unites: new Set(),
+    };
+    groupe.nombre += 1;
+    const prix = prixOuvrage(mark, reference);
+    if (prix) {
+      groupe.fourniture = arrondi(groupe.fourniture + prix.fourniture);
+      groupe.mainOeuvre = arrondi(groupe.mainOeuvre + prix.mainOeuvre);
+      groupe.achat = arrondi(groupe.achat + prix.achat);
+      groupe.total = arrondi(groupe.total + prix.total);
+      groupe.marge = arrondi(groupe.marge + prix.marge);
+      groupe.chiffres += 1;
+      groupe.unites.add(prix.unite);
+      chiffres += 1;
+      total.fourniture = arrondi(total.fourniture + prix.fourniture);
+      total.mainOeuvre = arrondi(total.mainOeuvre + prix.mainOeuvre);
+      total.achat = arrondi(total.achat + prix.achat);
+      total.total = arrondi(total.total + prix.total);
+      total.marge = arrondi(total.marge + prix.marge);
+    }
+    groupes.set(cle, groupe);
+  }
+  total.taux = total.total > 0 ? total.marge / total.total : null;
+  return {
+    groupes: [...groupes.values()].map((g) => ({
+      ...g,
+      unites: [...g.unites],
+    })),
+    total,
+    chiffres,
+  };
+}

@@ -11,7 +11,8 @@ import {
   horsCadre,
   shapeAmount,
 } from "./roof-measure";
-import { uid } from "./model";
+import { euro, uid } from "./model";
+import { prixOuvrage, recapPrix } from "./prix";
 import { geocoder } from "./geo";
 import {
   COULEURS_EQUIPEMENT,
@@ -25,13 +26,73 @@ import {
 import { FENETRE_DEFAUT, LIGNE_DEFAUT, NATURES, SORTIE_DEFAUT } from "./equipements";
 import { orthophoto } from "./orthophoto";
 
-const ANGLES = [
+export const ANGLES = [
   { nom: "Vue initiale", dx: 0, dy: 0 },
   { nom: "Nord", dx: 0, dy: 40 },
   { nom: "Est", dx: 40, dy: 0 },
   { nom: "Sud", dx: 0, dy: -40 },
 ];
+
+/**
+ * Même toiture vue depuis un autre angle : l'orthophoto est rechargée autour
+ * d'un point décalé (dx vers l'est, dy vers le nord, en mètres) et les repères
+ * suivent la toiture. Sert au bouton d'angle comme à la création des trois
+ * vues d'un coup.
+ */
+export async function vueDecalee(plan, dx, dy, adresse = "") {
+  if (!plan.centre) throw Error("Charge d’abord une orthophoto IGN.");
+  const lat = plan.centre.lat + dy / 111320,
+    lon =
+      plan.centre.lon +
+      dx / (111320 * Math.cos((plan.centre.lat * Math.PI) / 180)),
+    photo = await orthophoto({ lon, lat }),
+    metres = photo.width * photo.metresParPixel;
+  const mpp =
+    plan.reference?.metres && plan.width
+      ? plan.reference.metres / plan.width
+      : photo.metresParPixel;
+  return {
+    ...plan,
+    image: photo.image,
+    width: photo.width,
+    height: photo.height,
+    centre: { lon, lat },
+    source:
+      photo.attribution +
+      " · " +
+      (plan.adresse || adresse) +
+      " · " +
+      metres.toFixed(0) +
+      " m de large",
+    reference: {
+      points: [
+        { x: 0, y: Math.round(photo.height / 2) },
+        { x: photo.width, y: Math.round(photo.height / 2) },
+      ],
+      metres: Number(metres.toFixed(1)),
+    },
+    echelleAuto: true,
+    decalage: {
+      dx: (plan.decalage?.dx || 0) + dx,
+      dy: (plan.decalage?.dy || 0) + dy,
+    },
+    marks: decalerReperes(plan.marks, dx, dy, mpp),
+  };
+}
 import { ZOOM_MAX, deplacerVue, fenetre, pointImage, zoomerVue } from "./plan-zoom";
+
+/**
+ * Encode un canvas en WebP : à qualité comparable, une photo de toiture pèse
+ * deux à trois fois moins qu'en JPEG, ce qui rend du quota sur l'appareil et
+ * allège l'archive de suivi. Un navigateur sans encodage WebP retombe sur le
+ * JPEG plutôt que de produire une image cassée.
+ */
+export function encoderImage(canvas, qualite = 0.82) {
+  const webp = canvas.toDataURL("image/webp", qualite);
+  return webp.startsWith("data:image/webp")
+    ? webp
+    : canvas.toDataURL("image/jpeg", Math.min(0.9, qualite + 0.04));
+}
 
 // Les plans gardent 1800 px pour rester lisibles à l'étalonnage ; les photos
 // jointes sont réduites à 1280 px, assez pour un PDF et bien plus légères.
@@ -54,7 +115,7 @@ export async function planImage(file, max = 1800) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   return {
-    image: canvas.toDataURL("image/jpeg", 0.86),
+    image: encoderImage(canvas, 0.86),
     width: canvas.width,
     height: canvas.height,
   };
@@ -387,44 +448,7 @@ export function PlanEditor({ plan, onChange, adresse }) {
     setOrtho(true);
     setError("");
     try {
-      const lat = plan.centre.lat + dy / 111320,
-        lon =
-          plan.centre.lon +
-          dx / (111320 * Math.cos((plan.centre.lat * Math.PI) / 180)),
-        photo = await orthophoto({ lon, lat }),
-        metres = photo.width * photo.metresParPixel;
-      const mpp =
-        plan.reference?.metres && plan.width
-          ? plan.reference.metres / plan.width
-          : photo.metresParPixel;
-      const marks = decalerReperes(plan.marks, dx, dy, mpp);
-      onChange({
-        ...plan,
-        image: photo.image,
-        width: photo.width,
-        height: photo.height,
-        centre: { lon, lat },
-        source:
-          photo.attribution +
-          " · " +
-          (plan.adresse || address.trim()) +
-          " · " +
-          metres.toFixed(0) +
-          " m de large",
-        reference: {
-          points: [
-            { x: 0, y: Math.round(photo.height / 2) },
-            { x: photo.width, y: Math.round(photo.height / 2) },
-          ],
-          metres: Number(metres.toFixed(1)),
-        },
-        echelleAuto: true,
-        decalage: {
-          dx: (plan.decalage?.dx || 0) + dx,
-          dy: (plan.decalage?.dy || 0) + dy,
-        },
-        marks,
-      });
+      onChange(await vueDecalee(plan, dx, dy, plan.adresse || address.trim()));
       setView({ x: 0, y: 0, z: 1 });
       viderTrace();
     } catch (e) {
@@ -449,6 +473,17 @@ export function PlanEditor({ plan, onChange, adresse }) {
   // dans l'image quand on zoome, au lieu de masquer la toiture.
   const radius = Math.max(plan.width || 0, plan.height || 0) / 55 / Math.pow(f.z, 0.85);
   const coords = (pts) => pts.map((p) => `${p.x},${p.y}`).join(" ");
+  // Prix portés par un repère : fourniture, main-d'œuvre et achat. Ils
+  // remontent au récapitulatif du plan et au devis.
+  function setPrix(m, patch) {
+    change(
+      "marks",
+      plan.marks.map((x) =>
+        x.id === m.id ? { ...x, prix: { ...(x.prix || {}), ...patch } } : x,
+      ),
+    );
+  }
+  const recap = recapPrix(plan.marks, plan.reference);
   const orthoBox = (
     <div className="ortho-box">
       <Field
@@ -983,7 +1018,9 @@ export function PlanEditor({ plan, onChange, adresse }) {
             </Button>
           )}
           <ol className="plan-legend">
-            {plan.marks.map((m) => (
+            {plan.marks.map((m) => {
+              const prix = prixOuvrage(m, plan.reference);
+              return (
               <li key={m.id}>
                 <b>
                   {m.number} · {m.label}
@@ -992,6 +1029,9 @@ export function PlanEditor({ plan, onChange, adresse }) {
                   <em className="plan-hors">hors cadre, conservé</em>
                 )}{" "}
                 {measureKinds[m.kind]} · {measureText(m, plan.reference)}{" "}
+                {prix && (
+                  <b className="plan-prix-total">{euro(prix.total)} HT</b>
+                )}{" "}
                 {m.kind === "area" && (
                   <label className="plan-slope">
                     Pente
@@ -1035,6 +1075,61 @@ export function PlanEditor({ plan, onChange, adresse }) {
                     }
                   />
                 )}
+                <details className="plan-prix">
+                  <summary>Prix</summary>
+                  <div className="plan-prix-grid">
+                    <Field
+                      label="Fourniture (€/u)"
+                      type="number"
+                      min="0"
+                      step="any"
+                      disabled={Boolean(m.prix?.fournitureClient)}
+                      value={
+                        m.prix?.fournitureClient ? 0 : m.prix?.fournitureHT ?? ""
+                      }
+                      onChange={(v) => setPrix(m, { fournitureHT: v })}
+                    />
+                    <Field
+                      label="Main-d’œuvre (€/u)"
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={m.prix?.mainOeuvreHT ?? ""}
+                      onChange={(v) => setPrix(m, { mainOeuvreHT: v })}
+                    />
+                    <Field
+                      label="Achat fourniture (€/u)"
+                      type="number"
+                      min="0"
+                      step="any"
+                      disabled={Boolean(m.prix?.fournitureClient)}
+                      value={m.prix?.fournitureClient ? 0 : m.prix?.achatHT ?? ""}
+                      onChange={(v) => setPrix(m, { achatHT: v })}
+                    />
+                  </div>
+                  <label className="case">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(m.prix?.fournitureClient)}
+                      onChange={(e) =>
+                        setPrix(m, { fournitureClient: e.target.checked })
+                      }
+                    />{" "}
+                    Fourniture fournie par le client
+                  </label>
+                  {prix ? (
+                    <small className="plan-prix-marge">
+                      {prix.quantite} {prix.unite} · fourniture{" "}
+                      {euro(prix.fourniture)} · main-d’œuvre{" "}
+                      {euro(prix.mainOeuvre)} · marge après achats {euro(prix.marge)}
+                    </small>
+                  ) : (
+                    <small>
+                      Renseigne une part fourniture ou main-d’œuvre pour
+                      chiffrer l’ouvrage dans le récapitulatif.
+                    </small>
+                  )}
+                </details>{" "}
                 <button
                   type="button"
                   aria-label={"Retirer " + m.label}
@@ -1048,8 +1143,39 @@ export function PlanEditor({ plan, onChange, adresse }) {
                   Retirer
                 </button>
               </li>
-            ))}
+              );
+            })}
           </ol>
+          {recap.chiffres > 0 && (
+            <section className="plan-recap" aria-label="Récapitulatif chiffré">
+              <h3>Récapitulatif chiffré du plan</h3>
+              <ul>
+                {recap.groupes
+                  .filter((g) => g.chiffres)
+                  .map((g) => (
+                    <li key={g.label}>
+                      <b>
+                        {g.nombre} × {g.label}
+                      </b>{" "}
+                      <span>{euro(g.total)} HT</span>{" "}
+                      <small>
+                        fourniture {euro(g.fourniture)} · main-d’œuvre{" "}
+                        {euro(g.mainOeuvre)}
+                        {g.achat ? " · marge après achats " + euro(g.marge) : ""}
+                      </small>
+                    </li>
+                  ))}
+              </ul>
+              <p>
+                Total : <b>{euro(recap.total.total)} HT</b> · fourniture{" "}
+                {euro(recap.total.fourniture)} · main-d’œuvre{" "}
+                {euro(recap.total.mainOeuvre)}
+                {recap.total.achat
+                  ? " · marge après achats " + euro(recap.total.marge)
+                  : ""}
+              </p>
+            </section>
+          )}
         </>
       )}
       {plan.image && <PanneauEquipements plan={plan} />}

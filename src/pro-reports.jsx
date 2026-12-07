@@ -9,8 +9,22 @@ import {
   reprendreReperes,
 } from "./roof-measure";
 import { download } from "./vault";
-import { zipStore, unzipStore, octetsDataUrl, dataUrlJpeg } from "./zip";
-import { PlanEditor, planImage } from "./plan-editor";
+import {
+  zipStore,
+  unzipStore,
+  octetsDataUrl,
+  dataUrlImage,
+  extensionImage,
+  mimeImage,
+} from "./zip";
+import {
+  ANGLES,
+  PlanEditor,
+  encoderImage,
+  planImage,
+  vueDecalee,
+} from "./plan-editor";
+import { avecParts, partsOuvrage } from "./prix";
 import { proReportFile } from "./pro-report-file";
 import { PdfPreview } from "./pdf-preview";
 import { TEMPS, cardinal, lireMeteo, mesure } from "./weather";
@@ -34,7 +48,7 @@ async function reduirePhoto(photo, max) {
   canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
   return {
     ...photo,
-    image: canvas.toDataURL("image/jpeg", 0.8),
+    image: encoderImage(canvas, 0.8),
     width: canvas.width,
     height: canvas.height,
   };
@@ -111,9 +125,9 @@ function EditVisit({ initial, data, save, job, close }) {
   // même stockage que celles de la galerie, quel que soit le format du téléphone.
   // Le catalogue fournit la désignation, l'unité et le prix quand il connaît
   // l'ouvrage ; sinon la ligne garde le libellé du repère, prix à saisir.
-  function ligneReprise(designation, unite, quantite) {
+  function ligneReprise(designation, unite, quantite, origine, ouvrage) {
     const [propose] = parseLines(designation, data.catalog || []);
-    return {
+    const ligne = {
       ...line(propose),
       designation: propose?.designation || designation,
       unite,
@@ -122,7 +136,21 @@ function EditVisit({ initial, data, save, job, close }) {
       // reprise déjà chiffrée arrive chiffrée la fois suivante.
       prixUnitaireHT:
         propose?.prixUnitaireHT || data.prix?.[designation] || "",
+      // L'origine relie la ligne au pan et au repère du plan : le devis peut
+      // alors allumer l'ouvrage correspondant au survol.
+      ...(origine ? { origine } : {}),
     };
+    // Le prix déjà saisi sur le repère l'emporte : fourniture, main-d'œuvre et
+    // achat suivent au devis sans ressaisie.
+    const parts = ouvrage?.prix ? partsOuvrage(ouvrage.prix) : null;
+    if (parts && (parts.fourniture > 0 || parts.mainOeuvre > 0))
+      return avecParts(ligne, {
+        fournitureHT: parts.fourniture,
+        mainOeuvreHT: parts.mainOeuvre,
+        achatHT: parts.achat,
+        fournitureClient: parts.client,
+      });
+    return ligne;
   }
   // Mémoire de prix : le tarif retenu pour un libellé est conservé au dossier.
   const memoirePrix = (ligne) =>
@@ -154,6 +182,8 @@ function EditVisit({ initial, data, save, job, close }) {
         marque.label,
         quantite.unite,
         quantite.quantite,
+        { reportId: draft.id, vueId: v.id, markId: marque.id },
+        marque,
       );
       const doc = brouillon
         ? { ...brouillon, lignes: [...brouillon.lignes, ligne] }
@@ -222,6 +252,48 @@ function EditVisit({ initial, data, save, job, close }) {
       setBusy(false);
     }
   }
+  // Trois angles d'un coup : la vue courante reste la vue initiale, et Nord,
+  // Est et Sud arrivent en onglets, chacun avec son orthophoto et les repères
+  // reportés. Une seule manipulation au lieu de trois cadrages à la main.
+  async function creerAngles(v) {
+    if (!v.centre)
+      return setError(
+        "Charge d’abord l’orthophoto du site : les angles se déduisent de son point central.",
+      );
+    setBusy(true);
+    setError("");
+    setDevisMsg("Création des vues Nord, Est et Sud…");
+    try {
+      const faites = [];
+      for (const angle of ANGLES.filter((a) => a.dx || a.dy)) {
+        const vue = await vueDecalee(v, angle.dx, angle.dy, draft.address);
+        faites.push({
+          ...vue,
+          id: uid(),
+          nom: angle.nom,
+          title: v.title ? v.title + " · " + angle.nom : angle.nom,
+          notes: "",
+          photos: [],
+        });
+      }
+      update("views", [...draft.views, ...faites]);
+      setVueActive(draft.views.length);
+      setDevisMsg(
+        "Trois vues créées : " +
+          faites.map((f) => f.nom).join(", ") +
+          ". Les repères ont suivi la toiture.",
+      );
+    } catch (e) {
+      setError(
+        e.message === "Tuile IGN indisponible"
+          ? "Orthophoto IGN indisponible : réessaie dans un instant."
+          : e.message,
+      );
+      setDevisMsg("");
+    } finally {
+      setBusy(false);
+    }
+  }
   // Ré-encode les photos existantes à 960 px pour rendre du quota.
   async function compacter(v) {
     if (!v.photos?.length) return;
@@ -258,7 +330,12 @@ function EditVisit({ initial, data, save, job, close }) {
         photos = [];
       for (const [i, p] of (v.photos || []).entries()) {
         const nom =
-          "photos/" + String(i + 1).padStart(2, "0") + "-" + p.id + ".jpg";
+          "photos/" +
+          String(i + 1).padStart(2, "0") +
+          "-" +
+          p.id +
+          "." +
+          extensionImage(p.image);
         fichiers.push({ nom, octets: octetsDataUrl(p.image) });
         photos.push({ ...p, image: nom });
       }
@@ -305,7 +382,10 @@ function EditVisit({ initial, data, save, job, close }) {
         throw Error("suivi.json lisible, mais sans visite à restaurer.");
       if (!Array.isArray(visite.marks) || !Array.isArray(visite.photos || []))
         throw Error("suivi.json ne décrit pas un suivi de chantier.");
-      const lire = (nom) => (nom && entrees[nom] ? dataUrlJpeg(entrees[nom]) : "");
+      const lire = (nom) =>
+        nom && entrees[nom]
+          ? dataUrlImage(entrees[nom], mimeImage(nom))
+          : "";
       const photos = (visite.photos || [])
         .map((p) => ({ ...p, image: lire(p.image) }))
         .filter((p) => p.image);
@@ -585,6 +665,21 @@ function EditVisit({ initial, data, save, job, close }) {
               >
                 Reprendre les repères de la vue {i}
               </Button>
+            )}
+            {v.centre && (
+              <>
+                <Button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => creerAngles(v)}
+                >
+                  Créer Nord, Est et Sud d’un coup
+                </Button>
+                <small>
+                  Trois vues s’ajoutent en onglets, cadrées à 40 m autour du
+                  site, avec les repères déjà posés.
+                </small>
+              </>
             )}
             {v.photos.map((p) => (
               <div key={p.id} className="pro-photo">
