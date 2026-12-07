@@ -69,7 +69,10 @@ export function QuoteLines({
         const items = lines.filter((l) => l.type === type);
         if (frozen && !items.length) return null;
         const vente = items.reduce((s, l) => s + totalLigneHT(l), 0);
-        const marge = items.reduce((s, l) => s + margeLigne(l).marge, 0);
+        const marges = items.map(margeLigne),
+          marge = marges.reduce((s, m) => s + m.marge, 0),
+          // Une marge sans achat saisi n'apprend rien : on ne l'affiche pas.
+          cout = marges.reduce((s, m) => s + m.cout, 0);
         return (
           <section className={"trade-group " + type} key={type}>
             <div className="trade-title">
@@ -77,10 +80,8 @@ export function QuoteLines({
                 <Icon size={19} />
               </span>
               <h3>{label}</h3>
-              {items.length > 0 && (
-                <small className="trade-marge">
-                  marge {euro(marge)}
-                </small>
+              {items.length > 0 && cout > 0 && (
+                <small className="trade-marge">marge {euro(marge)}</small>
               )}
               <strong>{euro(vente)} HT</strong>
             </div>
@@ -201,7 +202,9 @@ export function QuoteLines({
                               ? "fourniture client · main-d’œuvre seule"
                               : "marge " +
                                 euro(marge.marge) +
-                                (marge.taux !== null
+                                // Un pourcentage n'a de sens que si un achat
+                                // est saisi : sans lui, la marge vaut le prix.
+                                (marge.cout > 0 && marge.taux !== null
                                   ? " · " + pourcent(marge.taux)
                                   : "")}
                           </small>
@@ -242,7 +245,6 @@ export function QuoteLines({
                             onChange={(v) => change(l.id, "type", v)}
                           />
                         </details>
-                        <b>{euro(totalLigneHT(l))} HT</b>
                       </div>
                     </>
                   )}
