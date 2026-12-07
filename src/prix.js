@@ -70,6 +70,24 @@ export function avecParts(ligne, parts) {
   };
 }
 
+/**
+ * Parts réellement facturées d'une ligne : la remise s'applique aux deux parts,
+ * pas à l'achat. Fourniture + main-d'œuvre redonnent le total HT de la ligne.
+ */
+export function partsFacturees(ligne) {
+  const parts = partsLigne(ligne);
+  const quantite = Number(ligne.quantite) || 0;
+  const facteur = 1 - (Number(ligne.remisePourcent) || 0) / 100;
+  const fourniture = arrondi(parts.fourniture * quantite * facteur);
+  const mainOeuvre = arrondi(parts.mainOeuvre * quantite * facteur);
+  return {
+    fourniture,
+    mainOeuvre,
+    achat: arrondi(parts.achat * quantite),
+    vente: arrondi(fourniture + mainOeuvre),
+  };
+}
+
 /** Marge d'une ligne : le prix vendu moins l'achat de la fourniture. */
 export function margeLigne(ligne) {
   const { achat } = partsLigne(ligne);
@@ -146,6 +164,64 @@ export function prixOuvrage(mark, reference) {
  * Récapitulatif chiffré du plan : un ouvrage par libellé, avec les repères qui
  * partagent ce libellé comptés ensemble.
  */
+/**
+ * Bilan d'un chantier : les repères du plan et les lignes de devis réunis.
+ * Un repère déjà repris au devis n'est compté qu'une fois — sa ligne porte le
+ * prix — pour que le total ne double pas la même prestation.
+ */
+export function margeChantier(reports = [], docs = [], jobId) {
+  const bilan = {
+    releves: { fourniture: 0, mainOeuvre: 0, achat: 0, total: 0, marge: 0, ouvrages: 0 },
+    devis: { fourniture: 0, mainOeuvre: 0, achat: 0, total: 0, marge: 0, lignes: 0, documents: 0 },
+    total: { fourniture: 0, mainOeuvre: 0, achat: 0, total: 0, marge: 0 },
+    dejaChiffres: 0,
+  };
+  const devis = (docs || []).filter(
+    (d) => d.jobId === jobId && d.kind === "devis" && d.statut !== "refuse",
+  );
+  const repris = new Set();
+  for (const doc of devis)
+    for (const ligne of doc.lignes || [])
+      if (ligne.origine?.markId) repris.add(ligne.origine.markId);
+
+  for (const rapport of reports || []) {
+    if (rapport.jobId !== jobId) continue;
+    for (const vue of rapport.views || []) {
+      for (const marque of vue.marks || []) {
+        if (repris.has(marque.id)) {
+          bilan.dejaChiffres += 1;
+          continue;
+        }
+        const prix = prixOuvrage(marque, vue.reference);
+        if (!prix) continue;
+        bilan.releves.fourniture = arrondi(bilan.releves.fourniture + prix.fourniture);
+        bilan.releves.mainOeuvre = arrondi(bilan.releves.mainOeuvre + prix.mainOeuvre);
+        bilan.releves.achat = arrondi(bilan.releves.achat + prix.achat);
+        bilan.releves.total = arrondi(bilan.releves.total + prix.total);
+        bilan.releves.marge = arrondi(bilan.releves.marge + prix.marge);
+        bilan.releves.ouvrages += 1;
+      }
+    }
+  }
+
+  bilan.devis.documents = devis.length;
+  for (const doc of devis)
+    for (const ligne of doc.lignes || []) {
+      const parts = partsFacturees(ligne);
+      bilan.devis.fourniture = arrondi(bilan.devis.fourniture + parts.fourniture);
+      bilan.devis.mainOeuvre = arrondi(bilan.devis.mainOeuvre + parts.mainOeuvre);
+      bilan.devis.achat = arrondi(bilan.devis.achat + parts.achat);
+      bilan.devis.total = arrondi(bilan.devis.total + parts.vente);
+      bilan.devis.lignes += 1;
+    }
+  bilan.devis.marge = arrondi(bilan.devis.total - bilan.devis.achat);
+
+  for (const cle of ["fourniture", "mainOeuvre", "achat", "total", "marge"])
+    bilan.total[cle] = arrondi(bilan.releves[cle] + bilan.devis[cle]);
+  bilan.total.taux = bilan.total.total > 0 ? bilan.total.marge / bilan.total.total : null;
+  return bilan;
+}
+
 export function recapPrix(marks, reference) {
   const groupes = new Map();
   const total = { fourniture: 0, mainOeuvre: 0, achat: 0, total: 0, marge: 0 };

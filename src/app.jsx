@@ -1,5 +1,6 @@
 import { Planning } from "./planning";
 import { ProReports } from "./pro-reports";
+import { MargeChantier } from "./marge-chantier";
 import React, { useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -809,6 +810,7 @@ function App() {
                   </Section>
                 </div>
               )}
+              {tab === "Aperçu" && <MargeChantier job={job} data={data} />}
               {tab === "Photos" && (
                 <JobGallery
                   data={data}

@@ -480,6 +480,16 @@ export function demo() {
             points: [{ x: 660, y: 250 }],
             prix: { fournitureHT: 120, mainOeuvreHT: 80, achatHT: 95 },
           },
+          // Repéré sur le plan mais pas encore repris au devis : c'est lui qui
+          // alimente la part « relevés » du bilan du chantier.
+          {
+            id: uid(),
+            number: 2,
+            kind: "point",
+            label: "Trop-plein à vérifier",
+            points: [{ x: 320, y: 620 }],
+            prix: { fournitureHT: 0, mainOeuvreHT: 30, achatHT: 0 },
+          },
         ],
         photos: [],
       },

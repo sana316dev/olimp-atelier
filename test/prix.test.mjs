@@ -15,7 +15,9 @@ const code = await build({
 const {
   avecParts,
   cleOuvrage,
+  margeChantier,
   margeLigne,
+  partsFacturees,
   partsLigne,
   prixOuvrage,
   recapPrix,
@@ -252,4 +254,97 @@ test("Le récapitulatif regroupe les repères qui portent le même libellé", ()
 
 test("La clé d'ouvrage ignore casse et espaces", () => {
   assert.equal(cleOuvrage("  Descente EP "), "descente ep");
+});
+
+test("La remise s'applique aux deux parts, pas à l'achat", () => {
+  const l = avecParts(ligne({ quantite: 2, remisePourcent: 10 }), {
+    fournitureHT: 60,
+    mainOeuvreHT: 40,
+    achatHT: 30,
+  });
+  assert.deepEqual(partsFacturees(l), {
+    fourniture: 108,
+    mainOeuvre: 72,
+    achat: 60,
+    vente: 180,
+  });
+});
+
+test("Le bilan réunit relevés et devis sans compter deux fois un repère", () => {
+  const reference = {
+    points: [
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+    ],
+    metres: 10,
+  };
+  const marque = (id, label, prix) => ({
+    id,
+    number: 1,
+    kind: "point",
+    label,
+    points: [{ x: 10, y: 0 }],
+    prix,
+  });
+  const repris = marque("m1", "Gouttière", {
+    fournitureHT: 60,
+    mainOeuvreHT: 40,
+    achatHT: 38,
+  });
+  const libre = marque("m2", "Trop-plein", { mainOeuvreHT: 30 });
+  const reports = [
+    {
+      id: "r1",
+      jobId: "j1",
+      views: [{ id: "v1", reference, marks: [repris, libre] }],
+    },
+    { id: "r2", jobId: "j2", views: [{ id: "v2", reference, marks: [repris] }] },
+  ];
+  const docs = [
+    {
+      id: "d1",
+      jobId: "j1",
+      kind: "devis",
+      statut: "brouillon",
+      lignes: [
+        avecParts(ligne({ quantite: 1 }), {
+          fournitureHT: 60,
+          mainOeuvreHT: 40,
+          achatHT: 38,
+        }),
+        avecParts(ligne({ quantite: 3, remisePourcent: 0 }), {
+          fournitureHT: 20,
+          mainOeuvreHT: 10,
+          achatHT: 12,
+        }),
+      ],
+    },
+    {
+      id: "d2",
+      jobId: "j1",
+      kind: "devis",
+      statut: "refuse",
+      lignes: [avecParts(ligne(), { fournitureHT: 999, mainOeuvreHT: 0 })],
+    },
+  ];
+  docs[0].lignes[0].origine = { markId: "m1" };
+  const bilan = margeChantier(reports, docs, "j1");
+  assert.equal(bilan.dejaChiffres, 1);
+  assert.equal(bilan.releves.ouvrages, 1);
+  assert.equal(bilan.releves.total, 30);
+  assert.equal(bilan.devis.documents, 1);
+  assert.equal(bilan.devis.lignes, 2);
+  assert.equal(bilan.devis.total, 190);
+  assert.equal(bilan.devis.achat, 74);
+  assert.equal(bilan.total.total, 220);
+  assert.equal(bilan.total.fourniture, 120);
+  assert.equal(bilan.total.mainOeuvre, 100);
+  assert.equal(bilan.total.marge, 146);
+});
+
+test("Un chantier sans prix ne produit aucun bilan", () => {
+  const bilan = margeChantier([], [], "j1");
+  assert.equal(bilan.total.total, 0);
+  assert.equal(bilan.total.taux, null);
+  assert.equal(bilan.devis.documents, 0);
 });

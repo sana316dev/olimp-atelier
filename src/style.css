@@ -2407,3 +2407,14 @@ dialog::backdrop {
   .prix-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .prix-recap { grid-column: 1 / -1; text-align: left; }
 }
+
+/* Bilan du chantier : relevés du plan et devis réunis sur la fiche. */
+.marge-tete { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; margin: 0 0 .7rem; color: #4d4740; }
+.marge-tete b { font-size: 1.5rem; color: #276142; font-variant-numeric: tabular-nums; }
+.marge-tete small { color: var(--muted); }
+.marge-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .5rem; margin: 0 0 .7rem; }
+.marge-grille > div { border: 1px solid var(--border); border-radius: .55rem; padding: .45rem .6rem; background: #fff9; }
+.marge-grille dt { font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; color: #6b6257; }
+.marge-grille dd { margin: .15rem 0 0; font-weight: 620; font-variant-numeric: tabular-nums; }
+.marge-sources { list-style: none; padding: 0; margin: 0 0 .3rem; display: grid; gap: .3rem; font-size: .86rem; }
+.marge-sources li { border-left: 3px solid #8e431d; padding: .25rem .6rem; background: #fff9; line-height: 1.45; }
