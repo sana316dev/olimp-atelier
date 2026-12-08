@@ -357,6 +357,13 @@ function App() {
             Explorer l’exemple
           </Button>
         )}
+        {process.env.OLIMP_HOSTED && (
+          // La démonstration publiée avec l'atelier : données fictives, en
+          // mémoire, sans toucher au coffre de cet appareil.
+          <a className="locked-demo" href="/demo/">
+            Découvrir la démonstration, sans compte
+          </a>
+        )}
         {gate && (
           <AccessGate existing={known} enter={unlock} close={() => G(false)} />
         )}

@@ -1202,6 +1202,20 @@ details[open] > summary {
 .locked img {
   width: 64px;
 }
+.locked-demo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #86401f;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.locked-demo:focus-visible {
+  outline: 3px solid #93401a;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
 @media (min-width: 1500px) {
   .home-columns {
     grid-template-columns: 2.2fr 1fr;
