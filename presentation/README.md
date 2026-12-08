@@ -30,7 +30,7 @@ puis capturer au format JPEG (qualité 82).
 `demo/olimp-atelier-demo.mp4` : format 9:16 (1080 × 1920), filmée sur la vraie
 démo (données fictives, photos de chantiers d'Olimp) : accueil, chantier, devis
 chiffré, aperçu PDF, dossier de fin de travaux du particulier, suivi
-professionnel avec la ligne de vie et les fenêtres de toit, la sortie de poêle
+professionnel avec la marge du chantier, la ligne de vie et les fenêtres de toit, la sortie de poêle
 et son contrôle de débouché, puis le rapport pro qui en sort. Voix off :
 `demo/script-voix.md`. Pour la refaire :
 `npm run build:demo && presentation/demo/assembler.sh` (Chrome et ffmpeg

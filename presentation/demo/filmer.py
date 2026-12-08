@@ -192,16 +192,28 @@ with sync_playwright() as pw:
     fondu(p, lambda: btn("Rapports et pièces").click()); tenir(0.5)
     toucher(p, btn("Aperçu du rapport Fin de travaux"))
     p.evaluate("window.__demo.legende('Pour le particulier : rapport de fin de travaux, photos avant et après.')"); image(p); tenir(2.6)
-    # 6. Suivi professionnel : la vue des fenêtres de toit et de la ligne de vie.
+    # 6. La marge du chantier (7 décembre) : le bilan du chantier professionnel.
     p.keyboard.press("Escape"); p.wait_for_timeout(400)
+    leg = "Marge du chantier : fourniture, main-d’œuvre, achats et marge, dans l’atelier seulement."
+    p.evaluate(f"window.__demo.legende('{leg}')")
+
+    def vers_chantier_pro():
+        p.goto("http://localhost:8773/index.html"); p.wait_for_timeout(1500)
+        btn("Ouvrir le chantier").click(); p.wait_for_timeout(600)
+        btn("Tous les chantiers").click(); p.wait_for_timeout(600)
+        p.get_by_text("Dépôt du Pontet").first.click(); p.wait_for_timeout(800)
+        p.evaluate(f"window.__demo.legende('{leg}')")
+    fondu(p, vers_chantier_pro); tenir(0.6)
+    y_marge = p.evaluate("""(() => { const e = [...document.querySelectorAll('h2,h3')].find(x => /Marge du chantier/.test(x.textContent));
+        const d = window.__demo.defileur(); return e ? e.getBoundingClientRect().top - (d === document.scrollingElement ? 0 : d.getBoundingClientRect().top) + d.scrollTop - 90 : 0; })()""")
+    defiler(p, y_marge, 1.4); tenir(2.6)
+
+    # 7. Suivi professionnel : la vue des fenêtres de toit et de la ligne de vie.
     leg = "Suivi pro : la ligne de vie se trace sur le plan, les supports se placent seuls."
     p.evaluate(f"window.__demo.legende('{leg}')")
 
     def vers_suivi():
-        p.goto("http://localhost:8773/index.html"); p.wait_for_timeout(1500)
-        btn("Ouvrir le chantier").click(); p.wait_for_timeout(600)
-        btn("Tous les chantiers").click(); p.wait_for_timeout(600)
-        p.get_by_text("Dépôt du Pontet").first.click(); p.wait_for_timeout(600)
+        p.evaluate("window.__demo.defileur().scrollTop = 0")
         p.get_by_text("Suivi professionnel").first.click(); p.wait_for_timeout(600)
         p.evaluate(f"window.__demo.legende('{leg}')")
     fondu(p, vers_suivi); tenir(0.8)
@@ -221,7 +233,7 @@ with sync_playwright() as pw:
     leg = "Fenêtres de toit et volets solaires : la liste du matériel se fait toute seule."
     p.evaluate(f"window.__demo.legende('{leg}')")
     defiler(p, y_de(".eq-panneau") - 20, 1.4); tenir(2.4)
-    # 7. Sortie de poêle : fiche et contrôle du débouché.
+    # 8. Sortie de poêle : fiche et contrôle du débouché.
     leg = "Sortie de poêle : abergement, chapeau, hauteur du conduit contrôlée (DTU 24.1)."
     p.evaluate(f"window.__demo.legende('{leg}')")
     def vers_vue4():
@@ -230,7 +242,7 @@ with sync_playwright() as pw:
     fondu(p, vers_vue4); tenir(1.8)
     p.locator("dialog[open] .eq-detail button").first.dispatch_event("click"); p.wait_for_timeout(400)
     defiler(p, y_de(".eq-debouche") - 330, 1.5); tenir(2.6)
-    # 8. Le rapport pro qui en sort.
+    # 9. Le rapport pro qui en sort.
     p.keyboard.press("Escape"); p.wait_for_timeout(500)
     leg = "Le rapport pro : plans annotés, photos du chantier, équipements, nomenclature."
     p.evaluate(f"window.__demo.legende('{leg}')")
