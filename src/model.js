@@ -9,6 +9,7 @@ import fenetreZinc from "../assets/13-fenetre-abergement-zinc.webp";
 import fenetrePose from "../assets/14-fenetre-pose-neuve.webp";
 import terrasse from "../assets/15-terrasse-gravillons.webp";
 import terrasseMembrane from "../assets/16-terrasse-membrane.webp";
+import planEntrepot from "../assets/17-plan-entrepot-fictif.webp";
 import { todayISO, addDaysISO, normalise } from "./voltis/format";
 import { SEUILS_METEO } from "./weather";
 export {
@@ -296,6 +297,11 @@ export function demo() {
     idCrosse = uid();
   const data = blank(),
     c = { ...clientBlank(), nom: "Camille Rivière", ville: "Montbrison" },
+    // Tarifs d'exemple, pour que la démo montre un catalogue rempli. Ce ne sont
+    // pas les prix d'Olimp : l'atelier réel démarre avec des tarifs vides.
+    tarifsExemple = [120, 25, 18, 58, 6, 42, 75, 48, 95, 55, 68, 15, 6, 150, 60, 90,
+      95, 65, 85, 35, 45, 70, 40, 55, 30, 25, 180, 650, 420, 480, 95, 260,
+      390, 120, 210, 90, 480, 220, 260, 140, 320, 45, 65, 85, 110],
     j = {
       ...jobBlank(c.id),
       title: "La maison des Tilleuls",
@@ -304,6 +310,9 @@ export function demo() {
       status: "En travaux",
       notes: "Contrôler les évacuations après le nettoyage du versant cour.",
     };
+  data.catalog.forEach((article, i) => {
+    if (tarifsExemple[i] !== undefined) article.prixUnitaireHT = tarifsExemple[i];
+  });
   const q = quoteBlank(j);
   Object.assign(q, {
     numero: "D-" + todayISO().slice(0, 4) + "-0048",
@@ -596,25 +605,28 @@ export function demo() {
     ],
     saved: true,
   };
-  /* Le chantier AGRIPOLYANE, monté comme nouvel exemple : la visite et ses
-     constats vivent dans leur propre dossier, prêts à recevoir l'orthophoto. */
+  /* Un site industriel fictif (8 décembre 2026) : toiture haute en bac acier
+     et toiture basse en bitume, sur un plan schématique dessiné pour la démo.
+     Nom et adresse inventés. Le relevé sur orthophoto IGN se montre en direct
+     avec « Nouveau suivi », sur l'adresse de son choix. */
   const agriClient = {
     ...clientBlank(),
-    nom: "AGRIPOLYANE (exemple fictif)",
+    nom: "Logistique Bellevue (exemple fictif)",
     ville: "Saint-Chamond",
     telephone: "04 77 00 00 00",
     email: "contact@exemple.invalid",
   };
   const agriJob = {
     ...jobBlank(agriClient.id),
-    title: "AGRIPOLYANE",
-    address: "ZI Clos Marquet, 42400 Saint-Chamond",
+    title: "Entrepôt Bellevue",
+    address: "Zone d’activités (exemple), 42400 Saint-Chamond",
     kind: kinds[2],
     status: "En travaux",
     segment: "pro",
     notes:
-      "Toiture haute et toiture basse : cinq translucides, caniveaux, étanchéité bitume.",
+      "Toiture haute et toiture basse : cinq translucides, caniveau, étanchéité bitume.",
   };
+  const idCaniveau = uid(), idDescente = uid();
   const agriReport = {
     id: uid(),
     jobId: agriJob.id,
@@ -625,11 +637,54 @@ export function demo() {
     contact: "Service technique (exemple)",
     contactInfo: "04 77 00 00 00",
     works:
-      "Nettoyage des caniveaux ciblés sur vue aérienne. Réparation de cinq translucides détériorés, avec pose d’un patelage pour l’accès à la toiture haute. Réparation à titre conservatoire sur l’étanchéité bitume. Remise en place d’un tuyau de descente.",
-    access: "Accès par la cour, activité maintenue pendant l’intervention.",
-    warning:
-      "Le devis sera modifié, même de façon substantielle, selon les éventuelles demandes de modification des modes opératoires par l’Inspection du Travail de la Loire.",
-    views: [],
+      "Nettoyage du caniveau entre les deux toitures. Remplacement de cinq translucides détériorés, avec pose d’un patelage pour l’accès à la toiture haute. Reprise conservatoire de l’étanchéité bitume. Remise en place d’une descente.",
+    access: "Accès par la cour de livraison, activité maintenue pendant l’intervention.",
+    warning: "Exemple fictif : aucune donnée client réelle.",
+    weather: { ...proWeather },
+    views: [
+      {
+        id: uid(),
+        building: "Toiture haute · bac acier",
+        title: "Translucides et caniveau",
+        source: "Plan schématique (exemple fictif)",
+        image: planEntrepot,
+        width: 1365,
+        height: 768,
+        reference: { points: [{ x: 120, y: 560 }, { x: 760, y: 560 }], metres: 32 },
+        notes:
+          "Cinq translucides fendus à remplacer. Patelage posé du faîtage aux plaques pour circuler sans marcher sur les translucides. Caniveau encombré sur toute sa longueur.",
+        marks: [
+          { id: uid(), number: 1, kind: "point", label: "Translucide fendu", points: [{ x: 198, y: 195 }] },
+          { id: uid(), number: 2, kind: "point", label: "Translucide fendu", points: [{ x: 348, y: 195 }] },
+          { id: uid(), number: 3, kind: "point", label: "Translucide fendu", points: [{ x: 498, y: 195 }] },
+          { id: uid(), number: 4, kind: "point", label: "Translucide fendu", points: [{ x: 273, y: 395 }] },
+          { id: uid(), number: 5, kind: "point", label: "Translucide fendu", points: [{ x: 578, y: 395 }] },
+          { id: idCaniveau, number: 6, kind: "line", label: "Caniveau à curer", points: [{ x: 760, y: 95 }, { x: 760, y: 525 }] },
+          { id: uid(), number: 7, kind: "line", label: "Patelage d’accès", points: [{ x: 140, y: 300 }, { x: 740, y: 300 }] },
+        ],
+        photos: [],
+      },
+      {
+        id: uid(),
+        building: "Toiture basse · étanchéité bitume",
+        title: "Étanchéité et descente",
+        source: "Plan schématique (exemple fictif)",
+        image: planEntrepot,
+        width: 1365,
+        height: 768,
+        reference: { points: [{ x: 120, y: 560 }, { x: 760, y: 560 }], metres: 32 },
+        notes:
+          "Cloquage de la membrane autour de l’édicule : reprise conservatoire en attendant une réfection. Descente déboîtée à l’angle sud-est, remise en place.",
+        marks: [
+          { id: uid(), number: 1, kind: "area", label: "Reprise conservatoire de l’étanchéité", points: [{ x: 860, y: 260 }, { x: 1010, y: 260 }, { x: 1010, y: 390 }, { x: 860, y: 390 }] },
+          { id: idDescente, number: 2, kind: "point", label: "Descente à remettre en place", points: [{ x: 1210, y: 515 }] },
+          { id: uid(), number: 3, kind: "point", label: "Lanterneau à contrôler", points: [{ x: 1082, y: 422 }] },
+        ],
+        photos: [
+          { id: uid(), image: terrasseMembrane, width: 1000, height: 750, title: "Membrane bitume et relevés en pied d’acrotère (exemple)" },
+        ],
+      },
+    ],
     saved: true,
   };
   /* Un brouillon sur le dépôt du Pontet : chacune de ses lignes pointe le

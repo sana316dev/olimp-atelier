@@ -16,6 +16,14 @@ Dans **Vercel → Settings → Environment Variables → Production**, définir 
 
 La fonction crée le schéma privé `olimp_private` lors de la première connexion autorisée. La phrase de passe et la clé de déchiffrement restent sur les appareils. La base conserve le coffre chiffré, découpé en fragments de 1 Mio, ainsi que sa version et le compteur de factures. La publication du coffre complet et l’attribution du numéro utilisent la même transaction. Un transfert interrompu conserve la version précédente. Les fragments abandonnés depuis plus de 24 heures sont supprimés au prochain transfert. Le coffre synchronisé accepte jusqu’à 128 Mio de texte chiffré encodé. L’export chiffré dans **Réglages** permet de conserver une copie indépendante de l’hébergement.
 
+## La démonstration publique
+
+Elle est publiée avec l’atelier, au même déploiement : https://olimp-atelier.vercel.app/demo/
+(`vercel.json` enchaîne `build:cloud` puis `build:demo` et copie `dist-demo` dans `dist/demo`).
+La démo et l’atelier réel sortent donc toujours du même code : mêmes fonctions, seules les
+données diffèrent (fictives et en mémoire dans la démo). L’ancienne adresse
+`olimp-atelier-demo.vercel.app` était un export manuel du 30 novembre : ne plus l’utiliser.
+
 ## Ouvrir la version locale livrée
 
 L’archive contient l’application compilée, le serveur et les sources. Sur un ordinateur équipé de Node.js 22 ou ultérieur, ouvrir un terminal dans le dossier extrait et lancer la commande suivante. Le serveur local utilise les modules standard de Node. Pour une première création, configurer sa clé de liaison comme indiqué sous **Relier les appareils**.

@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "buildCommand": "npm run build:cloud",
+  "buildCommand": "npm run build:cloud && npm run build:demo && mkdir -p dist/demo && cp dist-demo/* dist/demo/",
   "outputDirectory": "dist",
   "headers": [
     {
