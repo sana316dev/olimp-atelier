@@ -663,13 +663,38 @@ function EditVisit({ initial, data, save, job, close }) {
                 })}
               </ul>
             )}
+            {/* La vue validée se relit comme le client la recevra : les photos
+                liées s’affichent avec leur légende et le repère qu’elles
+                documentent, pas seulement leur nombre. */}
+            {(v.photos || []).length > 0 && (
+              <div className="vue-figee-photos">
+                {(v.photos || []).map((p) => {
+                  const lie = v.marks.find((m) => m.id === p.markId);
+                  return (
+                    <figure key={p.id}>
+                      <img
+                        src={p.image}
+                        alt={p.title || "Photo de chantier"}
+                        loading="lazy"
+                      />
+                      <figcaption>
+                        {p.title || "Photo de chantier"}
+                        {lie && (
+                          <span className="vue-figee-lien">
+                            Repère {lie.number} · {lie.label}
+                          </span>
+                        )}
+                      </figcaption>
+                    </figure>
+                  );
+                })}
+              </div>
+            )}
             {v.notes && <p className="vue-figee-notes">{v.notes}</p>}
             <small>
-              Repères, mesures, prix et notes sont figés ; {v.photos.length}{" "}
-              photo{v.photos.length > 1 ? "s" : ""} reste
-              {v.photos.length > 1 ? "nt" : ""} liée
-              {v.photos.length > 1 ? "s" : ""}. C’est la dernière version
-              validée qui part au client.
+              Repères, mesures, prix et notes sont figés ; les photos restent
+              liées à la vue. C’est la dernière version validée qui part au
+              client.
             </small>
             <div className="actions">
               <Button
