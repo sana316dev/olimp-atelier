@@ -2,6 +2,14 @@
 
 ## Où reprendre
 
+> **8 décembre 2026.** L'application vit dans `sana316dev/olimp-atelier` (branches `main` et
+> `production`, identiques). Six commits du 7 décembre avaient été faits par erreur sur
+> `sana316dev/olimp-toitures`, branche `codex/atelier-suivi-professionnel` (fourniture et
+> main-d'œuvre séparées, marge du chantier, plan lié au devis, dictée, vues validées
+> figées, feuille de route, support de présentation) : ils sont reportés ici. Cette
+> branche de `olimp-toitures` ne doit plus recevoir de travail sur l'atelier.
+> La démo publique est servie par le même déploiement, à `/demo/`.
+
 Dépôt `sana316dev/olimp-toitures`. Le site en service est issu de `main`, l’atelier privé de `codex/atelier-olimpio` et la démonstration portfolio d’un export statique distinct. Les travaux présentés ici sont préparés sur `codex/site-toitures-professionnelles` (site, base `07b68a1`) et `codex/atelier-suivi-professionnel` (application, base `3cc8e2f`). Les deux branches peuvent être relues et intégrées indépendamment. Les données d’essai, de production et de portfolio sont distinctes.
 
 ## Lecture des deux photographies
