@@ -6,6 +6,7 @@ image pour rester fluide même sur une machine lente.
 
 Usage : npm run build:demo && python3 presentation/demo/filmer.py /tmp/olimp-demo
 """
+import json
 import http.server
 import shutil
 import sys
@@ -105,6 +106,11 @@ def image(p):
     n += 1
 
 
+JALONS = []
+def jalon(nom):
+    if not any(j[0] == nom for j in JALONS): JALONS.append((nom, n))
+
+
 def tenir(secondes):
     """Répète la dernière image (rien ne bouge à l'écran)."""
     global n
@@ -168,12 +174,15 @@ with sync_playwright() as pw:
     p.wait_for_timeout(2500)
     btn = lambda nom, exact=False: p.get_by_role("button", name=nom, exact=exact).first
 
+    jalon("1")
     # 1. Accueil
     p.evaluate("window.__demo.legende('Tout l’atelier sur un écran : chantiers, sommes à encaisser, relances.')")
     image(p); tenir(2.2)
+    jalon("1")
     # 2. Chantier
     p.evaluate("window.__demo.legende('Chaque chantier : fiche, photos, devis et rapports au même endroit.')")
     toucher(p, btn("Ouvrir le chantier")); tenir(1.6)
+    jalon("2")
     # 3. Devis
     p.evaluate("window.__demo.legende('Devis chiffré : main-d’œuvre, matériaux, frais, TVA.')")
     toucher(p, btn("Devis et factures")); tenir(0.6)
@@ -182,16 +191,19 @@ with sync_playwright() as pw:
     defiler(p, 260, 1.2); tenir(0.8)
     defiler(p, 760, 1.4); tenir(1.4)
     defiler(p, 0, 0.6)
+    jalon("3")
     # 4. Aperçu PDF
     p.evaluate("window.__demo.legende('Le PDF est prêt à envoyer, ou à faire signer sur place.')")
     toucher(p, btn("Aperçu du PDF"))
     p.evaluate("window.__demo.legende('Le PDF est prêt à envoyer, ou à faire signer sur place.')"); image(p); tenir(2.2)
+    jalon("4")
     # 5. Rapport de fin de travaux, côté particulier.
     p.keyboard.press("Escape"); p.wait_for_timeout(300); p.keyboard.press("Escape"); p.wait_for_timeout(400)
     p.evaluate("window.__demo.legende('Pour le particulier : rapport de fin de travaux, photos avant et après.')")
     fondu(p, lambda: btn("Rapports et pièces").click()); tenir(0.5)
     toucher(p, btn("Aperçu du rapport Fin de travaux"))
     p.evaluate("window.__demo.legende('Pour le particulier : rapport de fin de travaux, photos avant et après.')"); image(p); tenir(2.6)
+    jalon("5bis")
     # 6. La marge du chantier (7 décembre) : le bilan du chantier professionnel.
     p.keyboard.press("Escape"); p.wait_for_timeout(400)
     leg = "Marge du chantier : fourniture, main-d’œuvre, achats et marge, dans l’atelier seulement."
@@ -208,6 +220,7 @@ with sync_playwright() as pw:
         const d = window.__demo.defileur(); return e ? e.getBoundingClientRect().top - (d === document.scrollingElement ? 0 : d.getBoundingClientRect().top) + d.scrollTop - 90 : 0; })()""")
     defiler(p, y_marge, 1.4); tenir(2.6)
 
+    jalon("5")
     # 7. Suivi professionnel : la vue des fenêtres de toit et de la ligne de vie.
     leg = "Suivi pro : la ligne de vie se trace sur le plan, les supports se placent seuls."
     p.evaluate(f"window.__demo.legende('{leg}')")
@@ -230,9 +243,11 @@ with sync_playwright() as pw:
 
     fondu(p, lambda: vue(3)); tenir(0.4)
     defiler(p, y_de(".pro-plan svg") - 120, 1.4); tenir(2.2)
+    jalon("6")
     leg = "Fenêtres de toit et volets solaires : la liste du matériel se fait toute seule."
     p.evaluate(f"window.__demo.legende('{leg}')")
     defiler(p, y_de(".eq-panneau") - 20, 1.4); tenir(2.4)
+    jalon("7")
     # 8. Sortie de poêle : fiche et contrôle du débouché.
     leg = "Sortie de poêle : abergement, chapeau, hauteur du conduit contrôlée (DTU 24.1)."
     p.evaluate(f"window.__demo.legende('{leg}')")
@@ -242,6 +257,7 @@ with sync_playwright() as pw:
     fondu(p, vers_vue4); tenir(1.8)
     p.locator("dialog[open] .eq-detail button").first.dispatch_event("click"); p.wait_for_timeout(400)
     defiler(p, y_de(".eq-debouche") - 330, 1.5); tenir(2.6)
+    jalon("8")
     # 9. Le rapport pro qui en sort.
     p.keyboard.press("Escape"); p.wait_for_timeout(500)
     leg = "Le rapport pro : plans annotés, photos du chantier, équipements, nomenclature."
@@ -257,4 +273,5 @@ with sync_playwright() as pw:
             p.evaluate(f"window.__demo.legende('{leg}')")
         fondu(p, aller); tenir(duree)
     nav.close()
+(SORTIE / "jalons.json").write_text(json.dumps(JALONS))
 print(n, "images,", round(n / FPS, 1), "s, dans", SORTIE)
