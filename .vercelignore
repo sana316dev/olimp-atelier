@@ -1,7 +1,7 @@
 .vercel/
 .env*
 private-data/
-livraisons/
+livraisons/*.zip
 dist/
 dist-demo/
 recette/
