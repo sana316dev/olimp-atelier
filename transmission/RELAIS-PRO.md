@@ -9,6 +9,16 @@
 > figées, feuille de route, support de présentation) : ils sont reportés ici. Cette
 > branche de `olimp-toitures` ne doit plus recevoir de travail sur l'atelier.
 > La démo publique est servie par le même déploiement, à `/demo/`.
+> L'écran de connexion de l'atelier hébergé propose un lien vers cette démo. Le support de
+> présentation (20 pages, avec une page sur le site) est aussi publié sur le site, à
+> `olimp-toitures.vercel.app/presentation/` (non indexé). La vidéo a sa voix off (Émilie,
+> Fish Audio), script dans `presentation/demo/script-voix.md`. Le kit remis à Olimpio
+> (fiche de connexion, dossier A4, présentation, vidéo, proposition commerciale) reste hors
+> dépôt : il contient son nom et un prix.
+> **Reste avant la mise en service** : créer son invitation dans `OLIMP_ACCESS` puis
+> redéployer, régler l'entreprise et le catalogue avec lui, faire valider factures et
+> mentions par son comptable, choisir un hébergement commercial (Vercel Hobby est réservé à
+> un usage non commercial).
 
 Dépôt `sana316dev/olimp-toitures`. Le site en service est issu de `main`, l’atelier privé de `codex/atelier-olimpio` et la démonstration portfolio d’un export statique distinct. Les travaux présentés ici sont préparés sur `codex/site-toitures-professionnelles` (site, base `07b68a1`) et `codex/atelier-suivi-professionnel` (application, base `3cc8e2f`). Les deux branches peuvent être relues et intégrées indépendamment. Les données d’essai, de production et de portfolio sont distinctes.
 
