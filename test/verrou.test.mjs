@@ -4,7 +4,8 @@ import { build } from "esbuild";
 
 const bundle = await build({
   stdin: {
-    contents: 'export * from "./src/verrou.js";',
+    contents:
+      'export * from "./src/verrou.js"; export { prixOuvrage } from "./src/prix.js";',
     resolveDir: process.cwd(),
     loader: "js",
   },
@@ -13,7 +14,7 @@ const bundle = await build({
   write: false,
   platform: "node",
 });
-const { validerVue, deverrouillerVue, empreinteVue, vueImprimee, derniereVersion, versionEnRetard } =
+const { validerVue, deverrouillerVue, empreinteVue, vueImprimee, derniereVersion, versionEnRetard, prixOuvrage } =
   await import(
     "data:text/javascript;base64," +
       Buffer.from(bundle.outputFiles[0].text).toString("base64")
@@ -86,4 +87,12 @@ test("Une vue validée non retouchée n'est pas en retard", () => {
   assert.equal(versionEnRetard(validee), false);
   validee.marks[0].number = 2;
   assert.equal(versionEnRetard(validee), true);
+});
+
+test("Un repère sans prix d'une vue validée ne casse pas le rapport", () => {
+  const sansPrix = vue();
+  delete sansPrix.marks[0].prix;
+  const imprimee = vueImprimee(validerVue(sansPrix, "2026-12-13T09:30"));
+  assert.equal(imprimee.marks[0].prix, null);
+  assert.equal(prixOuvrage(imprimee.marks[0], { points: [{ x: 0, y: 0 }, { x: 100, y: 0 }], metres: 12 }), null);
 });

@@ -12,6 +12,7 @@ import terrasseMembrane from "../assets/16-terrasse-membrane.webp";
 import planEntrepot from "../assets/17-plan-entrepot-fictif.webp";
 import { todayISO, addDaysISO, normalise } from "./voltis/format";
 import { SEUILS_METEO } from "./weather";
+import { validerVue } from "./verrou";
 export {
   formatEUR as euro,
   formatDate as dateFr,
@@ -395,6 +396,7 @@ export function demo() {
   const proJob = {
     ...jobBlank(proClient.id),
     title: "Dépôt du Pontet",
+    demoKey: "pontet",
     address: "Montbrison · zone du Pontet",
     kind: kinds[2],
     status: "En travaux",
@@ -619,6 +621,7 @@ export function demo() {
   const agriJob = {
     ...jobBlank(agriClient.id),
     title: "Entrepôt Bellevue",
+    demoKey: "bellevue",
     address: "Zone d’activités (exemple), 42400 Saint-Chamond",
     kind: kinds[2],
     status: "En travaux",
@@ -626,7 +629,38 @@ export function demo() {
     notes:
       "Toiture haute et toiture basse : cinq translucides, caniveau, étanchéité bitume.",
   };
-  const idCaniveau = uid(), idDescente = uid();
+  const idCaniveau = uid(),
+    idDescente = uid(),
+    idPatelage = uid(),
+    idReprise = uid(),
+    idLanterneau = uid(),
+    idsTranslucides = [uid(), uid(), uid(), uid(), uid()];
+  // La vue de l'étanchéité est validée : elle se relit comme le PDF remis au
+  // client, photos liées aux repères. Celle des translucides reste ouverte.
+  const vueEtancheite = validerVue(
+    {
+      id: uid(),
+      building: "Toiture basse · étanchéité bitume",
+      title: "Étanchéité et descente",
+      source: "Plan schématique (exemple fictif)",
+      image: planEntrepot,
+      width: 1365,
+      height: 768,
+      reference: { points: [{ x: 120, y: 560 }, { x: 760, y: 560 }], metres: 32 },
+      notes:
+        "Cloquage de la membrane autour de l’édicule : reprise conservatoire en attendant une réfection. Descente déboîtée à l’angle sud-est, remise en place.",
+      marks: [
+        { id: idReprise, number: 1, kind: "area", label: "Reprise conservatoire de l’étanchéité", points: [{ x: 860, y: 260 }, { x: 1010, y: 260 }, { x: 1010, y: 390 }, { x: 860, y: 390 }] },
+        { id: idDescente, number: 2, kind: "point", label: "Descente à remettre en place", points: [{ x: 1210, y: 515 }] },
+        { id: idLanterneau, number: 3, kind: "point", label: "Lanterneau à contrôler", points: [{ x: 1082, y: 422 }], prix: { fournitureHT: "", mainOeuvreHT: 45, achatHT: "" } },
+      ],
+      photos: [
+        { id: uid(), markId: idReprise, image: terrasseMembrane, width: 1000, height: 750, title: "Membrane bitume et relevés en pied d’acrotère (exemple)" },
+        { id: uid(), markId: idReprise, image: terrasse, width: 1000, height: 750, title: "Gravillons déplacés au pied de l’acrotère (exemple)" },
+      ],
+    },
+    todayISO() + "T09:30",
+  );
   const agriReport = {
     id: uid(),
     jobId: agriJob.id,
@@ -642,6 +676,7 @@ export function demo() {
     warning: "Exemple fictif : aucune donnée client réelle.",
     weather: { ...proWeather },
     views: [
+      vueEtancheite,
       {
         id: uid(),
         building: "Toiture haute · bac acier",
@@ -654,38 +689,46 @@ export function demo() {
         notes:
           "Cinq translucides fendus à remplacer. Patelage posé du faîtage aux plaques pour circuler sans marcher sur les translucides. Caniveau encombré sur toute sa longueur.",
         marks: [
-          { id: uid(), number: 1, kind: "point", label: "Translucide fendu", points: [{ x: 198, y: 195 }] },
-          { id: uid(), number: 2, kind: "point", label: "Translucide fendu", points: [{ x: 348, y: 195 }] },
-          { id: uid(), number: 3, kind: "point", label: "Translucide fendu", points: [{ x: 498, y: 195 }] },
-          { id: uid(), number: 4, kind: "point", label: "Translucide fendu", points: [{ x: 273, y: 395 }] },
-          { id: uid(), number: 5, kind: "point", label: "Translucide fendu", points: [{ x: 578, y: 395 }] },
+          ...[
+            [198, 195],
+            [348, 195],
+            [498, 195],
+            [273, 395],
+            [578, 395],
+          ].map(([x, y], i) => ({
+            id: idsTranslucides[i],
+            number: i + 1,
+            kind: "point",
+            label: "Translucide fendu",
+            points: [{ x, y }],
+          })),
           { id: idCaniveau, number: 6, kind: "line", label: "Caniveau à curer", points: [{ x: 760, y: 95 }, { x: 760, y: 525 }] },
-          { id: uid(), number: 7, kind: "line", label: "Patelage d’accès", points: [{ x: 140, y: 300 }, { x: 740, y: 300 }] },
+          { id: idPatelage, number: 7, kind: "line", label: "Patelage d’accès", points: [{ x: 140, y: 300 }, { x: 740, y: 300 }] },
         ],
         photos: [],
       },
-      {
-        id: uid(),
-        building: "Toiture basse · étanchéité bitume",
-        title: "Étanchéité et descente",
-        source: "Plan schématique (exemple fictif)",
-        image: planEntrepot,
-        width: 1365,
-        height: 768,
-        reference: { points: [{ x: 120, y: 560 }, { x: 760, y: 560 }], metres: 32 },
-        notes:
-          "Cloquage de la membrane autour de l’édicule : reprise conservatoire en attendant une réfection. Descente déboîtée à l’angle sud-est, remise en place.",
-        marks: [
-          { id: uid(), number: 1, kind: "area", label: "Reprise conservatoire de l’étanchéité", points: [{ x: 860, y: 260 }, { x: 1010, y: 260 }, { x: 1010, y: 390 }, { x: 860, y: 390 }] },
-          { id: idDescente, number: 2, kind: "point", label: "Descente à remettre en place", points: [{ x: 1210, y: 515 }] },
-          { id: uid(), number: 3, kind: "point", label: "Lanterneau à contrôler", points: [{ x: 1082, y: 422 }] },
-        ],
-        photos: [
-          { id: uid(), image: terrasseMembrane, width: 1000, height: 750, title: "Membrane bitume et relevés en pied d’acrotère (exemple)" },
-        ],
-      },
     ],
     saved: true,
+  };
+  // Le devis de l'entrepôt : chaque ligne vient d'un repère du plan, avec sa
+  // part fourniture, sa part main-d'œuvre et le prix d'achat, d'où la marge.
+  const vueTranslucides = agriReport.views[1];
+  const depuis = (vue, markId) => ({ reportId: agriReport.id, vueId: vue.id, markId });
+  const agriQuote = {
+    ...quoteBlank(agriJob),
+    numero: "D-" + todayISO().slice(0, 4) + "-0052",
+    dateCreation: addDaysISO(todayISO(), -2),
+    sentOn: addDaysISO(todayISO(), -1),
+    statut: "envoye",
+    tax: "20",
+    conditions: "Acompte de 30 % à la commande, solde à réception des travaux.",
+    lignes: [
+      { ...line({ type: "materiel" }), designation: "Remplacement de translucide (bac acier)", unite: "u", quantite: 5, prixUnitaireHT: 200, fournitureHT: 140, mainOeuvreHT: 60, achatHT: 85, origine: depuis(vueTranslucides, idsTranslucides[0]) },
+      { ...line(), designation: "Curage du caniveau", unite: "ml", quantite: 21.5, prixUnitaireHT: 9, fournitureHT: 0, mainOeuvreHT: 9, achatHT: 0, origine: depuis(vueTranslucides, idCaniveau) },
+      { ...line({ type: "materiel" }), designation: "Patelage d’accès", unite: "ml", quantite: 30, prixUnitaireHT: 36, fournitureHT: 22, mainOeuvreHT: 14, achatHT: 12, origine: depuis(vueTranslucides, idPatelage) },
+      { ...line({ type: "materiel" }), designation: "Reprise conservatoire de l’étanchéité bitume", unite: "m²", quantite: 48.75, prixUnitaireHT: 42, fournitureHT: 18, mainOeuvreHT: 24, achatHT: 8, origine: depuis(vueEtancheite, idReprise) },
+      { ...line(), designation: "Remise en place de la descente EP", unite: "u", quantite: 1, prixUnitaireHT: 85, fournitureHT: 0, mainOeuvreHT: 85, achatHT: 0, origine: depuis(vueEtancheite, idDescente) },
+    ],
   };
   /* Un brouillon sur le dépôt du Pontet : chacune de ses lignes pointe le
      repère du plan dont elle vient, pour que le survol du devis allume le pan
@@ -748,7 +791,7 @@ export function demo() {
     clients: [c, proClient, agriClient],
     jobs: [j, second, proJob, agriJob],
     proReports: [proReport, agriReport],
-    docs: [q, sent, billed, proQuote],
+    docs: [q, sent, billed, proQuote, agriQuote],
     photos: r.zones[0].photos.map((p) => ({
       ...p,
       jobId: j.id,

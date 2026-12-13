@@ -18,7 +18,7 @@ import {
 import house from "../assets/01-ascension-maison-forez.webp";
 import { commercialFile, reportFile } from "./document-files";
 import { PdfPreview, Thumbnail } from "./pdf-preview";
-import { Button, Section, Empty } from "./ui";
+import { Button, Section, Empty, Row } from "./ui";
 import { docName } from "./billing";
 import { reminderTasks, remaining } from "./followup";
 import { euro, dateFr } from "./model";
@@ -76,6 +76,7 @@ export function Dashboard({
   onPhotos,
   incoming,
   onCommand,
+  nouveautes,
 }) {
   const [preview, P] = useState(null),
     tasks = reminderTasks(data),
@@ -106,6 +107,18 @@ export function Dashboard({
           Nouveau chantier
         </Button>
       </div>
+      {nouveautes?.length > 0 && (
+        <Section title="Les nouveautés, à essayer">
+          <p className="nouveautes-intro">
+            Chaque ligne ouvre l’exemple à l’endroit où la fonction se voit.
+          </p>
+          <div className="nouveautes-grille">
+            {nouveautes.map((n) => (
+              <Row key={n.title} {...n} />
+            ))}
+          </div>
+        </Section>
+      )}
       <div className="capture-bar">
         <Button icon={Mic} variant="voice" onClick={onCommand}>
           Commande vocale

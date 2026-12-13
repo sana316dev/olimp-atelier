@@ -2451,3 +2451,6 @@ dialog::backdrop {
 .vue-figee-photos img { display: block; width: 100%; height: 8.5rem; object-fit: cover; background: #f4efea; }
 .vue-figee-photos figcaption { padding: .4rem .5rem; font-size: .8rem; line-height: 1.3; }
 .vue-figee-lien { display: block; color: #8e431d; }
+.nouveautes-intro { margin: -.2rem 0 .6rem; font-size: .9rem; color: var(--muted, #5b6470); }
+.nouveautes-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: .35rem .9rem; }
+.pro-view { scroll-margin-top: 1.25rem; }

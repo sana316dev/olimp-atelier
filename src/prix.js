@@ -119,7 +119,9 @@ export function cleOuvrage(label) {
 }
 
 /** Parts d'un ouvrage repéré sur un plan, en euros HT par unité. */
-export function partsOuvrage(prix = {}) {
+export function partsOuvrage(prix) {
+  // Une vue validée fige « prix: null » pour un repère non chiffré.
+  prix = prix || {};
   const fourniture = nombre(prix.fournitureHT) ?? 0;
   const mainOeuvre = nombre(prix.mainOeuvreHT) ?? 0;
   const achat = nombre(prix.achatHT) ?? 0;
@@ -129,7 +131,8 @@ export function partsOuvrage(prix = {}) {
     : { fourniture, mainOeuvre, achat, client };
 }
 
-function prixRenseigne(prix = {}) {
+function prixRenseigne(prix) {
+  prix = prix || {};
   return ["fournitureHT", "mainOeuvreHT", "achatHT"].some(
     (k) => nombre(prix[k]) !== null && prix[k] !== "",
   );

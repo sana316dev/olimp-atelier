@@ -1,6 +1,8 @@
 import { Planning } from "./planning";
-import { ProReports } from "./pro-reports";
+import { ProReports, RapportsPro } from "./pro-reports";
 import { MargeChantier } from "./marge-chantier";
+import { proReportFile } from "./pro-report-file";
+import { feuilleRouteFile } from "./feuille-route";
 import React, { useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -26,6 +28,12 @@ import {
   Bell,
   Eye,
   X,
+  Satellite,
+  Lock,
+  Calculator,
+  Wallet,
+  ShieldCheck,
+  ClipboardList,
 } from "lucide-react";
 import sealImg from "../assets/sceau.svg";
 
@@ -33,6 +41,7 @@ import { local, rememberDevice } from "./vault";
 import { MemberGate } from "./member-ui";
 import { logoutMember, verifyMember } from "./member-access";
 import { enter, demoSession, persist, sync, unlink } from "./session";
+import { avecReleveIgn, releveIgnDemo } from "./demo-ign";
 import {
   clientBlank,
   jobBlank,
@@ -92,6 +101,7 @@ function App() {
     [jobId, J] = useState(""),
     [clientId, C] = useState(""),
     [tab, T] = useState("Aperçu"),
+    [ouvrirSuivi, setOuvrirSuivi] = useState(null),
     [modal, M] = useState(null),
     [search, Q] = useState(""),
     [filter, F] = useState("Tous"),
@@ -118,6 +128,18 @@ function App() {
     current.current = next;
     S(next);
   }
+  // L'exemple s'ouvre tout de suite ; le toit relevé sur la vue IGN s'y ajoute
+  // dès que l'orthophoto est arrivée, sans bloquer la démonstration.
+  function adoptDemo() {
+    adopt(demoSession());
+    releveIgnDemo()
+      .then((extra) =>
+        act((now) =>
+          now?.demo ? { ...now, data: avecReleveIgn(now.data, extra) } : now,
+        ),
+      )
+      .catch(() => {});
+  }
   function go(p) {
     H(p);
     J("");
@@ -139,7 +161,7 @@ function App() {
   }
   useEffect(() => {
     if (demoOnly) {
-      adopt(demoSession());
+      adoptDemo();
       L(true);
       return;
     }
@@ -147,10 +169,10 @@ function App() {
       .then((v) => {
         K(!!v);
         if (v) G(true);
-        else if (!privateOnly) adopt(demoSession());
+        else if (!privateOnly) adoptDemo();
       })
       .catch(() => {
-        if (!privateOnly) adopt(demoSession());
+        if (!privateOnly) adoptDemo();
         E("Le stockage privé est indisponible dans cette fenêtre.");
       })
       .finally(() => L(true));
@@ -350,7 +372,7 @@ function App() {
         {!privateOnly && (
           <Button
             onClick={() => {
-              adopt(demoSession());
+              adoptDemo();
               G(false);
             }}
           >
@@ -431,6 +453,88 @@ function App() {
       onClick={() => openJob(j.id)}
     />
   );
+  // Accueil de la démo : chaque nouveauté s'ouvre directement, au bon endroit
+  // de l'exemple, au lieu d'être cherchée dans les chantiers.
+  function nouveautesDemo() {
+    const chantier = (k) => data.jobs.find((j) => j.demoKey === k),
+      suivi = (j) => (data.proReports || []).find((r) => r.jobId === j?.id),
+      devis = (j) => data.docs.find((d) => d.jobId === j?.id && d.kind === "devis"),
+      bel = chantier("bellevue"),
+      pon = chantier("pontet"),
+      ign = chantier("ign");
+    if (!bel || !pon) return null;
+    const ouvrirSuiviDe = (j) => {
+      openJob(j.id);
+      T("Suivi professionnel");
+      setOuvrirSuivi({ reportId: suivi(j).id });
+    };
+    return [
+      {
+        icon: Satellite,
+        title: "Relevé sur la vue IGN",
+        detail: ign
+          ? "Un toit mesuré sur l’orthophoto, sans plan ni visite."
+          : "L’orthophoto se charge… sinon, « Nouveau suivi » sur une adresse.",
+        onClick: () =>
+          ign
+            ? ouvrirSuiviDe(ign)
+            : (openJob(bel.id), T("Suivi professionnel")),
+      },
+      {
+        icon: FileText,
+        title: "Rapport pro en PDF",
+        detail: "Plans annotés, photos, ouvrages et prix, prêts pour le client.",
+        onClick: () =>
+          edit("preview", {
+            name: "Suivi de chantier · " + bel.title,
+            make: () => proReportFile(suivi(bel), true),
+          }),
+      },
+      {
+        icon: Lock,
+        title: "Vue validée, photos liées",
+        detail: "Le relevé remis ne bouge plus ; chaque photo suit son repère.",
+        onClick: () => ouvrirSuiviDe(bel),
+      },
+      {
+        icon: Calculator,
+        title: "Devis fourniture et main-d’œuvre",
+        detail: "Chaque ligne vient d’un repère du plan, en deux parts.",
+        onClick: () => devis(bel) && openDoc(devis(bel)),
+      },
+      {
+        icon: Wallet,
+        title: "Marge du chantier",
+        detail: "Prix, achats et marge réunis. Le client ne la voit jamais.",
+        onClick: () => openJob(bel.id),
+      },
+      {
+        icon: ShieldCheck,
+        title: "Lignes de vie, fenêtres, sorties de toit",
+        detail: "Posées sur le plan, avec la liste du matériel.",
+        onClick: () => ouvrirSuiviDe(pon),
+      },
+      {
+        icon: ClipboardList,
+        title: "Feuille de route",
+        detail: "La fiche imprimée pour l’équipe, repère par repère.",
+        onClick: () =>
+          edit("preview", {
+            name: "Feuille de route · " + bel.title,
+            make: () => feuilleRouteFile(suivi(bel), true),
+          }),
+      },
+      {
+        icon: Mic,
+        title: "Dicter sur le chantier",
+        detail: "Une phrase devient une ligne de devis ou une note.",
+        onClick: () => {
+          openJob(bel.id);
+          edit("command", bel.id);
+        },
+      },
+    ];
+  }
   const docRow = (d) => (
     <div key={d.id} className="document-row">
       <Row
@@ -632,6 +736,7 @@ function App() {
             <Dashboard
               data={data}
               example={s.demo}
+              nouveautes={s.demo ? nouveautesDemo() : null}
               go={(p, f) => {
                 go(p);
                 if (f) F(f);
@@ -847,6 +952,8 @@ function App() {
                   data={data}
                   save={save}
                   example={s.demo}
+                  ouvrir={ouvrirSuivi}
+                  ouvert={() => setOuvrirSuivi(null)}
                 />
               )}
               {tab === "Rapports et pièces" && (
@@ -861,7 +968,17 @@ function App() {
                   {data.reports
                     .filter((x) => x.jobId === job.id)
                     .map(reportRow)}
-                  {!data.reports.some((x) => x.jobId === job.id) && (
+                  <RapportsPro
+                    job={job}
+                    data={data}
+                    example={s.demo}
+                    modifier={(reportId) => {
+                      T("Suivi professionnel");
+                      setOuvrirSuivi({ reportId });
+                    }}
+                  />
+                  {!data.reports.some((x) => x.jobId === job.id) &&
+                    !(data.proReports || []).some((x) => x.jobId === job.id) && (
                     <Empty>
                       Ouvre un diagnostic ou un rapport de fin de travaux.
                     </Empty>

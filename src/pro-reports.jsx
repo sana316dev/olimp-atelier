@@ -103,7 +103,7 @@ function newVisit(job, client) {
     views: [newView()],
   };
 }
-function EditVisit({ initial, data, save, job, close }) {
+function EditVisit({ initial, data, save, job, close, versVue }) {
   const [draft, setDraft] = useState(initial),
     [busy, setBusy] = useState(false),
     [photoBusy, setPhotoBusy] = useState(false),
@@ -111,6 +111,18 @@ function EditVisit({ initial, data, save, job, close }) {
     [devisMsg, setDevisMsg] = useState(""),
     [vueActive, setVueActive] = useState(0),
     [error, setError] = useState("");
+  // Ouvert depuis l'accueil de la démo : on descend directement au plan.
+  useEffect(() => {
+    if (!versVue) return;
+    const t = setTimeout(
+      () =>
+        document
+          .querySelector(".pro-view")
+          ?.scrollIntoView({ block: "start", behavior: "smooth" }),
+      150,
+    );
+    return () => clearTimeout(t);
+  }, []);
   // Le quota du navigateur peut être atteint sans prévenir : on prévient avant.
   useEffect(() => {
     navigator.storage
@@ -919,12 +931,24 @@ function EditVisit({ initial, data, save, job, close }) {
     </Modal>
   );
 }
-export function ProReports({ job, data, save, example }) {
+export function ProReports({ job, data, save, example, ouvrir, ouvert }) {
   const [edit, setEdit] = useState(null),
+    [versVue, setVersVue] = useState(false),
     [preview, setPreview] = useState(null);
   const reports = (data.proReports || [])
     .filter((r) => r.jobId === job.id)
     .sort((a, b) => b.date.localeCompare(a.date));
+  // Ouverture demandée depuis l'accueil de la démo : le suivi s'ouvre
+  // directement dans l'éditeur.
+  useEffect(() => {
+    if (!ouvrir) return;
+    const r = reports.find((x) => x.id === ouvrir.reportId);
+    if (r) {
+      setVersVue(true);
+      setEdit(r);
+    }
+    ouvert?.();
+  }, [ouvrir]);
   return (
     <Section
       title="Suivi des bâtiments"
@@ -979,7 +1003,13 @@ export function ProReports({ job, data, save, example }) {
             </small>
           </div>
           <div className="actions">
-            <Button icon={ClipboardList} onClick={() => setEdit(r)}>
+            <Button
+              icon={ClipboardList}
+              onClick={() => {
+                setVersVue(false);
+                setEdit(r);
+              }}
+            >
               Modifier
             </Button>
             <Button
@@ -1013,10 +1043,56 @@ export function ProReports({ job, data, save, example }) {
           data={data}
           save={save}
           job={job}
-          close={() => setEdit(null)}
+          versVue={versVue}
+          close={() => {
+            setEdit(null);
+            setVersVue(false);
+          }}
         />
       )}
       {preview && <PdfPreview {...preview} close={() => setPreview(null)} />}
     </Section>
+  );
+}
+
+/** Les rapports pro d'un chantier, rangés aussi avec ses autres rapports. */
+export function RapportsPro({ job, data, example, modifier }) {
+  const [preview, setPreview] = useState(null);
+  const reports = (data.proReports || [])
+    .filter((r) => r.jobId === job.id)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  if (!reports.length) return null;
+  return (
+    <>
+      {reports.map((r) => (
+        <div className="pro-entry" key={r.id}>
+          <div>
+            <b>Rapport de suivi · {r.site}</b>
+            <small>
+              {dateFr(r.date)} · {r.views.length} vue
+              {r.views.length > 1 ? "s" : ""} · plans annotés, photos et
+              ouvrages
+            </small>
+          </div>
+          <div className="actions">
+            <Button
+              icon={Eye}
+              onClick={() =>
+                setPreview({
+                  name: "Suivi de chantier · " + r.site,
+                  make: () => proReportFile(r, example),
+                })
+              }
+            >
+              Aperçu du rapport
+            </Button>
+            <Button icon={ClipboardList} onClick={() => modifier(r.id)}>
+              Modifier
+            </Button>
+          </div>
+        </div>
+      ))}
+      {preview && <PdfPreview {...preview} close={() => setPreview(null)} />}
+    </>
   );
 }
