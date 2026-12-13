@@ -86,7 +86,11 @@ export async function releveIgnDemo() {
     id: uid(),
     building: "Bâtiment public (exemple)",
     title: "Relevé sur l’orthophoto IGN",
-    source: photo.attribution + " · Centre de Montbrison · " + metres + " m de large",
+    source:
+      photo.attribution +
+      " · Centre de Montbrison · " +
+      metres.toFixed(0) +
+      " m de large",
     image: photo.image,
     width: photo.width,
     height: photo.height,
