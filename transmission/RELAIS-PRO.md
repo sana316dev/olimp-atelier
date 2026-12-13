@@ -15,6 +15,12 @@
 > Fish Audio), script dans `presentation/demo/script-voix.md`. Le kit remis à Olimpio
 > (fiche de connexion, dossier A4, présentation, vidéo, proposition commerciale) reste hors
 > dépôt : il contient son nom et un prix.
+> **13 décembre** : l'accueil de la démo liste huit nouveautés qui ouvrent l'exemple au bon
+> endroit (`nouveautesDemo` dans `app.jsx`, chantiers repérés par `demoKey`). Entrepôt
+> Bellevue a un devis chiffré (fourniture, main-d'œuvre, achats) et une vue validée avec
+> photos liées. Le toit relevé sur la vue IGN (`src/demo-ign.js`) se charge à l'ouverture
+> de la démo et n'apparaît que si l'orthophoto arrive. Bug corrigé : un repère sans prix
+> dans une vue validée empêchait de générer le rapport pro (`prix: null`).
 > **Reste avant la mise en service** : créer son invitation dans `OLIMP_ACCESS` puis
 > redéployer, régler l'entreprise et le catalogue avec lui, faire valider factures et
 > mentions par son comptable, choisir un hébergement commercial (Vercel Hobby est réservé à
