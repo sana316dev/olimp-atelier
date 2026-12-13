@@ -2,6 +2,7 @@
 
 ## Où reprendre
 
+> **Reprise par Freebuff : lire d’abord `transmission/BRIEF-FREEBUFF.md`.**
 > **8 décembre 2026.** L'application vit dans `sana316dev/olimp-atelier` (branches `main` et
 > `production`, identiques). Six commits du 7 décembre avaient été faits par erreur sur
 > `sana316dev/olimp-toitures`, branche `codex/atelier-suivi-professionnel` (fourniture et
