@@ -103,3 +103,22 @@ export async function orthophoto({ lon, lat, z = ZOOM, cote = 2 } = {}) {
     attribution: ATTRIBUTION,
   };
 }
+
+/** Tuiles nécessaires pour couvrir une fenêtre centrée sur `centre` (pixels monde). */
+export function tuilesVisibles(centre, z, largeur, hauteur) {
+  const x0 = Math.floor((centre.x - largeur / 2) / TUILE),
+    x1 = Math.floor((centre.x + largeur / 2) / TUILE),
+    y0 = Math.floor((centre.y - hauteur / 2) / TUILE),
+    y1 = Math.floor((centre.y + hauteur / 2) / TUILE);
+  const tuiles = [];
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++)
+      tuiles.push({
+        x,
+        y,
+        url: urlTuile(z, x, y),
+        gauche: Math.round(x * TUILE - (centre.x - largeur / 2)),
+        haut: Math.round(y * TUILE - (centre.y - hauteur / 2)),
+      });
+  return tuiles;
+}

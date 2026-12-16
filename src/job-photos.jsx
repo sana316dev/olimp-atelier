@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { Camera, Images, Plus, Check, Download } from "lucide-react";
+import { Camera, Images, Plus, Check, Download, Map } from "lucide-react";
+import { VueAerienne } from "./vue-aerienne";
 import { Button, Field, Empty, Modal, Section, readAttachment } from "./ui";
 import { photoAccept, validatePhotos } from "./photo-inbox";
 import { put, uid, today, dateFr } from "./model";
@@ -213,17 +214,41 @@ export function PhotoImport({
     </Modal>
   );
 }
-export function JobGallery({ job, data, add, inspect }) {
+export function JobGallery({ job, data, add, inspect, ajouterCapture }) {
   const photos = (data.photos || []).filter((p) => p.jobId === job.id);
+  const [vue, setVue] = useState(false);
   return (
     <Section
       title="Photos du chantier"
       action={
-        <Button icon={Plus} onClick={add}>
-          Ajouter des photos
-        </Button>
+        <div className="actions">
+          {ajouterCapture && job.address && (
+            <Button icon={Map} variant="subtle" onClick={() => setVue(true)}>
+              Vue aérienne
+            </Button>
+          )}
+          <Button icon={Plus} onClick={add}>
+            Ajouter des photos
+          </Button>
+        </div>
       }
     >
+      {vue && (
+        <VueAerienne
+          adresse={job.address}
+          close={() => setVue(false)}
+          onCapture={({ data: image, nom }) =>
+            ajouterCapture({
+              id: crypto.randomUUID(),
+              nom,
+              data: image,
+              type: "detail",
+              zone: "Vue aérienne",
+              date: today(),
+            })
+          }
+        />
+      )}
       {photos.length ? (
         <div className="job-gallery">
           {photos.map((p) => (
