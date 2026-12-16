@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Button, Field, Modal, Voice } from "./ui";
-import { clientBlank, parseClient, kinds, put } from "./model";
+import { clientBlank, parseClient, kinds, put, today } from "./model";
+import { VueAerienne } from "./vue-aerienne";
 import { resumeClient } from "./dictee";
 export function DetailsEditor({
   type,
@@ -14,7 +15,14 @@ export function DetailsEditor({
   const [x, S] = useState(() => structuredClone(initial)),
     [c, C] = useState(clientBlank),
     [msg, M] = useState(""),
-    [busy, B] = useState(false);
+    [busy, B] = useState(false),
+    // Vue aérienne proposée dès que l'adresse du chantier est saisie ; ses
+    // captures partent dans les photos du chantier à l'enregistrement.
+    [vueOuverte, setVueOuverte] = useState(false),
+    [captures, setCaptures] = useState([]),
+    // Dans la fiche chantier, le nouveau client tient en deux champs ; le
+    // reste s'ouvre si on en a besoin.
+    [plusInfos, setPlusInfos] = useState(false);
   const isJob = type === "job",
     person = type === "client",
     newClient = isJob && !x.clientId;
@@ -34,6 +42,14 @@ export function DetailsEditor({
       if (isJob) {
         let job = { ...x, clientId: x.clientId || c.id };
         next = { ...next, jobs: put(next.jobs, job) };
+        if (captures.length)
+          next = {
+            ...next,
+            photos: [
+              ...captures.map((ph) => ({ ...ph, jobId: x.id })),
+              ...(next.photos || []),
+            ],
+          };
       }
       if (type === "item") next = { ...next, catalog: put(next.catalog, x) };
       await save(next);
@@ -48,7 +64,9 @@ export function DetailsEditor({
   return (
     <Modal
       dirty={
-        JSON.stringify(x) !== JSON.stringify(initial) || (newClient && !!c.nom)
+        JSON.stringify(x) !== JSON.stringify(initial) ||
+        (newClient && !!c.nom) ||
+        captures.length > 0
       }
       title={
         isJob
@@ -63,22 +81,45 @@ export function DetailsEditor({
         {isJob && (
           <>
             <Field
-              label="Type de dossier"
-              value={x.segment || "particulier"}
-              options={[
-                ["particulier", "Particulier"],
-                ["pro", "Site professionnel"],
-              ]}
-              disabled={data.proReports?.some((r) => r.jobId === x.id)}
-              onChange={(v) => val("segment", v)}
-            />
-            <Field
               label="Nom du chantier"
               required
               value={x.title}
               onChange={(v) => val("title", v)}
               placeholder="Réfection de noue · versant cour"
             />
+            <Field
+              label="Adresse du chantier"
+              required
+              value={x.address}
+              onChange={(v) => val("address", v)}
+            />
+            {(x.address || "").trim().length >= 8 && (
+              <div className="proposition-ign">
+                <div>
+                  <b>Voir le toit vu du ciel</b>
+                  <small>
+                    {captures.length
+                      ? captures.length + (captures.length > 1 ? " captures prêtes" : " capture prête") + " pour les photos du chantier"
+                      : "Vue aérienne IGN de cette adresse, à cadrer et à capturer"}
+                  </small>
+                </div>
+                <Button variant="subtle" onClick={() => setVueOuverte(true)}>
+                  Ouvrir la vue
+                </Button>
+              </div>
+            )}
+            {vueOuverte && (
+              <VueAerienne
+                adresse={x.address}
+                close={() => setVueOuverte(false)}
+                onCapture={({ data, nom }) =>
+                  setCaptures((l) => [
+                    ...l,
+                    { id: crypto.randomUUID(), nom, data, type: "detail", zone: "Vue aérienne", date: today() },
+                  ])
+                }
+              />
+            )}
             <Field
               label="Client du chantier"
               disabled={
@@ -104,15 +145,39 @@ export function DetailsEditor({
               apercu={(v) => resumeClient(parseClient(v))}
               onApply={applyPerson}
             />
+            <div className="choix-client" role="radiogroup" aria-label="Type de client">
+              {[
+                ["pro", "Professionnel", "Entreprise, syndic, commerce"],
+                ["particulier", "Particulier", "Maison, appartement"],
+              ].map(([k, titre, sous]) => {
+                const actif = (current.categorie || "pro") === k;
+                return (
+                  <button
+                    type="button"
+                    key={k}
+                    role="radio"
+                    aria-checked={actif}
+                    className={"choix-client-option" + (actif ? " actif" : "")}
+                    onClick={() => setPerson("categorie", k)}
+                  >
+                    <b>{titre}</b>
+                    <small>{sous}</small>
+                  </button>
+                );
+              })}
+            </div>
             {[
-              ["nom", "Nom du client"],
+              ["nom", (current.categorie || "pro") === "pro" ? "Nom de l'entreprise" : "Nom du client"],
               ["telephone", "Téléphone"],
               ["email", "E-mail"],
               ["adresse", "Adresse de facturation"],
               ["codePostal", "Code postal"],
               ["ville", "Ville"],
-              ["siret", "SIRET du client professionnel"],
-            ].map(([k, label]) => (
+              ["siret", "SIRET (facultatif, à compléter plus tard)"],
+            ]
+              .filter(([k]) => k !== "siret" || (current.categorie || "pro") === "pro")
+              .filter(([k]) => person || plusInfos || k === "nom" || k === "telephone")
+              .map(([k, label]) => (
               <Field
                 key={k}
                 label={label}
@@ -124,19 +189,29 @@ export function DetailsEditor({
                 onChange={(v) => setPerson(k, v)}
               />
             ))}
+            {!person && !plusInfos && (
+              <button type="button" className="plus-infos" onClick={() => setPlusInfos(true)}>
+                + E-mail, adresse de facturation{(current.categorie || "pro") === "pro" ? ", SIRET" : ""} (facultatif)
+              </button>
+            )}
           </>
         )}
         {isJob && (
           <>
             <Field
-              label="Adresse du chantier"
-              required
-              value={x.address}
-              onChange={(v) => val("address", v)}
+              label="Type de dossier"
+              value={x.segment || "particulier"}
+              options={[
+                ["particulier", "Particulier"],
+                ["pro", "Site professionnel"],
+              ]}
+              disabled={data.proReports?.some((r) => r.jobId === x.id)}
+              onChange={(v) => val("segment", v)}
             />
             <div className="pair">
               <Field
                 label="Intervention"
+                libre
                 options={kinds}
                 value={x.kind}
                 onChange={(v) => val("kind", v)}

@@ -226,6 +226,9 @@ export const clientBlank = () => ({
   ville: "",
   email: "",
   telephone: "",
+  // Professionnel par défaut : c'est la clientèle d'Olimpio. Le SIRET se
+  // complète quand il l'a, jamais à la création.
+  categorie: "pro",
   siret: "",
   notes: "",
 });
@@ -788,7 +791,7 @@ export function demo() {
     ],
   };
   Object.assign(data, {
-    clients: [c, proClient, agriClient],
+    clients: [{ ...c, categorie: "particulier" }, { ...proClient, categorie: "pro" }, { ...agriClient, categorie: "pro" }],
     jobs: [j, second, proJob, agriJob],
     proReports: [proReport, agriReport],
     docs: [q, sent, billed, proQuote, agriQuote],
