@@ -69,6 +69,7 @@ import { reminderTasks } from "./followup";
 import { VoiceCommand } from "./voice-command";
 import { PhotoConstat } from "./photo-constat";
 import { PhotoImport, JobGallery } from "./job-photos";
+import { Bienvenue, CLE_BIENVENUE } from "./bienvenue";
 import { enableInbox, nextBatch, readBatch, dropBatch } from "./photo-inbox";
 const demoOnly = process.env.OLIMP_DEMO_ONLY;
 const AccessGate = process.env.OLIMP_HOSTED ? MemberGate : Gate;
@@ -105,7 +106,20 @@ function App() {
     [modal, M] = useState(null),
     [search, Q] = useState(""),
     [filter, F] = useState("Tous"),
-    [menu, U] = useState(false);
+    [menu, U] = useState(false),
+    [bienvenue, setBienvenue] = useState(() => {
+      try {
+        return !localStorage.getItem(CLE_BIENVENUE);
+      } catch {
+        return false;
+      }
+    });
+  const fermerBienvenue = () => {
+    try {
+      localStorage.setItem(CLE_BIENVENUE, "1");
+    } catch {}
+    setBienvenue(false);
+  };
   const [incoming, setIncoming] = useState(null),
     [inboxRev, bumpInbox] = useState(0);
   const entryAction = useRef(
@@ -124,6 +138,67 @@ function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [menu]);
+  /* Le geste « retour » du téléphone reste dans l'atelier : chaque page,
+     chantier, client et onglet devient une étape de l'historique, et une
+     fenêtre ouverte se ferme d'abord. Au retour d'une autre app (Google Maps,
+     téléphone, mail), si le système a relancé l'atelier, on revient au même
+     endroit. Seuls des identifiants sont mémorisés, jamais de données. */
+  const modalOuverte = useRef(false);
+  modalOuverte.current = !!modal;
+  useEffect(() => {
+    const onPop = (e) => {
+      if (modalOuverte.current) {
+        M(null);
+        return;
+      }
+      const st = e.state?.atelier;
+      if (!st) return;
+      U(false);
+      H(st.page);
+      J(st.jobId || "");
+      C(st.clientId || "");
+      T(st.tab || "Aperçu");
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  useEffect(() => {
+    const st = { page, jobId, clientId, tab };
+    try {
+      localStorage.setItem("atelier:position", JSON.stringify({ ...st, le: Date.now() }));
+    } catch {}
+    const avant = history.state?.atelier;
+    const url = location.pathname + location.search;
+    if (!avant) history.replaceState({ atelier: st }, "", url);
+    else if (
+      avant.page !== page ||
+      avant.jobId !== jobId ||
+      avant.clientId !== clientId ||
+      avant.tab !== tab
+    )
+      history.pushState({ atelier: st }, "", url);
+  }, [page, jobId, clientId, tab]);
+  useEffect(() => {
+    // Une fenêtre ouverte prend une étape : « retour » la ferme sans quitter la page.
+    if (modal && !history.state?.fenetre)
+      history.pushState({ ...history.state, fenetre: true }, "", location.pathname + location.search);
+    else if (!modal && history.state?.fenetre) history.back();
+  }, [modal]);
+  const positionRestauree = useRef(false);
+  useEffect(() => {
+    if (positionRestauree.current || !s?.data) return;
+    positionRestauree.current = true;
+    try {
+      const p = JSON.parse(localStorage.getItem("atelier:position") || "null");
+      if (!p || Date.now() - p.le > 6 * 3600 * 1000) return;
+      if (p.jobId && !s.data.jobs?.some((j) => j.id === p.jobId)) return;
+      if (p.clientId && !s.data.clients?.some((c) => c.id === p.clientId)) return;
+      H(p.page);
+      J(p.jobId || "");
+      C(p.clientId || "");
+      T(p.tab || "Aperçu");
+    } catch {}
+  }, [s]);
   function adopt(next) {
     current.current = next;
     S(next);
@@ -737,6 +812,7 @@ function App() {
               data={data}
               example={s.demo}
               nouveautes={s.demo ? nouveautesDemo() : null}
+              onAide={() => setBienvenue(true)}
               go={(p, f) => {
                 go(p);
                 if (f) F(f);
@@ -927,6 +1003,12 @@ function App() {
                 <JobGallery
                   data={data}
                   job={job}
+                  ajouterCapture={(ph) =>
+                    save({
+                      ...current.current.data,
+                      photos: [{ ...ph, jobId: job.id }, ...(current.current.data.photos || [])],
+                    })
+                  }
                   add={() => edit("import", job.id)}
                   inspect={(p) => edit("photo", p)}
                 />
@@ -1206,7 +1288,40 @@ function App() {
             </>
           )}
         </div>
+        {/* Barre d'onglets du téléphone : les quatre pages de tous les jours,
+            le reste derrière « Plus », comme les apps du système. */}
+        <nav className="barre-onglets" aria-label="Pages principales">
+          {[
+            ["Accueil", LayoutDashboard, "Accueil"],
+            ["Chantiers", House, "Chantiers"],
+            ["Clients", Users, "Clients"],
+            ["Documents", FileText, "Devis"],
+          ].map(([name, Icon, court]) => (
+            <button
+              type="button"
+              key={name}
+              aria-current={name === page ? "page" : undefined}
+              onClick={() => go(name)}
+            >
+              <Icon size={22} />
+              <span>{court}</span>
+            </button>
+          ))}
+          <button
+            type="button"
+            aria-expanded={menu}
+            aria-current={
+              ["Relances", "Agenda & outils", "Catalogue", "Réglages"].includes(page) ? "page" : undefined
+            }
+            onClick={() => U(!menu)}
+          >
+            <Menu size={22} />
+            <span>Plus</span>
+            {reminderTasks(data).some((t) => t.due) && <i className="pastille-onglet" aria-label="Relances à faire" />}
+          </button>
+        </nav>
       </main>
+      {bienvenue && <Bienvenue close={fermerBienvenue} />}
       {modal?.type === "import" && (
         <PhotoImport
           data={data}

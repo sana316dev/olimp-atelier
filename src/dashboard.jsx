@@ -77,6 +77,7 @@ export function Dashboard({
   incoming,
   onCommand,
   nouveautes,
+  onAide,
 }) {
   const [preview, P] = useState(null),
     tasks = reminderTasks(data),
@@ -101,34 +102,41 @@ export function Dashboard({
       <div className="home-title">
         <div>
           <span className="daystamp">{longDate}</span>
-          <h1>Mon atelier</h1>
+          <h1>Bonjour Olimpio</h1>
         </div>
-        <Button variant="primary" icon={Plus} onClick={newJob}>
-          Nouveau chantier
-        </Button>
+        {onAide && (
+          <button type="button" className="lien-aide" onClick={onAide}>
+            Comment ça marche ?
+          </button>
+        )}
       </div>
-      {nouveautes?.length > 0 && (
-        <Section title="Les nouveautés, à essayer">
-          <p className="nouveautes-intro">
-            Chaque ligne ouvre l’exemple à l’endroit où la fonction se voit.
-          </p>
-          <div className="nouveautes-grille">
-            {nouveautes.map((n) => (
-              <Row key={n.title} {...n} />
-            ))}
-          </div>
-        </Section>
-      )}
-      <div className="capture-bar">
-        <Button icon={Mic} variant="voice" onClick={onCommand}>
-          Commande vocale
-        </Button>
-        <Button icon={Camera} onClick={onPhotos}>
-          {incoming
-            ? "Classer les " + incoming + " photos reçues"
-            : "Ajouter des photos"}
-        </Button>
-      </div>
+      {/* Les quatre gestes du quotidien, en grand, comme l'écran d'accueil
+          d'un téléphone : on voit tout de suite quoi faire. */}
+      <section className="gestes" aria-label="Que voulez-vous faire ?">
+        <h2 className="gestes-titre">Que voulez-vous faire ?</h2>
+        <div className="gestes-grille">
+          <button type="button" className="geste geste-principal" onClick={newJob}>
+            <Plus size={26} />
+            <b>Nouveau chantier</b>
+            <small>Une adresse, et la vue du toit arrive</small>
+          </button>
+          <button type="button" className="geste" onClick={onPhotos}>
+            <Camera size={26} />
+            <b>{incoming ? incoming + " photos reçues" : "Photos"}</b>
+            <small>{incoming ? "À ranger dans un chantier" : "Prendre ou ajouter"}</small>
+          </button>
+          <button type="button" className="geste" onClick={() => newFrom("doc")}>
+            <FileText size={26} />
+            <b>Faire un devis</b>
+            <small>Pour un de vos chantiers</small>
+          </button>
+          <button type="button" className="geste" onClick={onCommand}>
+            <Mic size={26} />
+            <b>Parler</b>
+            <small>Dites-le, l’atelier l’écrit</small>
+          </button>
+        </div>
+      </section>
       <div className="summary-strip">
         {[
           [
@@ -171,6 +179,19 @@ export function Dashboard({
           </button>
         ))}
       </div>
+      {nouveautes?.length > 0 && (
+        <details className="nouveautes-repli">
+          <summary>
+            <b>Découvrir l’exemple</b>
+            <small>{nouveautes.length} fonctions à essayer, une par une</small>
+          </summary>
+          <div className="nouveautes-grille">
+            {nouveautes.map((n) => (
+              <Row key={n.title} {...n} />
+            ))}
+          </div>
+        </details>
+      )}
       <div className="home-columns">
         <div className="home-left">
           <section className="shelf">

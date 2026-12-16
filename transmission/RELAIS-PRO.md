@@ -2,6 +2,28 @@
 
 ## Où reprendre
 
+> **16 décembre 2026 : simplicité d'abord (retours de Sandy pour Olimpio).** Olimpio n'aime
+> pas la technique : l'atelier doit l'accueillir et dire quoi faire. Livré :
+> - accueil « Bonjour Olimpio » avec quatre gestes en grand (Nouveau chantier, Photos,
+>   Faire un devis, Parler) ; la liste des nouveautés de la démo est repliée dans
+>   « Découvrir l'exemple » ; présentation en trois écrans au premier lancement
+>   (`src/bienvenue.jsx`), à revoir par « Comment ça marche ? » ;
+> - téléphone : barre d'onglets en bas (Accueil, Chantiers, Clients, Devis, Plus) ;
+> - le geste « retour » reste dans l'atelier (historique par page, chantier, onglet ;
+>   une fenêtre ouverte se ferme d'abord) et, au retour de Google Maps ou d'une autre
+>   app, l'atelier rouvre au même endroit (identifiants seulement, 6 h) ;
+> - fiche chantier : nom, puis adresse, puis aussitôt « Voir le toit vu du ciel »
+>   (`src/vue-aerienne.jsx`) : vue IGN à faire glisser et zoomer, « Capturer cette vue »
+>   range la capture dans les photos du chantier ; aussi depuis l'onglet Photos ;
+> - client : Professionnel (par défaut) ou Particulier en deux grandes cases, SIRET
+>   facultatif ; dans la fiche chantier, seuls nom et téléphone, le reste sur demande ;
+> - menus libres (`libre` sur `Field`) : « Autre, à écrire… » pour l'intervention et
+>   les champs descriptifs des équipements ; `lib()` affiche le texte libre partout
+>   (PDF compris). Restent fermés : ce qui pilote un calcul ou une règle (statut,
+>   type de sortie de toit, système de ligne de vie, taille de fenêtre, TVA) ;
+> - rapports : photos Avant et Après en deux colonnes, autant qu'on veut de chaque
+>   côté, dans l'éditeur comme dans le PDF.
+
 > **Reprise par Freebuff : lire d’abord `transmission/BRIEF-FREEBUFF.md`.**
 > **8 décembre 2026.** L'application vit dans `sana316dev/olimp-atelier` (branches `main` et
 > `production`, identiques). Six commits du 7 décembre avaient été faits par erreur sur
