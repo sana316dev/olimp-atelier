@@ -56,6 +56,7 @@ import {
 } from "./model";
 import { formaterNumero, calculerProchainNumero } from "./voltis/numerotation";
 import { Button, Section, Row, Empty, Modal } from "./ui";
+import { JobsTable } from "./jobs-table";
 import { DetailsEditor } from "./editors";
 import { Documents, statuses, total } from "./documents";
 import { docName, checkBilling } from "./billing";
@@ -878,10 +879,14 @@ function App() {
                     </small>
                   }
                 >
-                  {visibleJobs().map(jobRow)}
-                  {!visibleJobs().length && (
-                    <Empty>Aucun chantier à afficher.</Empty>
-                  )}
+                  <JobsTable
+                    jobs={visibleJobs()}
+                    docs={data.docs}
+                    clientFor={clientFor}
+                    onOpen={openJob}
+                    searching={!!search.trim()}
+                    onNew={newJob}
+                  />
                 </Section>
                 <Section
                   title="Derniers documents"
