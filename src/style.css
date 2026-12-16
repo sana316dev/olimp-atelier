@@ -2804,3 +2804,241 @@ dialog::backdrop {
     transition: none;
   }
 }
+
+/* ===================================================================
+   Thème « net » (décembre 2026) : surfaces franches, une seule couleur
+   d'accent, plus de verre ni de dégradés. Couche finale : elle remplace
+   le thème verre sans le supprimer, pour pouvoir revenir en arrière.
+   =================================================================== */
+:root {
+  --feuille: #f6f5f2;
+  --paper: #f6f5f2;
+  --surface: #ffffff;
+  --surface-2: #faf9f7;
+  --line: #e7e3dc;
+  --line-strong: #d9d3c9;
+  --accent: #9c461e;
+  --accent-hover: #873c19;
+  --accent-soft: #f7ebe3;
+  --muted: #5f6368;
+  --radius-panel: 14px;
+  --shadow-1: 0 1px 2px rgb(28 20 12 / 0.05);
+  --shadow-2: 0 1px 2px rgb(28 20 12 / 0.06), 0 8px 24px -12px rgb(28 20 12 / 0.12);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+.shell {
+  background: var(--feuille);
+  background-image: none;
+}
+.workspace::before {
+  display: none;
+}
+.sidebar {
+  background: var(--surface-2);
+  border-right: 1px solid var(--line);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.sidebar nav button {
+  color: #3f4246;
+  transition: background 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+.sidebar nav button > svg {
+  color: #8a8178;
+}
+.sidebar nav button.active {
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: var(--shadow-1);
+  color: var(--accent);
+}
+.sidebar nav button.active > svg {
+  color: var(--accent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .sidebar nav button:not(.active):hover {
+    background: #f0eeea;
+  }
+}
+.brand img {
+  filter: none;
+}
+.top {
+  background: rgb(246 245 242 / 0.86);
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+  backdrop-filter: blur(10px);
+}
+h1,
+.home-title h1 {
+  font-size: clamp(26px, 2.3vw, 32px);
+  font-weight: 680;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  text-shadow: none;
+  color: var(--ink);
+}
+.shelf,
+.panel,
+.active-job,
+.contact-shortcut,
+.summary-strip,
+.capture-bar {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-1);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.summary-strip > button + button:before {
+  background: var(--line);
+}
+.active-job::after,
+.capture-bar::after {
+  display: none;
+}
+/* boutons : plats, nets, réponse à la pression */
+.btn,
+.trade-add {
+  transition:
+    background 140ms var(--ease-out),
+    border-color 140ms var(--ease-out),
+    transform 140ms var(--ease-out);
+}
+.btn {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-1);
+  text-shadow: none;
+}
+.btn.primary,
+.capture-bar > .voice {
+  color: #fff;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 1px 2px rgb(60 24 8 / 0.18);
+  text-shadow: none;
+}
+.btn.dark {
+  background: #1f2226;
+  border-color: #1f2226;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.16);
+}
+.capture-bar > .btn:not(.voice) {
+  color: #2b2724;
+  background: var(--surface);
+  border-color: var(--line-strong);
+}
+.btn.subtle,
+.btn.back {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn:not(:disabled):not(.subtle):not(.back):hover,
+  .contact-shortcut:hover {
+    transform: none;
+    background: var(--surface-2);
+    box-shadow: var(--shadow-1);
+  }
+  .btn.primary:not(:disabled):hover,
+  .capture-bar > .voice:hover {
+    background: var(--accent-hover);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 1px 2px rgb(60 24 8 / 0.18);
+  }
+  .shelf .doc-tile:hover .thumb-paper {
+    transform: translateY(-2px);
+  }
+}
+.btn:not(:disabled):active {
+  transform: scale(0.97);
+  box-shadow: none;
+}
+.app-icon,
+.file-symbol,
+.row-icon {
+  background: #f3f0eb;
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.thumb-well,
+.facture .thumb-well,
+.report .thumb-well {
+  background: #f3f0eb;
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.thumb-paper {
+  box-shadow: 0 1px 2px rgb(28 20 12 / 0.08), 0 6px 14px -8px rgb(28 20 12 / 0.18);
+}
+.tile-open,
+.glass-badge {
+  backdrop-filter: none;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+}
+.glass-badge {
+  background: rgb(24 20 16 / 0.78);
+}
+.job-description {
+  background: transparent;
+}
+dialog {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 24px 64px -20px rgb(28 20 12 / 0.35), 0 2px 8px rgb(28 20 12 / 0.08);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+dialog::backdrop {
+  background: rgb(24 20 16 / 0.42);
+  backdrop-filter: none;
+}
+.modal-head,
+.pdf-tools {
+  background: rgb(255 255 255 / 0.92);
+  backdrop-filter: blur(8px);
+}
+.field input,
+.field select,
+.field textarea,
+.search {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  box-shadow: none;
+}
+.trade-group,
+.bank-box,
+.aftercare,
+.zone {
+  background: var(--surface-2);
+  border-color: var(--line);
+}
+.totals,
+.voice-result {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+.tag {
+  background: var(--accent-soft);
+  color: #7d3815;
+}
+@media (max-width: 800px) {
+  .top {
+    background: rgb(246 245 242 / 0.92);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .sidebar nav button {
+    transition: none;
+  }
+  .btn:not(:disabled):active {
+    transform: none;
+  }
+}
