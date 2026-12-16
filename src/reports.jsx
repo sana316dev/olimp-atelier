@@ -63,6 +63,20 @@ export function Report({
       ...prev,
       zones: prev.zones.map((z) => (z.id === id ? fn(z) : z)),
     }));
+  // Ajoute des photos d'un rôle donné à une zone : autant qu'on veut.
+  const ajouterPhotos = (zoneId, type, files) =>
+    run(async () => {
+      const items = await Promise.all(
+        files.map(async (f) => {
+          if (!["image/jpeg", "image/png", "image/webp"].includes(f.type))
+            throw Error("Choisis une photo JPEG, PNG ou WebP.");
+          const bitmap = await createImageBitmap(f);
+          bitmap.close();
+          return { ...(await readAttachment(f)), type };
+        }),
+      );
+      zone(zoneId, (a) => ({ ...a, photos: [...a.photos, ...items] }));
+    });
   const saveReport = (next) =>
     save({ ...data, reports: put(data.reports, next) });
   function deliverySnapshot() {
@@ -268,92 +282,76 @@ export function Report({
                   Choisir dans les photos du chantier
                 </Button>
               )}
-              <div className="photos">
-                {z.photos.map((ph, pi) => (
-                  <div className="photo" key={ph.id}>
-                    <img
-                      src={photoData(ph, data)}
-                      alt={ph.nom || roles[ph.type]}
-                    />
-                    <Field
-                      label="Rôle de la photo"
-                      options={Object.entries(roles)}
-                      value={ph.type}
-                      onChange={(v) =>
-                        zone(z.id, (a) => ({
-                          ...a,
-                          photos: a.photos.map((f) =>
-                            f.id === ph.id ? { ...f, type: v } : f,
-                          ),
-                        }))
-                      }
-                    />
-                    <Field
-                      label="Légende"
-                      value={ph.nom}
-                      onChange={(v) =>
-                        zone(z.id, (a) => ({
-                          ...a,
-                          photos: a.photos.map((f) =>
-                            f.id === ph.id ? { ...f, nom: v } : f,
-                          ),
-                        }))
-                      }
-                    />
-                    <Button
-                      variant="subtle"
-                      icon={Trash2}
-                      onClick={() =>
-                        zone(z.id, (a) => ({
-                          ...a,
-                          photos: a.photos.filter((f) => f.id !== ph.id),
-                        }))
-                      }
-                    >
-                      Retirer la photo {pi + 1}
-                    </Button>
+              {/* Avant et Après côte à côte, autant de photos qu'on veut
+                  de chaque côté ; les détails en dessous. */}
+              {[["avant", "apres"], ["detail"]].map((groupe) => {
+                const cols = groupe;
+                return (
+                  <div className={"photos-colonnes" + (cols.length === 2 ? " deux" : "")} key={groupe[0]}>
+                    {cols.map((t) => (
+                      <div className="photos-colonne" key={t}>
+                        <h4>
+                          {roles[t]}
+                          <small>{z.photos.filter((ph) => ph.type === t).length || ""}</small>
+                        </h4>
+                        <div className="photos">
+                          {z.photos.filter((ph) => ph.type === t).map((ph) => (
+                      <div className="photo" key={ph.id}>
+                        <img
+                          src={photoData(ph, data)}
+                          alt={ph.nom || roles[ph.type]}
+                        />
+                        <Button
+                          variant="subtle"
+                          onClick={() =>
+                            zone(z.id, (a) => ({
+                              ...a,
+                              photos: a.photos.map((f) =>
+                                f.id === ph.id ? { ...f, type: ph.type === "avant" ? "apres" : "avant" } : f,
+                              ),
+                            }))
+                          }
+                        >
+                          {ph.type === "avant" ? "Passer en Après" : "Passer en Avant"}
+                        </Button>
+                        <Field
+                          label="Légende"
+                          value={ph.nom}
+                          onChange={(v) =>
+                            zone(z.id, (a) => ({
+                              ...a,
+                              photos: a.photos.map((f) =>
+                                f.id === ph.id ? { ...f, nom: v } : f,
+                              ),
+                            }))
+                          }
+                        />
+                        <Button
+                          variant="subtle"
+                          icon={Trash2}
+                          onClick={() =>
+                            zone(z.id, (a) => ({
+                              ...a,
+                              photos: a.photos.filter((f) => f.id !== ph.id),
+                            }))
+                          }
+                        >
+                          Retirer
+                        </Button>
+                      </div>
+                          ))}
+                        </div>
+                        <Files
+                          label={t === "detail" ? "Ajouter un détail" : "Ajouter " + roles[t].toLowerCase()}
+                          accept="image/jpeg,image/png,image/webp"
+                          multiple
+                          onFiles={(files) => ajouterPhotos(z.id, t, files)}
+                        />
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-              <div className="actions">
-                {Object.entries(roles).map(([type, label]) => (
-                  <Files
-                    key={type}
-                    label={
-                      type === "detail"
-                        ? "Ajouter un détail"
-                        : "Photo " + label.toLowerCase()
-                    }
-                    accept="image/jpeg,image/png,image/webp"
-                    multiple
-                    onFiles={(files) =>
-                      run(async () => {
-                        const items = await Promise.all(
-                          files.map(async (f) => {
-                            if (
-                              ![
-                                "image/jpeg",
-                                "image/png",
-                                "image/webp",
-                              ].includes(f.type)
-                            )
-                              throw Error(
-                                "Choisis une photo JPEG, PNG ou WebP.",
-                              );
-                            const bitmap = await createImageBitmap(f);
-                            bitmap.close();
-                            return { ...(await readAttachment(f)), type };
-                          }),
-                        );
-                        zone(z.id, (a) => ({
-                          ...a,
-                          photos: [...a.photos, ...items],
-                        }));
-                      })
-                    }
-                  />
-                ))}
-              </div>
+                );
+              })}
             </fieldset>
           ))}
           <h3>Pièces à remettre</h3>

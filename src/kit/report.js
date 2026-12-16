@@ -640,10 +640,7 @@ export async function creerPdfRemise(dossier, type) {
     place(h + 48);
     for (const [i, ph] of [av, ap].entries()) {
       const x = marge + i * (w + gap);
-      if (!ph) {
-        page.drawRectangle({ x, y: y - h, width: w, height: h, color: fondPhoto });
-        continue;
-      }
+      if (!ph) continue; // colonne plus courte : on laisse la place vide
       await photoPleine(ph.data, x, y - h, w, h);
       pastille(mesures[ph.type] || "Détail", x + 9, y - h + 9, ph.type === "apres" ? marque : rgb(0.2, 0.2, 0.2));
     }
@@ -657,18 +654,6 @@ export async function creerPdfRemise(dossier, type) {
     }
     y -= 14;
   }
-  // Une seule paire : les deux photos en pleine largeur, l'une sous l'autre.
-  async function empilees(av, ap) {
-    const h = Math.min(255, (y - 90 - 2 * 30) / 2);
-    for (const ph of [av, ap]) {
-      place(h + 30);
-      await photoPleine(ph.data, marge, y - h, largeur, h);
-      pastille(mesures[ph.type] || "Détail", marge + 12, y - h + 12, ph.type === "apres" ? marque : rgb(0.2, 0.2, 0.2));
-      y -= h + 13;
-      if (ph.nom) poser(lignes(ph.nom, normal, 9.3, largeur)[0], marge, y, 9.3, normal, gris);
-      y -= 17;
-    }
-  }
   async function releve() {
     nouvellePage();
     titreSection("Relevé photographique", "Avant / après");
@@ -680,9 +665,17 @@ export async function creerPdfRemise(dossier, type) {
       y -= 6;
       const avant = zone.photos.filter((x) => x.type === "avant" && image(x.data));
       const apres = zone.photos.filter((x) => x.type === "apres" && image(x.data));
+      // Toujours deux colonnes, Avant à gauche, Après à droite, autant de
+      // photos qu'on veut de chaque côté : la colonne la plus courte s'arrête.
       const paires = Math.max(avant.length, apres.length);
-      if (paires === 1 && avant[0] && apres[0]) await empilees(avant[0], apres[0]);
-      else for (let i = 0; i < paires; i++) await paireAvantApres(avant[i], apres[i]);
+      if (paires) {
+        place(250);
+        const w = (largeur - 10) / 2;
+        if (avant.length) poser("AVANT", marge, y, 7.5, gras, gris);
+        if (apres.length) poser("APRÈS", marge + w + 10, y, 7.5, gras, marque);
+        y -= 12;
+      }
+      for (let i = 0; i < paires; i++) await paireAvantApres(avant[i], apres[i]);
       const details = zone.photos.filter((x) => x.type === "detail" && image(x.data));
       for (let i = 0; i < details.length; i += 2) await photosGroupe(details.slice(i, i + 2));
     }
