@@ -26,6 +26,9 @@ export const TAILLES = {
   UK04: [134, 98],
   UK08: [134, 140],
 };
+/** Libellé d'un choix, ou le texte libre saisi à la place. */
+export const lib = (table, cle) => (cle in table ? table[cle] : cle || "");
+
 export const OUVERTURES = { rotation: "à rotation", projection: "à projection" };
 export const COMMANDES = { manuelle: "manuelle", electrique: "électrique", solaire: "solaire" };
 export const POSES = { neuve: "création d’ouverture", remplacement: "remplacement" };
@@ -61,17 +64,17 @@ export function libelleTaille(code) {
 export function descriptionFenetre(f) {
   const e = { ...FENETRE_DEFAUT, ...f };
   return [
-    "Fenêtre de toit " + OUVERTURES[e.ouverture],
+    "Fenêtre de toit " + lib(OUVERTURES, e.ouverture),
     libelleTaille(e.taille),
-    "commande " + COMMANDES[e.commande],
+    "commande " + lib(COMMANDES, e.commande),
   ].join(", ");
 }
 
 export function protectionsFenetre(f) {
   const e = { ...FENETRE_DEFAUT, ...f };
   return [
-    e.interieur && INTERIEURS[e.interieur] + " " + COMMANDES[e.interieurCommande],
-    e.exterieur && EXTERIEURS[e.exterieur] + " " + COMMANDES[e.exterieurCommande],
+    e.interieur && lib(INTERIEURS, e.interieur) + " " + lib(COMMANDES, e.interieurCommande),
+    e.exterieur && lib(EXTERIEURS, e.exterieur) + " " + lib(COMMANDES, e.exterieurCommande),
   ].filter(Boolean);
 }
 
@@ -134,7 +137,7 @@ export function quantitesLigne(mark, reference, dateIso) {
   return {
     systeme: sys.nom,
     norme: sys.norme + (e.systeme === "cable" && e.utilisateurs > 1 ? ", CEN/TS 16415" : ""),
-    support: SUPPORTS[e.support] || "",
+    support: lib(SUPPORTS, e.support) || "",
     longueur,
     troncons: troncons.length,
     angles: Math.max(0, troncons.length - 1),
@@ -231,7 +234,7 @@ export function dimensionSortie(f) {
 export function descriptionSortie(f) {
   const e = { ...SORTIE_DEFAUT, ...f };
   const n = NATURES[e.nature] || NATURES.poele;
-  return n.court + " " + dimensionSortie(e) + ", " + COUVERTURES[e.couverture];
+  return n.court + " " + dimensionSortie(e) + ", " + lib(COUVERTURES, e.couverture);
 }
 
 /**
@@ -330,19 +333,19 @@ export function nomenclature(lignes, fenetres, sorties = []) {
   for (const { f } of fenetres) {
     const taille = libelleTaille(f.taille);
     ajouter(f.pose === "neuve" ? "Pose de fenêtre de toit (création d’ouverture)" : "Remplacement de fenêtre de toit", "u", 1, "main_oeuvre", taille);
-    ajouter("Fourniture de fenêtre de toit", "u", 1, "materiel", OUVERTURES[f.ouverture] + ", " + COMMANDES[f.commande] + ", " + taille);
-    ajouter("Raccord d’étanchéité", "u", 1, "materiel", RACCORDS[f.raccord] + ", " + f.taille);
+    ajouter("Fourniture de fenêtre de toit", "u", 1, "materiel", lib(OUVERTURES, f.ouverture) + ", " + lib(COMMANDES, f.commande) + ", " + taille);
+    ajouter("Raccord d’étanchéité", "u", 1, "materiel", lib(RACCORDS, f.raccord) + ", " + f.taille);
     if (f.interieur)
-      ajouter("Store intérieur de fenêtre de toit", "u", 1, "materiel", INTERIEURS[f.interieur] + " " + COMMANDES[f.interieurCommande] + ", " + f.taille);
+      ajouter("Store intérieur de fenêtre de toit", "u", 1, "materiel", lib(INTERIEURS, f.interieur) + " " + lib(COMMANDES, f.interieurCommande) + ", " + f.taille);
     if (f.exterieur === "volet")
-      ajouter("Volet roulant de fenêtre de toit", "u", 1, "materiel", COMMANDES[f.exterieurCommande] + ", " + f.taille);
+      ajouter("Volet roulant de fenêtre de toit", "u", 1, "materiel", lib(COMMANDES, f.exterieurCommande) + ", " + f.taille);
     if (f.exterieur === "paresoleil")
-      ajouter("Store extérieur pare-soleil", "u", 1, "materiel", COMMANDES[f.exterieurCommande] + ", " + f.taille);
+      ajouter("Store extérieur pare-soleil", "u", 1, "materiel", lib(COMMANDES, f.exterieurCommande) + ", " + f.taille);
     if (f.interieur || f.exterieur) ajouter("Pose de store ou de volet", "u", (f.interieur ? 1 : 0) + (f.exterieur ? 1 : 0), "main_oeuvre");
   }
   for (const { s } of sorties) {
     const n = NATURES[s.nature] || NATURES.poele;
-    const detail = n.court + ", " + dimensionSortie(s) + ", " + COUVERTURES[s.couverture];
+    const detail = n.court + ", " + dimensionSortie(s) + ", " + lib(COUVERTURES, s.couverture);
     if (s.travaux === "controle") continue;
     ajouter(
       { creation: "Création de sortie de toit", reprise: "Reprise d’étanchéité de sortie de toit", remplacement: "Remplacement d’abergement de sortie de toit" }[s.travaux],
@@ -352,7 +355,7 @@ export function nomenclature(lignes, fenetres, sorties = []) {
       detail,
     );
     if (s.travaux !== "reprise" || s.abergement !== "membrane")
-      ajouter(n.rond ? "Abergement de conduit" : "Abergement de souche de cheminée", "u", 1, "materiel", ABERGEMENTS[s.abergement] + ", " + dimensionSortie(s));
+      ajouter(n.rond ? "Abergement de conduit" : "Abergement de souche de cheminée", "u", 1, "materiel", lib(ABERGEMENTS, s.abergement) + ", " + dimensionSortie(s));
     if (n.fumee && n.rond) ajouter("Collet de solin", "u", 1, "materiel", dimensionSortie(s));
     if (s.chapeau && n.fumee) ajouter(n.rond ? "Chapeau pare-pluie" : "Chapeau de cheminée", "u", 1, "materiel", dimensionSortie(s));
     const d = debouche(s);

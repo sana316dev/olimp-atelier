@@ -35,8 +35,7 @@ import {
   equipementsVue,
   libelleTaille,
   positionsSupports,
-  protectionsFenetre,
-} from "./equipements";
+  protectionsFenetre, lib } from "./equipements";
 const COULEUR_EQ = { "ligne-de-vie": "#c0622f", fenetre: "#2f5f8f", sortie: "#6d4f8f" };
 import mark from "../assets/sceau.png";
 
@@ -731,9 +730,9 @@ export function proReportFile(report, example = false) {
             String(mark.number),
             mark.label,
             libelleTaille(f.taille),
-            OUVERTURES[f.ouverture] + ", " + COMMANDES[f.commande],
+            lib(OUVERTURES, f.ouverture) + ", " + lib(COMMANDES, f.commande),
             protectionsFenetre(f).join("\n") || "-",
-            POSES[f.pose] + "\nraccord " + RACCORDS[f.raccord],
+            lib(POSES, f.pose) + "\nraccord " + lib(RACCORDS, f.raccord),
           ]),
           { columnStyles: { 0: { cellWidth: 9, fontStyle: "bold", textColor: "#2f5f8f" } } },
         );
@@ -746,8 +745,8 @@ export function proReportFile(report, example = false) {
               String(mark.number),
               mark.label,
               (NATURES[s.nature]?.court || s.nature) + "\n" + dimensionSortie(s),
-              COUVERTURES[s.couverture] + "\n" + ABERGEMENTS[s.abergement],
-              TRAVAUX[s.travaux] + (s.chapeau && NATURES[s.nature]?.fumee ? "\nchapeau en tête" : ""),
+              lib(COUVERTURES, s.couverture) + "\n" + lib(ABERGEMENTS, s.abergement),
+              lib(TRAVAUX, s.travaux) + (s.chapeau && NATURES[s.nature]?.fumee ? "\nchapeau en tête" : ""),
               !d || d.requis === null
                 ? NATURES[s.nature]?.fumee ? "à relever" : "-"
                 : fr(d.requis) + " m demandés" + (d.mesure !== null ? "\n" + fr(d.mesure) + " m relevés" + (d.conforme ? " : conforme" : " : à rehausser") : ""),

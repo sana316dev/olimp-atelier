@@ -41,12 +41,16 @@ function dateEnToutesLettres(value) {
   }).format(date);
   return texte.charAt(0).toUpperCase() + texte.slice(1);
 }
+/** Valeur hors liste d'un menu « libre » : le texte saisi tel quel. */
+const AUTRE = "__autre__";
+
 export function Field({
   label,
   value,
   onChange,
   options,
   area,
+  libre,
   type = "text",
   ...optionsInput
 }) {
@@ -56,19 +60,49 @@ export function Field({
     onChange: (e) => onChange(e.target.value),
     ...optionsInput,
   };
+  const paires = (options || []).map((o) => (Array.isArray(o) ? o : [o, o]));
+  const horsListe = libre && value && !paires.some(([v]) => v === value);
+  // Menu « libre » : la liste propose, elle n'impose rien. « Autre » ouvre un
+  // champ où tout s'écrit ; « Liste » y ramène.
+  const [ecrire, setEcrire] = React.useState(Boolean(horsListe));
   return (
     <label className="field">
       <span>{label}</span>
-      {options ? (
-        <select {...props}>
-          {options.map((o) => {
-            let [v, l] = Array.isArray(o) ? o : [o, o];
-            return (
-              <option value={v} key={v}>
-                {l}
-              </option>
-            );
-          })}
+      {options && libre && (ecrire || horsListe) ? (
+        <span className="field-libre">
+          <input
+            type="text"
+            {...props}
+            autoFocus={ecrire && !horsListe}
+            placeholder="Écrivez ce que vous voulez"
+          />
+          <button
+            type="button"
+            className="field-libre-liste"
+            onClick={() => {
+              setEcrire(false);
+              onChange(paires[0]?.[0] ?? "");
+            }}
+          >
+            Liste
+          </button>
+        </span>
+      ) : options ? (
+        <select
+          {...props}
+          onChange={(e) => {
+            if (libre && e.target.value === AUTRE) {
+              setEcrire(true);
+              onChange("");
+            } else onChange(e.target.value);
+          }}
+        >
+          {paires.map(([v, l]) => (
+            <option value={v} key={v}>
+              {l}
+            </option>
+          ))}
+          {libre && <option value={AUTRE}>Autre, à écrire…</option>}
         </select>
       ) : area ? (
         <textarea rows="3" {...props} />

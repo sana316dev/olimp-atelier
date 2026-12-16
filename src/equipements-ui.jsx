@@ -29,6 +29,7 @@ import {
   protectionsFenetre,
   quantitesLigne,
   texteDevis,
+  lib,
 } from "./equipements";
 
 const options = (obj) => Object.entries(obj);
@@ -55,9 +56,9 @@ export function FicheSortie({ fiche, onChange }) {
           <Field label="Profondeur (cm)" type="number" min="10" step="1" value={f.profondeur} onChange={(v) => set("profondeur", Number(v) || "")} />
         </div>
       )}
-      <Field label="Couverture" options={options(COUVERTURES)} value={f.couverture} onChange={(v) => set("couverture", v)} />
-      <Field label="Étanchéité" options={options(ABERGEMENTS)} value={f.abergement} onChange={(v) => set("abergement", v)} />
-      <Field label="Travaux" options={options(TRAVAUX)} value={f.travaux} onChange={(v) => set("travaux", v)} />
+      <Field label="Couverture" libre options={options(COUVERTURES)} value={f.couverture} onChange={(v) => set("couverture", v)} />
+      <Field label="Étanchéité" libre options={options(ABERGEMENTS)} value={f.abergement} onChange={(v) => set("abergement", v)} />
+      <Field label="Travaux" libre options={options(TRAVAUX)} value={f.travaux} onChange={(v) => set("travaux", v)} />
       {n.fumee && (
         <>
           <label className="eq-coche">
@@ -104,7 +105,7 @@ export function FicheLigne({ fiche, onChange }) {
         value={f.systeme}
         onChange={(v) => set("systeme", v)}
       />
-      <Field label="Fixation" options={options(SUPPORTS)} value={f.support} onChange={(v) => set("support", v)} />
+      <Field label="Fixation" libre options={options(SUPPORTS)} value={f.support} onChange={(v) => set("support", v)} />
       <Field
         label="Utilisateurs simultanés"
         type="number"
@@ -144,29 +145,29 @@ export function FicheFenetre({ fiche, onChange }) {
         value={f.taille}
         onChange={(v) => set("taille", v)}
       />
-      <Field label="Ouverture" options={options(OUVERTURES)} value={f.ouverture} onChange={(v) => set("ouverture", v)} />
-      <Field label="Commande" options={options(COMMANDES)} value={f.commande} onChange={(v) => set("commande", v)} />
-      <Field label="Chantier" options={options(POSES)} value={f.pose} onChange={(v) => set("pose", v)} />
-      <Field label="Raccord d’étanchéité" options={options(RACCORDS)} value={f.raccord} onChange={(v) => set("raccord", v)} />
-      <Field label="Store intérieur" options={options(INTERIEURS)} value={f.interieur} onChange={(v) => set("interieur", v)} />
+      <Field label="Ouverture" libre options={options(OUVERTURES)} value={f.ouverture} onChange={(v) => set("ouverture", v)} />
+      <Field label="Commande" libre options={options(COMMANDES)} value={f.commande} onChange={(v) => set("commande", v)} />
+      <Field label="Chantier" libre options={options(POSES)} value={f.pose} onChange={(v) => set("pose", v)} />
+      <Field label="Raccord d’étanchéité" libre options={options(RACCORDS)} value={f.raccord} onChange={(v) => set("raccord", v)} />
+      <Field label="Store intérieur" libre options={options(INTERIEURS)} value={f.interieur} onChange={(v) => set("interieur", v)} />
       {f.interieur && (
         <Field
           label="Commande du store"
-          options={options(COMMANDES)}
+          libre options={options(COMMANDES)}
           value={f.interieurCommande}
           onChange={(v) => set("interieurCommande", v)}
         />
       )}
       <Field
         label="Protection extérieure"
-        options={options(EXTERIEURS)}
+        libre options={options(EXTERIEURS)}
         value={f.exterieur}
         onChange={(v) => set("exterieur", v)}
       />
       {f.exterieur && (
         <Field
           label="Commande de la protection"
-          options={options(COMMANDES)}
+          libre options={options(COMMANDES)}
           value={f.exterieurCommande}
           onChange={(v) => set("exterieurCommande", v)}
         />
@@ -198,7 +199,7 @@ export function DetailEquipement({ mark, plan, date, onChange }) {
     const d = debouche(e);
     resume = [
       descriptionSortie(e),
-      TRAVAUX[e.travaux] || "",
+      lib(TRAVAUX, e.travaux),
       d && d.conforme === false ? "débouché trop bas" : d && d.conforme ? "débouché conforme" : "",
     ]
       .filter(Boolean)
@@ -316,7 +317,7 @@ export function PanneauEquipements({ plan, date }) {
               {Object.entries(
                 eq.fenetres.reduce((a, { f }) => ({ ...a, [f.commande]: (a[f.commande] || 0) + 1 }), {}),
               )
-                .map(([c, n]) => n + " " + COMMANDES[c])
+                .map(([c, n]) => n + " " + lib(COMMANDES, c))
                 .join(" · ")}
             </small>
           </div>
