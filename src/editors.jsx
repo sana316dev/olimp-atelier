@@ -10,6 +10,7 @@ export function DetailsEditor({
   save,
   close,
   opened,
+  creerChantier,
   dictate = false,
 }) {
   const [x, S] = useState(() => structuredClone(initial)),
@@ -27,6 +28,9 @@ export function DetailsEditor({
     person = type === "client",
     newClient = isJob && !x.clientId;
   const current = person ? x : c;
+  const nouveauChantier = isJob && !data.jobs.some((j) => j.id === x.id);
+  const clientDuChantier = newClient ? c : data.clients.find((p) => p.id === x.clientId);
+  const segment = x.segment || (nouveauChantier ? clientDuChantier?.categorie || "pro" : "particulier");
   const val = (k, v) => S((o) => ({ ...o, [k]: v }));
   const setPerson = (k, v) => (person ? S : C)((o) => ({ ...o, [k]: v }));
   const applyPerson = (v) =>
@@ -34,13 +38,14 @@ export function DetailsEditor({
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
+    const continuerAvecChantier = person && event.nativeEvent.submitter?.value === "creer-chantier";
     B(true);
     try {
       let next = data;
       if (person || newClient)
         next = { ...next, clients: put(next.clients, current) };
       if (isJob) {
-        let job = { ...x, clientId: x.clientId || c.id };
+        const job = { ...x, segment, clientId: x.clientId || c.id };
         next = { ...next, jobs: put(next.jobs, job) };
         if (captures.length)
           next = {
@@ -55,6 +60,7 @@ export function DetailsEditor({
       await save(next);
       close();
       if (isJob) opened(x.id);
+      if (continuerAvecChantier) creerChantier(current);
     } catch (e) {
       M(e.message);
     } finally {
@@ -106,6 +112,19 @@ export function DetailsEditor({
                 <Button variant="subtle" onClick={() => setVueOuverte(true)}>
                   Ouvrir la vue
                 </Button>
+              </div>
+            )}
+            {captures.length > 0 && (
+              <div className="job-gallery" aria-label="Captures à enregistrer">
+                {captures.map((photo, i) => (
+                  <div key={photo.id}>
+                    <img src={photo.data} alt={photo.nom} />
+                    <Button aria-label={"Retirer la capture " + (i + 1)}
+                      onClick={() => setCaptures((liste) => liste.filter((p) => p.id !== photo.id))}>
+                      Retirer
+                    </Button>
+                  </div>
+                ))}
               </div>
             )}
             {vueOuverte && (
@@ -200,7 +219,7 @@ export function DetailsEditor({
           <>
             <Field
               label="Type de dossier"
-              value={x.segment || "particulier"}
+              value={segment}
               options={[
                 ["particulier", "Particulier"],
                 ["pro", "Site professionnel"],
@@ -298,6 +317,11 @@ export function DetailsEditor({
             Enregistrer{" "}
             {isJob ? "le chantier" : person ? "le client" : "la prestation"}
           </Button>
+          {person && current.adresse?.trim() && (
+            <Button type="submit" name="suite" value="creer-chantier" disabled={busy}>
+              Créer un chantier à cette adresse
+            </Button>
+          )}
         </div>
         {msg && (
           <p role="alert" className="notice">

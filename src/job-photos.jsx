@@ -217,6 +217,26 @@ export function PhotoImport({
 export function JobGallery({ job, data, add, inspect, ajouterCapture }) {
   const photos = (data.photos || []).filter((p) => p.jobId === job.id);
   const [vue, setVue] = useState(false);
+  const avant = photos.filter((p) => p.type === "avant");
+  const apres = photos.filter((p) => p.type === "apres");
+  const autres = photos.filter((p) => p.type !== "avant" && p.type !== "apres");
+
+  function colonne(titre, images) {
+    return (
+      <section className="photos-colonne" aria-label={titre}>
+        <h4>{titre} <small>{images.length}</small></h4>
+        <div className="job-gallery">
+          {images.map((p) => (
+            <button key={p.id} onClick={() => inspect(p)}>
+              <img loading="lazy" src={p.data} alt={p.nom} />
+              <b>{p.zone || p.nom}</b>
+              <small>{dateFr(p.date)}</small>
+            </button>
+          ))}
+        </div>
+      </section>
+    );
+  }
   return (
     <Section
       title="Photos du chantier"
@@ -250,21 +270,14 @@ export function JobGallery({ job, data, add, inspect, ajouterCapture }) {
         />
       )}
       {photos.length ? (
-        <div className="job-gallery">
-          {photos.map((p) => (
-            <button key={p.id} onClick={() => inspect(p)}>
-              <img loading="lazy" src={p.data} alt={p.nom} />
-              <b>{p.zone || p.nom}</b>
-              <small>
-                {p.type === "avant"
-                  ? "Avant"
-                  : p.type === "apres"
-                    ? "Après"
-                    : "Vue du chantier"}{" "}
-                · {dateFr(p.date)}
-              </small>
-            </button>
-          ))}
+        <div className="photos-colonnes">
+          {(avant.length > 0 || apres.length > 0) && (
+            <div className="photos-colonnes deux">
+              {colonne("Avant", avant)}
+              {colonne("Après", apres)}
+            </div>
+          )}
+          {autres.length > 0 && colonne("Vues et détails", autres)}
         </div>
       ) : (
         <Empty>

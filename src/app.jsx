@@ -1368,6 +1368,10 @@ function App() {
           save={save}
           close={close}
           opened={openJob}
+          creerChantier={(client) => edit("job", {
+            ...jobBlank(client.id),
+            address: [client.adresse, client.codePostal, client.ville].filter(Boolean).join(" "),
+          })}
         />
       )}
       {modal?.type === "doc" && (

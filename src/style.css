@@ -2475,6 +2475,7 @@ dialog::backdrop {
 .photos-colonne h4 { margin: 0; font-size: 13px; letter-spacing: .02em; display: flex; justify-content: space-between; }
 .photos-colonne h4 small { opacity: .6; }
 .photos-colonne .photos { grid-template-columns: 1fr; }
+.photos-colonne .job-gallery { grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr)); }
 @media (max-width: 520px) { .photos-colonnes.deux { gap: 8px; } .photos-colonne .field span { font-size: 11px; } }
 
 /* Vue aérienne IGN : cadre à faire glisser, outils, capture. */
